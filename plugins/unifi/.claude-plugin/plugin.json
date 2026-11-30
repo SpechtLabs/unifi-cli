@@ -1,7 +1,7 @@
 {
   "name": "unifi",
   "description": "Teaches agents to operate a UniFi network with the `unifi` CLI: the `unifi <subject> <verb>` grammar, JSON output, safe reads before confirmed changes, port management by name, configuration as code with export, diff and apply, and troubleshooting.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Cedric Specht",
     "email": "cedric@specht-labs.de"
