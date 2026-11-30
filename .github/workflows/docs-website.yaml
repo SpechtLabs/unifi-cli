@@ -64,6 +64,10 @@ jobs:
 
       - name: Build
         run: mise run docs:build
+        env:
+          # docs-kit renders releases and contributors from the GitHub API
+          # at build time.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Artifacts
         # Only the deploy job consumes this, and it runs on push and dispatch.

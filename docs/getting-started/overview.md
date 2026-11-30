@@ -51,7 +51,7 @@ unifi-cli prefers the official Network Integration API and falls back to the con
 - It manages UniFi Network only. Protect and Access are out of scope for this release; the code has extension points for them, nothing more.
 - Administrators are read-only (`unifi users get`). Invite and remove them in the web interface.
 - Signing in with e-mail and password (`unifi login --sso`) is experimental and relies on undocumented endpoints. It signs in once, creates a Site Manager API key named `unifi-cli (<hostname>)` that is valid for one year unless `--key-expiration` says otherwise, and uses only that key afterwards.
-- The tool was developed against a mock controller and checked read-only against UniFi Network 11.0 on a UCG Ultra. The write paths (port changes, `apply`) are verified against the mock only, so try a change with `--dry-run` or `unifi diff` first and keep the web interface within reach.
+- The tool was developed against a mock controller and checked read-only against UniFi Network 11.0 on a UCG Ultra. The write paths (port changes, `apply`) are verified against the mock only (the sign-in flows, including `--sso`, were confirmed against the real UI account service), so try a change with `--dry-run` or `unifi diff` first and keep the web interface within reach.
 
 ## Where to go next
 

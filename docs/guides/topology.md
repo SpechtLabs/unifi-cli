@@ -114,8 +114,13 @@ unifi topology --watch
 unifi topology --watch --refresh 2s
 ```
 
-`--watch` opens a full-screen view that refreshes itself, with `v` to toggle clients, `l` to cycle the layout and the arrow keys to scroll.
-It's the same view as the Topology tab of [`unifi dashboard`](dashboard.md).
+::: cast src=/casts/topology.cast title="The diagram, then the live view as a tree with clients" rows=52
+:::
+
+The static diagram first, then `--watch`: `l` switches to the tree layout and `c` adds the clients.
+
+`--watch` opens a full-screen view that refreshes itself, with `c` to toggle clients, `l` to cycle the layout and the arrow keys to scroll.
+The Topology tab of [`unifi dashboard`](dashboard.md) shows the same picture; there the key for clients is `v`.
 
 ## Use the data
 

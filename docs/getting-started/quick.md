@@ -6,6 +6,11 @@ createTime: 2026/11/30 10:00:00
 This tutorial takes you from a fresh installation to a signed-in context, a look at your clients and switch ports, and the live dashboard.
 It takes a few minutes and assumes `unifi` is on your `PATH` (see [Installation](installation.md)).
 
+::: cast src=/casts/quickstart.cast title="Sign in to the demo controller, then list contexts and devices" rows=30
+:::
+
+The whole tutorial in twenty seconds, recorded against the demo controller.
+
 Pick one of three ways to sign in.
 The first needs no hardware at all.
 

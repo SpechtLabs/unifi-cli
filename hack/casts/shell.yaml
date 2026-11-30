@@ -1,0 +1,40 @@
+# Shell guide: ? help, tab completion, interface mode, PoE.
+title: The interactive shell
+cols: 120
+rows: 34
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi shell
+    pause: 0.5s
+    keys:
+      - {expect: ">", after: 1.5s, type: "show "}
+      - {after: 0.6s, send: "?"}
+      - {after: 3.5s, type: "int"}
+      - {after: 0.5s, send: "\t"}
+      - {after: 0.6s, type: "Gar"}
+      - {after: 0.5s, send: "\t"}
+      - {after: 0.6s, type: "status"}
+      - {after: 0.5s, send: "\r"}
+      - {after: 3.5s, type: "conf t"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.2s, type: "interface \"Core Switch\" NAS"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.2s, type: "poe "}
+      - {after: 0.5s, send: "?"}
+      - {after: 3s, send: "\x15"}
+      - {after: 0.3s, type: "exit"}
+      - {after: 0.3s, send: "\r"}
+      - {after: 0.8s, type: "int \"Core Switch\" \"Camera Driveway\""}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1s, type: "poe off"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.5s, type: "show"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 3s, type: "poe auto"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.5s, type: "end"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1s, type: "quit"}
+      - {after: 0.4s, send: "\r"}

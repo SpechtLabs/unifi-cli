@@ -42,6 +42,7 @@ These are the ones you need daily:
 | `mise run e2e` | Runs the Ginkgo suite against the mock controller |
 | `mise run schema` | Regenerates the JSON schemas under `api/schema/` |
 | `mise run docs:reference` | Regenerates the CLI reference under `docs/reference/cli/` |
+| `mise run docs:casts` | Re-records the terminal casts of the documentation website |
 | `mise run docs:dev` | Serves the documentation website locally |
 | `mise run check` | Runs everything CI runs on a pull request, except the e2e suite |
 
@@ -145,6 +146,34 @@ UNIFI_CONTRACT_API_KEY=<key> mise run test:contract
 
 The documentation website lives in `docs/` and follows the Diátaxis model: `getting-started` holds tutorials, `guides` holds how-to guides, `reference` holds reference material, and `understanding` holds explanations.
 Preview it with `mise run docs:dev`, and run `mise run lint:md` and `mise run docs:build` before opening a pull request.
+
+### Terminal casts
+
+The recordings on the website are asciicast files under `docs/.vuepress/public/casts/`, one per scenario file in `hack/casts/`.
+A scenario lists the commands to type, the keys to press in an interactive program, and the pauses between them.
+Re-record them after a change to what a command prints:
+
+```bash
+mise run docs:casts                  # all of them
+mise run docs:casts -- -only ports   # one scenario
+mise run docs:casts:check            # check the committed casts without recording
+```
+
+The task builds both binaries and runs `hack/castrec`, which starts a fresh mock controller for every scenario, on `localhost:8443`, and drives the real `unifi` binary on a pseudo-terminal.
+Nothing of your own setup is involved: the recorder builds the environment from nothing, keeps the configuration and the credentials in a scratch directory, and draws the prompt itself.
+
+Every cast is checked before the task succeeds.
+It has to be valid, colored and between 10 and 45 seconds long, it has to leave the alternate screen, and it must not contain your user name, host name, home directory or an address outside the demo data's ranges.
+
+Embed a cast in a page with the `cast` container, and keep a static `console` excerpt next to it for readers who don't play recordings:
+
+```md
+::: cast src=/casts/ports.cast title="Manage switch ports by name" rows=44
+:::
+```
+
+`rows` has to be the `rows` of the scenario, or the player crops the recording.
+The container and the player come from [docs-kit](https://github.com/SpechtLabs/docs-kit), like the other components of the website.
 
 ## Commits and pull requests
 

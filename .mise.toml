@@ -148,6 +148,26 @@ run = [
 description = "Regenerate the CLI reference pages under docs/reference/cli/"
 run = "go run ./cmd/unifi docs generate --dir docs/reference/cli"
 
+[tasks."docs:casts"]
+description = "Re-record the terminal casts of the documentation website against the mock controller"
+# Builds both binaries with a neutral version, then lets hack/castrec run every
+# scenario in hack/casts against a fresh mock controller and check the result.
+# Pass `-only <name>` to record one scenario: `mise run docs:casts -- -only ports`.
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+
+version="$(git describe --tags --abbrev=0 2>/dev/null || echo dev)"
+go build -ldflags "-X main.Version=${version}" -o bin/unifi ./cmd/unifi
+go build -ldflags "-X main.Version=${version}" -o bin/unifi-mock ./cmd/unifi-mock
+
+go run ./hack/castrec -bin bin -scenarios hack/casts -out docs/.vuepress/public/casts "$@"
+"""
+
+[tasks."docs:casts:check"]
+description = "Check the recorded casts: well-formed, colored, and free of anything about the recording machine"
+run = "go run ./hack/castrec -check -scenarios hack/casts -out docs/.vuepress/public/casts"
+
 # --- documentation website ---------------------------------------------------
 
 [tasks."docs:install"]

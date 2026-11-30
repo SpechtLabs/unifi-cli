@@ -140,7 +140,7 @@ This is v0.1.0. What that means in practice:
 
 - It manages the UniFi Network application. Protect and Access aren't supported.
 - It prefers the official Network API and uses the controller's internal API for what the official one doesn't cover yet: port configuration, events, statistics and 14 of the 22 configuration kinds. Those parts can break when Ubiquiti updates the Network application. `unifi resources get` shows which kind uses which API.
-- It was developed against the mock controller and checked read-only against UniFi Network 11.0 on a UCG Ultra. Write paths are verified against the mock only. Preview changes, and try them on something you can afford to get wrong.
+- It was developed against the mock controller and checked read-only against UniFi Network 11.0 on a UCG Ultra. Write paths are verified against the mock only; the sign-in flows, including `--sso`, were confirmed against the real UI account service. Preview changes, and try them on something you can afford to get wrong.
 - `unifi login --sso` (e-mail, password and one-time code instead of an API key) is experimental and relies on undocumented endpoints. It signs in once, creates a Site Manager API key named `unifi-cli (<hostname>)` that is valid for one year unless `--key-expiration` says otherwise, and uses only that key afterwards.
 
 unifi-cli is an independent project and isn't affiliated with or endorsed by Ubiquiti Inc.

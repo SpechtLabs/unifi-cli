@@ -28,6 +28,11 @@ unifi dashboard
 unifi dashboard --refresh 2s
 ```
 
+::: cast src=/casts/dashboard.cast title="Focus and zoom, the three tabs, themes, the key help" rows=46
+:::
+
+Focusing and zooming the traffic widget, the Topology and Events tabs, three presses of `t` for the next theme, and the help overlay.
+
 The view has three tabs.
 Overview shows your widgets, Topology draws the site as in [`unifi topology`](topology.md), and Events shows the system log at full height.
 

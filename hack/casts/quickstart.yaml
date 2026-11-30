@@ -1,0 +1,15 @@
+# Quick start: sign in to the demo controller, then look around.
+title: Sign in to the demo controller and look around
+cols: 120
+rows: 30
+setup:
+  - unifi config set colorScheme dark
+steps:
+  - run: UNIFI_API_KEY=demo-api-key unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo
+    pause: 2.5s
+    keys:
+      - {expect: "enter select", after: 2s, send: "\r"}
+  - run: unifi ctx get
+    pause: 2s
+  - run: unifi devices get
+    pause: 3s

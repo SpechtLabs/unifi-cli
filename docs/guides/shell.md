@@ -29,6 +29,11 @@ demo/Default(config-if:Core Switch/Camera Porch)# end
 demo/Default>
 ```
 
+::: cast src=/casts/shell.cast title="? help, tab completion, interface mode and PoE" rows=34
+:::
+
+A short session: `?` lists what can follow `show`, tab completes the command and the device name, and interface mode turns PoE off and on again.
+
 The shell is a different front end to the same controller, not a different tool: everything it does, the `unifi <subject> <verb>` commands can do too.
 Use whichever fits the moment.
 The shell is at its best for a session of port work, where you'd otherwise repeat the device name on every line.

@@ -28,6 +28,11 @@ unifi theme preview nord     # one theme on real components, dark and light side
 unifi theme preview --all    # every theme as a compact card
 ```
 
+::: cast src=/casts/themes.cast title="Every theme as a card, then nord and tokyo-night in full" rows=46
+:::
+
+`unifi theme preview --all`, followed by the full previews of nord and tokyo-night with their dark and light variants side by side.
+
 Then select one:
 
 ```bash

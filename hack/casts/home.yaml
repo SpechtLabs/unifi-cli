@@ -1,0 +1,23 @@
+# Home page hero: clients, a switch faceplate, and the live dashboard.
+title: unifi-cli against the demo controller
+cols: 120
+rows: 46
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi clients get --wireless --sort signal --limit 14
+    pause: 3s
+  - clear: true
+    pause: 0.2s
+  - run: unifi ports get "Core Switch"
+    pause: 4s
+  - clear: true
+    pause: 0.2s
+  - run: unifi dashboard
+    pause: 0.5s
+    keys:
+      - {expect: "Overview", after: 5s, send: "2"}
+      - {after: 3.5s, send: "3"}
+      - {after: 3s, send: "1"}
+      - {after: 2s, send: "q"}

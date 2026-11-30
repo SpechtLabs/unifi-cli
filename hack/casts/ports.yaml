@@ -1,0 +1,20 @@
+# Ports guide: the faceplate, renaming a port, PoE off and on, a power cycle.
+title: Manage switch ports by name
+cols: 120
+rows: 44
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi ports get "Garage Switch"
+    pause: 3.5s
+  - run: unifi ports rename "Garage Switch" 3 "Camera Gate"
+    pause: 1.5s
+  - run: unifi ports poe "Garage Switch" "Camera Garage" off --yes
+    pause: 1.5s
+  - run: unifi ports get "Garage Switch" 2
+    pause: 3.5s
+  - run: unifi ports poe "Garage Switch" "Camera Garage" auto
+    pause: 1.5s
+  - run: unifi ports cycle "Garage Switch" 2-3 --yes
+    pause: 2.5s

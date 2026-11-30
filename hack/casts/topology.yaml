@@ -1,0 +1,19 @@
+# Topology guide: the diagram, the tree with clients, and the live view.
+title: The site's topology
+cols: 120
+rows: 52
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi topology
+    pause: 5s
+  - clear: true
+    pause: 0.2s
+  - run: unifi topology --watch --refresh 2s
+    pause: 0.5s
+    keys:
+      - {expect: "Core Switch", after: 3.5s, send: "l"}
+      - {after: 0.8s, send: "l"}
+      - {after: 3.5s, send: "c"}
+      - {after: 4s, send: "q"}

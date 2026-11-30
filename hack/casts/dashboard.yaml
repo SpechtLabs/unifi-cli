@@ -1,0 +1,26 @@
+# Dashboard guide: tabs, focus and zoom, themes, the help overlay.
+title: The interactive dashboard
+cols: 120
+rows: 46
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi dashboard --refresh 2s
+    pause: 0.5s
+    keys:
+      - {expect: "Overview", after: 4s, send: "\t"}
+      - {after: 0.7s, send: "\t"}
+      - {after: 0.7s, send: "\t"}
+      - {after: 0.9s, send: "\r"}
+      - {after: 3.5s, send: "\r"}
+      - {after: 1.2s, send: "2"}
+      - {after: 3s, send: "v"}
+      - {after: 3s, send: "3"}
+      - {after: 3s, send: "1"}
+      - {after: 1.2s, send: "t"}
+      - {after: 1.8s, send: "t"}
+      - {after: 1.8s, send: "t"}
+      - {after: 1.8s, send: "?"}
+      - {after: 3.5s, send: "\e"}
+      - {after: 1.2s, send: "q"}

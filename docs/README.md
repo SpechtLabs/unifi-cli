@@ -19,6 +19,8 @@ config:
           theme: alt
           icon: mdi:book-open-page-variant
 
+  - type: custom
+
   - type: features
     title: What it does
     description: Each of these is a command you can run today.
@@ -48,7 +50,7 @@ config:
         icon: mdi:robot-happy
         details: Every command prints undecorated JSON or YAML with --output, and a Claude Code and Codex plugin teaches agents the grammar and the safe order of operations.
 
-  - type: VPListCompareCustom
+  - type: VPListCompare
     title: "Web interface vs. unifi-cli"
     description: "The same network, two ways to run it"
     left:
@@ -77,14 +79,17 @@ config:
         - title: "unifi diff -f config/ -R"
           description: "See what would change before unifi apply changes it"
 
-  - type: custom
-
   - type: VPReleases
     repo: SpechtLabs/unifi-cli
 
   - type: VPContributors
     repo: SpechtLabs/unifi-cli
 ---
+
+::: cast src=/casts/home.cast title="Clients, a switch faceplate and the live dashboard" rows=46
+:::
+
+Recorded against the demo controller that ships with the project: a client list, the ports of a switch, and the live dashboard with its three tabs.
 
 `unifi` is a command-line client and terminal UI for the UniFi Network application.
 It talks to a console on your network with a local API key, or to every console of your UI account through the Site Manager cloud connector.

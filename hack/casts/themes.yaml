@@ -1,0 +1,18 @@
+# Themes guide: every built-in theme as a card, then two of them in full.
+title: Preview the built-in themes
+cols: 140
+rows: 46
+setup:
+  - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
+  - unifi config set colorScheme dark
+steps:
+  - run: unifi theme preview --all
+    pause: 4.5s
+  - clear: true
+    pause: 0.2s
+  - run: unifi theme preview nord
+    pause: 4.5s
+  - clear: true
+    pause: 0.2s
+  - run: unifi theme preview tokyo-night
+    pause: 4.5s

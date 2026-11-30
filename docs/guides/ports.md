@@ -6,6 +6,11 @@ createTime: 2026/11/30 10:00:00
 The `ports` subject manages the ports of switches and gateways by name.
 You name the device and the port the way you named them in the UniFi application, so the camera on the driveway is `"Core Switch" "Camera Driveway"` and you never look up a port number or a device ID.
 
+::: cast src=/casts/ports.cast title="Faceplate, rename, PoE off and on, power cycle" rows=44
+:::
+
+The faceplate of a switch, a rename, PoE off and back on, and a power cycle of two ports, all by name.
+
 ## Address a port
 
 Every `ports` command takes the device first and the port second.

@@ -10,6 +10,11 @@ This guide walks through the loop, then covers pruning, several sites, secrets a
 The model is the one kubectl made familiar: manifests with `apiVersion`, `kind`, `metadata` and `spec`.
 The [manifest reference](../reference/manifests.md) documents the envelope and every kind.
 
+::: cast src=/casts/apply.cast title="Export, edit, diff, apply, diff again" rows=32
+:::
+
+The whole loop: export two kinds, change a VLAN ID and a TTL with `sed`, review the diff, apply it, and confirm that the site is in sync.
+
 ## Export the site
 
 ```console
