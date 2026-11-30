@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/plain"
 )
 
 // Renderer is a mock of shell.Renderer. It records what it was asked to
@@ -30,7 +31,7 @@ func (renderer *Renderer) Render(blocks []shell.Block, width int) string {
 		return renderer.RenderFunc(blocks, width)
 	}
 
-	return shell.PlainRenderer{}.Render(blocks, width)
+	return plain.Renderer{}.Render(blocks, width)
 }
 
 // Widths returns the widths Render was called with.

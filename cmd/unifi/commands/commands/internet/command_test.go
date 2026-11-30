@@ -25,8 +25,8 @@ func TestInternet(t *testing.T) {
 		{
 			name: "lists and changes WAN connections",
 			steps: []resourcetest.Step{
-				{Args: []string{"internet", "get"}, WantStdout: []string{"NAME", "TYPE", "GROUP", "Nordlicht Fiber", "pppoe", "LTE Backup", "WAN2"}, NotStdout: []string{"WireGuard", "Trusted"}},
-				{Args: []string{"wan", "get", "--output", "wide"}, WantStdout: []string{"DNS", "LOAD BALANCE", "9.9.9.9", "failover-only"}},
+				{Args: []string{"internet", "get"}, WantStdout: []string{"NAME", "TYPE", "GROUP", "Nordlicht Fiber", "PPPoE", "LTE Backup", "WAN2"}, NotStdout: []string{"WireGuard", "Trusted"}},
+				{Args: []string{"wan", "get", "--output", "wide"}, WantStdout: []string{"DNS", "LOAD BALANCE", "9.9.9.9", "Failover only"}},
 				{Args: []string{"internet", "set", "LTE Backup", "--dns", "9.9.9.9", "--dry-run"}, WantStdout: []string{"Would update", "wan_dns1: 1.1.1.1", "9.9.9.9"}},
 				{Args: []string{"internet", "set", "LTE Backup", "--dns", "9.9.9.9", "--dns2", "149.112.112.112"}, WantStdout: []string{"wan_dns1: 1.1.1.1", "+ wan_dns2: 149.112.112.112"}},
 			},

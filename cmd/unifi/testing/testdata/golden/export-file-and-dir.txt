@@ -1,25 +1,22 @@
 $ unifi export networks --file site.yaml
 exit: 0
 --- stdout ---
+--- stderr ---
 ✓ Exported 6 objects to site.yaml.
   → Compare it with the site at any time: `unifi diff -f site.yaml`.
---- stderr ---
 
 $ unifi diff -f site.yaml
 exit: 0
 --- stdout ---
-Site Default
-  in sync, 6 objects unchanged
-
 No differences: 6 objects in sync.
 --- stderr ---
 
 $ unifi export networks port-profiles --dir config
 exit: 0
 --- stdout ---
+--- stderr ---
 ✓ Exported 11 objects into 11 files below config.
   → Compare them with the site at any time: `unifi diff -f config --recursive`.
---- stderr ---
 
 $ unifi diff -f config -R -o wide
 exit: 0

@@ -1,3 +1,3 @@
 NAME    VLAN  MANAGEMENT  SUBNET           ENABLED
-IoT       20  GATEWAY     192.168.20.1/24  yes
-Bridge     5  UNMANAGED   -                no
+IoT       20  Gateway     192.168.20.1/24  yes
+Bridge     5  Unmanaged   -                no

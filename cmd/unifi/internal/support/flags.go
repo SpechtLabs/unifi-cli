@@ -29,6 +29,7 @@ const (
 	FlagTheme       = "theme"
 	FlagColorScheme = "color-scheme"
 	FlagYes         = "yes"
+	FlagNoCache     = "no-cache"
 )
 
 // The help groups of the root command.
@@ -50,9 +51,10 @@ func AddGlobalFlags(root *cobra.Command) {
 	flags := root.PersistentFlags()
 	flags.String(FlagContext, "", "context to use instead of the current one")
 	flags.StringP(FlagSite, "s", "", "site to act on instead of the context's default site")
-	flags.StringP(FlagOutput, "o", "", "output format: "+joinFormats())
+	flags.StringP(FlagOutput, "o", "", "output format: "+joinFormats()+" (table is another name for text)")
 	flags.String(FlagTheme, "", "theme to render with instead of the configured one")
 	flags.String(FlagColorScheme, "", "color scheme: auto, dark or light")
+	flags.Bool(FlagNoCache, false, "ask the controller for everything instead of using cached answers")
 }
 
 // ColorSchemes returns the values of the --color-scheme flag.

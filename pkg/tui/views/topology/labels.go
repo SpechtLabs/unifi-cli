@@ -10,15 +10,12 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/topology"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	devicesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
 )
 
-// plural formats a count with its noun.
+// plural counts things in words, as in "1 client" or "3 clients".
 func plural(count int, singular, pluralForm string) string {
-	if count == 1 {
-		return fmt.Sprintf("%d %s", count, singular)
-	}
-
-	return fmt.Sprintf("%d %s", count, pluralForm)
+	return format.Plural(count, singular, pluralForm)
 }
 
 // deviceIcon names a device's role in two letters.
@@ -37,22 +34,9 @@ func deviceIcon(deviceType api.DeviceType) string {
 	return ""
 }
 
-// deviceTone maps a device's state onto a tone.
+// deviceTone returns the tone a device's state is shown in.
 func deviceTone(state api.DeviceState) theme.Tone {
-	switch state {
-	case api.DeviceOnline:
-		return theme.ToneSuccess
-	case api.DeviceOffline:
-		return theme.ToneDanger
-	case api.DeviceUpdating, api.DeviceAdopting:
-		return theme.ToneWarning
-	case api.DevicePendingAdoption:
-		return theme.ToneInfo
-	case api.DeviceUnknown:
-		return theme.ToneMuted
-	}
-
-	return theme.ToneMuted
+	return devicesview.StateTone(state)
 }
 
 // deviceState describes a device that is not plainly online, or "".
@@ -97,7 +81,7 @@ func deviceFacts(device *api.Device) []string {
 
 // linkLabel describes a link: the speed and the parent's port of a wired
 // one, the band and the signal of a wireless one.
-func linkLabel(link topology.Link) string {
+func linkLabel(glyphs theme.Glyphs, link topology.Link) string {
 	parts := []string{}
 
 	if link.Wireless {
@@ -117,7 +101,7 @@ func linkLabel(link topology.Link) string {
 			}
 		}
 
-		return strings.Join(parts, " · ")
+		return strings.Join(parts, glyphs.Between())
 	}
 
 	if link.SpeedMbps > 0 {
@@ -128,7 +112,7 @@ func linkLabel(link topology.Link) string {
 		parts = append(parts, fmt.Sprintf("port %d", link.PortIdx))
 	}
 
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, glyphs.Between())
 }
 
 // megabit is the number of bits per second in one Mbps.

@@ -73,6 +73,10 @@ func New(options ...Option) *Store {
 // Name implements credential.Store.
 func (store *Store) Name() string { return Name }
 
+// ReadOnly reports that the store never accepts a write. A chain of stores
+// lets the secret of a read-only store win over every stored one.
+func (store *Store) ReadOnly() bool { return true }
+
 // Get implements credential.Store. The key in the environment wins for any
 // account; an unset or blank variable is a NotFoundError.
 func (store *Store) Get(_ context.Context, account string) (credential.Secret, humane.Error) {

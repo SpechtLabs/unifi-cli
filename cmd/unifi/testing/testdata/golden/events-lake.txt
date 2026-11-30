@@ -1,7 +1,7 @@
 $ unifi --context lake events get --limit 5
 exit: 0
 --- stdout ---
-      TIME  CATEGORY  MESSAGE                                                                SUBJECT
+       AGE  CATEGORY  MESSAGE                                                                SUBJECT
 ●   4h ago  device    Speed test on WAN completed: 96.4 Mbps down, 37.8 Mbps up, 17 ms.      Lake House Gateway
 ●   1d ago  client    TV connected to port 5 of Lake House Switch.                           TV
 ▲   3d ago  security  Detected ET SCAN Potential SSH scan from 192.0.2.99 to 198.51.100.23.  Lake House Gateway

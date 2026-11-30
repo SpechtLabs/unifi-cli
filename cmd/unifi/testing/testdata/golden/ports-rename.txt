@@ -7,10 +7,10 @@ exit: 0
 $ unifi ports get 'Core Switch' Aquarium
 exit: 0
 --- stdout ---
-Aquarium  port 8 of Core Switch  ○ down
+Aquarium  port 8 of Core Switch  ○ Down
 
 Port                                        Link
-Number          8                           Status     down
+Number          8                           Status     Down
 Connector       RJ45                        Enabled    yes
 Profile         All                         Speed      -
 Native network  Default                     Max speed  1 GbE

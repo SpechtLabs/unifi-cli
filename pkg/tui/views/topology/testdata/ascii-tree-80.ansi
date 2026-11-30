@@ -1,12 +1,12 @@
-[38;2;85;89;99m[m[38;2;57;204;100mInternet[m  [38;2;158;162;171mWAN Nordlicht Fiber 203.0.113.42 (active) · WAN2 Polarnetz Mobile LTE~[m
-[38;2;85;89;99m`- [m[38;2;57;204;100mDream Machine Pro Max[m  [38;2;158;162;171mv 170 Mbps ^ 28.2 Mbps · UDM Pro Max · 192.168.1.1[m
-[38;2;85;89;99m   `- [m[38;2;57;204;100mCore Switch[m  [38;2;158;162;171m10 GbE · port 11 · v 170 Mbps ^ 28.2 Mbps · USW Pro Max 24 P~[m
-[38;2;85;89;99m      |- [m[38;2;57;204;100mGarage Switch[m  [38;2;158;162;171m1 GbE · port 13 · v 35 kbps ^ 2.3 Mbps · USW Lite 8 PoE~[m
-[38;2;85;89;99m      |  `- [m[38;2;240;56;59mAP Garden[m  [38;2;158;162;171mport 1 · U7 Outdoor · 192.168.99.14 · offline[m
-[38;2;85;89;99m      |- [m[38;2;57;204;100mAP Living Room[m  [38;2;158;162;171m2.5 GbE · port 17 · v 19.1 Mbps ^ 1.3 Mbps · U7 Pro · ~[m
-[38;2;85;89;99m      |  `- [m[38;2;57;204;100mAP Hallway Mesh[m  [38;2;158;162;171mmesh · 866 Mbps · v 1.3 Mbps ^ 134 kbps · U6 Mesh ~[m
-[38;2;85;89;99m      `- [m[38;2;57;204;100mOffice Switch[m  [38;2;158;162;171m2.5 GbE · port 18 · v 19.9 Mbps ^ 4.5 Mbps · USW Flex 2~[m
-[38;2;85;89;99m         `- [m[38;2;57;204;100mAP Office[m  [38;2;158;162;171m2.5 GbE · port 2 · v 7.3 Mbps ^ 1.5 Mbps · U7 Pro Max · ~[m
-[38;2;85;89;99m[m[38;2;71;151;255mUSW Flex Mini[m  [38;2;158;162;171mUSW Flex Mini · 192.168.1.47 · pending adoption[m
+[38;2;85;89;99m[m[38;2;57;204;100mInternet[m  [38;2;158;162;171mWAN Nordlicht Fiber 203.0.113.42 (active), WAN2 Polarnetz Mobile LTE ~[m
+[38;2;85;89;99m`- [m[38;2;57;204;100mDream Machine Pro Max[m  [38;2;158;162;171mv 170 Mbps ^ 28.2 Mbps, UDM Pro Max, 192.168.1.1[m
+[38;2;85;89;99m   `- [m[38;2;57;204;100mCore Switch[m  [38;2;158;162;171m10 GbE, port 11, v 170 Mbps ^ 28.2 Mbps, USW Pro Max 24 PoE,~[m
+[38;2;85;89;99m      |- [m[38;2;57;204;100mGarage Switch[m  [38;2;158;162;171m1 GbE, port 13, v 35 kbps ^ 2.3 Mbps, USW Lite 8 PoE, 1~[m
+[38;2;85;89;99m      |  `- [m[38;2;240;56;59mAP Garden[m  [38;2;158;162;171mport 1, U7 Outdoor, 192.168.99.14, offline[m
+[38;2;85;89;99m      |- [m[38;2;57;204;100mAP Living Room[m  [38;2;158;162;171m2.5 GbE, port 17, v 19.1 Mbps ^ 1.3 Mbps, U7 Pro, 192.~[m
+[38;2;85;89;99m      |  `- [m[38;2;57;204;100mAP Hallway Mesh[m  [38;2;158;162;171mmesh, 866 Mbps, v 1.3 Mbps ^ 134 kbps, U6 Mesh, 19~[m
+[38;2;85;89;99m      `- [m[38;2;57;204;100mOffice Switch[m  [38;2;158;162;171m2.5 GbE, port 18, v 19.9 Mbps ^ 4.5 Mbps, USW Flex 2.5G~[m
+[38;2;85;89;99m         `- [m[38;2;57;204;100mAP Office[m  [38;2;158;162;171m2.5 GbE, port 2, v 7.3 Mbps ^ 1.5 Mbps, U7 Pro Max, 192.~[m
+[38;2;85;89;99m[m[38;2;245;165;36mUSW Flex Mini[m  [38;2;158;162;171mUSW Flex Mini, 192.168.1.47, pending adoption[m
 
 [38;2;158;162;171m9 devices  |  v^ current traffic[m

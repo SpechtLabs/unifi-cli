@@ -15,24 +15,30 @@ import (
 // clients; the internal API adds wireless and traffic details and the
 // clients that are blocked and therefore offline.
 func (client *Client) Clients(ctx context.Context, site api.Site) ([]api.Client, humane.Error) {
-	items, err := client.listAll(ctx, sitePath(site)+"/clients")
-	if err != nil {
-		return nil, humane.Wrap(err, fmt.Sprintf("The clients of site %q cannot be listed.", site.Name),
+	var (
+		official = &clientSink{all: []officialClient{}}
+		itemsErr humane.Error
+		uplinks  map[string]uplinkDevice
+		stations map[string]legacyClient
+		known    []legacyClient
+	)
+
+	parallel(
+		func() { itemsErr = client.listInto(ctx, sitePath(site)+"/clients", official) },
+		func() { uplinks = client.uplinkDevices(ctx, site) },
+		func() { stations = client.stationsByMAC(optional(ctx), site) },
+		func() { known = client.knownClients(optional(ctx), site) },
+	)
+
+	if itemsErr != nil {
+		return nil, humane.Wrap(itemsErr, fmt.Sprintf("The clients of site %q cannot be listed.", site.Name),
 			"Run `unifi sites get` to check that the site exists and the API key can access it.")
 	}
 
-	official := []officialClient{}
-	if decodeErr := decodeItems(items, &official); decodeErr != nil {
-		return nil, decodeErr
-	}
-
-	uplinks := client.uplinkDevices(ctx, site)
-	stations := client.stationsByMAC(ctx, site)
-
-	clients := make([]api.Client, 0, len(official))
+	clients := make([]api.Client, 0, len(official.all))
 	seen := map[string]bool{}
 
-	for _, wire := range official {
+	for _, wire := range official.all {
 		converted := convertOfficialClient(wire, uplinks)
 		if station, found := stations[converted.MAC]; found && converted.MAC != "" {
 			converted = enrichClient(converted, station, uplinks)
@@ -42,7 +48,43 @@ func (client *Client) Clients(ctx context.Context, site api.Site) ([]api.Client,
 		clients = append(clients, converted)
 	}
 
-	return append(clients, client.blockedClients(ctx, site, seen)...), nil
+	return append(clients, blockedClients(known, seen)...), nil
+}
+
+// clientSink collects the pages of the official client list.
+type clientSink struct {
+	all  []officialClient
+	part []officialClient
+}
+
+func (sink *clientSink) chunk() any {
+	sink.part = nil
+
+	return &sink.part
+}
+
+func (sink *clientSink) keep() int {
+	sink.all = append(sink.all, sink.part...)
+
+	return len(sink.part)
+}
+
+// knownClients fetches the controller's client records, which is where the
+// blocked clients are found. It returns nothing when the client was told
+// not to list blocked clients or the records cannot be read.
+func (client *Client) knownClients(ctx context.Context, site api.Site) []legacyClient {
+	if !client.blocked {
+		return nil
+	}
+
+	var known []legacyClient
+	if err := client.legacyGet(ctx, legacyPath(site)+"/rest/user", &known); err != nil {
+		client.degraded(ctx, err, "the known-clients list", "the connected clients only")
+
+		return nil
+	}
+
+	return known
 }
 
 // uplinkDevice is what a client listing needs to know about a device.
@@ -75,7 +117,7 @@ func (client *Client) uplinkDevices(ctx context.Context, site api.Site) map[stri
 // legacyClients fetches the internal client objects.
 func (client *Client) legacyClients(ctx context.Context, site api.Site) ([]legacyClient, humane.Error) {
 	var stations []legacyClient
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/stat/sta", nil, &stations); err != nil {
+	if err := client.legacyGet(ctx, legacyPath(site)+"/stat/sta", &stations); err != nil {
 		return nil, err
 	}
 
@@ -87,8 +129,7 @@ func (client *Client) stationsByMAC(ctx context.Context, site api.Site) map[stri
 
 	stations, err := client.legacyClients(ctx, site)
 	if err != nil {
-		client.logger.WarnContext(ctx, "internal client API unavailable, falling back to the official API",
-			"site", site.Name, "error", err.Error())
+		client.degraded(ctx, err, "the internal client API", "the official API")
 
 		return byMAC
 	}
@@ -195,15 +236,7 @@ func enrichClient(converted api.Client, station legacyClient, uplinks map[string
 
 // blockedClients lists the blocked clients the official API does not report
 // because they are not connected.
-func (client *Client) blockedClients(ctx context.Context, site api.Site, seen map[string]bool) []api.Client {
-	var known []legacyClient
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/rest/user", nil, &known); err != nil {
-		client.logger.WarnContext(ctx, "known clients unavailable, blocked clients are not listed",
-			"site", site.Name, "error", err.Error())
-
-		return nil
-	}
-
+func blockedClients(known []legacyClient, seen map[string]bool) []api.Client {
 	blocked := []api.Client{}
 
 	for _, record := range known {

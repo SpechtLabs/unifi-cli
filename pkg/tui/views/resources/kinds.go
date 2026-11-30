@@ -21,15 +21,16 @@ type Kind struct {
 // command manages it, which API serves it and what can be done with it.
 func Kinds(kindsTheme theme.Theme, kinds []Kind, width int, options Options) string {
 	columns := []table.Column{
-		{Header: "Kind"},
 		{Header: "Command"},
+		{Header: "Kind"},
+		{Header: "Plural"},
 		{Header: "API"},
 		{Header: "Verbs", Flex: true},
 		{Header: "Description", Flex: true},
 	}
 
 	if options.Wide {
-		columns = append(columns, table.Column{Header: "Plural"}, table.Column{Header: "Path", Flex: true})
+		columns = append(columns, table.Column{Header: "Path", Flex: true})
 	}
 
 	rows := make([][]table.Cell, 0, len(kinds))
@@ -43,15 +44,16 @@ func Kinds(kindsTheme theme.Theme, kinds []Kind, width int, options Options) str
 		}
 
 		cells := []table.Cell{
-			table.Text(string(descriptor.Kind)),
 			table.Toned("unifi "+descriptor.Command, theme.TonePrimary),
+			table.Text(string(descriptor.Kind)),
+			table.Toned(descriptor.Plural, theme.ToneMuted),
 			api,
 			table.Toned(strings.Join(kind.Verbs, ", "), theme.ToneMuted),
 			table.Text(descriptor.Description),
 		}
 
 		if options.Wide {
-			cells = append(cells, table.Text(descriptor.Plural), table.Toned(descriptor.Path, theme.ToneMuted))
+			cells = append(cells, table.Toned(descriptor.Path, theme.ToneMuted))
 		}
 
 		rows = append(rows, cells)

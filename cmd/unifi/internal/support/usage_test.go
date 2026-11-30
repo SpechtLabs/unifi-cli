@@ -285,3 +285,40 @@ func TestDisplayErrorHonorsThemeFlags(t *testing.T) {
 		})
 	}
 }
+
+func TestFieldList(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name   string
+		fields []string
+		want   string
+	}{
+		{name: "no fields", want: ""},
+		{name: "one row", fields: []string{"id", "name"}, want: "  id    name"},
+		{
+			name:   "rows are aligned and never wider than 80 characters",
+			fields: []string{"alpha", "b", "connectedSinceSeconds", "d", "e", "f", "g"},
+			want: "  alpha                  b                      connectedSinceSeconds\n" +
+				"  d                      e                      f\n" +
+				"  g",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := support.FieldList(tc.fields)
+			if got != tc.want {
+				t.Errorf("FieldList =\n%s\nwant\n%s", got, tc.want)
+			}
+
+			for line := range strings.SplitSeq(got, "\n") {
+				if len(line) > 80 || strings.HasSuffix(line, " ") {
+					t.Errorf("line %q is too wide or padded", line)
+				}
+			}
+		})
+	}
+}

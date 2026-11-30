@@ -93,3 +93,29 @@ func TestScaling(t *testing.T) {
 		})
 	}
 }
+
+func TestMean(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name   string
+		values []float64
+		want   float64
+	}{
+		{name: "empty", want: 0},
+		{name: "one", values: []float64{4}, want: 4},
+		{name: "several", values: []float64{1, 2, 6}, want: 3},
+		{name: "values that are not finite are skipped", values: []float64{2, math.NaN(), 4, math.Inf(1)}, want: 3},
+		{name: "nothing finite", values: []float64{math.NaN()}, want: 0},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := plot.Mean(tc.values); got != tc.want {
+				t.Errorf("Mean(%v) = %v, want %v", tc.values, got, tc.want)
+			}
+		})
+	}
+}

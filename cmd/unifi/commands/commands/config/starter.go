@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
@@ -31,7 +31,8 @@ func topology(file appconfig.File) string {
 	document.WriteString(`# unifi-cli configuration.
 #
 # Manage it with ` + "`unifi ctx`, `unifi config set` and `unifi config edit`" + `, or edit it
-# by hand. API keys are never stored here: they live in the OS keychain.
+# by hand. API keys are never stored here: they live in the OS keychain, or
+# in the credentials file next to this one on machines without a keychain.
 # Print the JSON schema of this file with ` + "`unifi config schema config`" + `.
 apiVersion: ` + api.ConfigAPIVersion + `
 kind: ` + appconfig.KindConfig + `
@@ -155,10 +156,13 @@ func list(key string, value any, empty bool, example string) string {
 func block(key string, value any) string {
 	var encoded bytes.Buffer
 
-	encoder := yaml.NewEncoder(&encoded)
-	encoder.SetIndent(starterIndent)
+	// The line width is unlimited so that a long value is never folded.
+	encoder, encoderErr := yaml.NewDumper(&encoded, yaml.WithV3Defaults(), yaml.WithIndent(starterIndent), yaml.WithLineWidth(-1))
+	if encoderErr != nil {
+		return "# " + key + " could not be rendered: " + encoderErr.Error() + "\n"
+	}
 
-	if encodeErr := encoder.Encode(map[string]any{key: value}); encodeErr != nil {
+	if encodeErr := encoder.Dump(map[string]any{key: value}); encodeErr != nil {
 		return "# " + key + " could not be rendered: " + encodeErr.Error() + "\n"
 	}
 

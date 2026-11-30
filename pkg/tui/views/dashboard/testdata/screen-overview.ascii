@@ -1,7 +1,7 @@
  UniFi Network  home · Default                                                updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline
   1 Overview    2 Topology    3 Events
 ━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-╭─ Health ────────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────── ● online ─╮ ╭─ ISP ───────────────── Site Manager · 24h ─╮
+╭─ ▸ Health ──────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────── ● online ─╮ ╭─ ISP ───────────────── Site Manager · 24h ─╮
 │ ● Internet  Nordlicht Fiber                │ │ ISP           Nordlicht Fiber              │ │ 12 ms         ⢀⣀⣀⣿⣿⣿⣿⣿⣿⣇⣀⣀                 │
 │ ● WAN       1 gateway · 46 clients         │ │ Public IP     203.0.113.42                 │ │             ⢀⣀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆⣀               │
 │ ● LAN       3 switches · 22 clients        │ │ Latency       4 ms · 0% loss               │ │           ⢠⣤⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⣤             │
@@ -36,13 +36,13 @@
 ╭─ Devices ──────────────────────────────────────────────────────────── 1 offline ─╮ ╭─ Events ─────────────────────────────── 5 critical ─╮
 │ DEVICE                    UPTIME  CLIENTS  CPU         MEMORY                    │ │ ●   3m ago  iPad Air connected to Nordlicht on AP … │
 │ ● Dream Machine Pro Max   41d 5h        0  █░░░░  14%  ███░░  62%                │ │ ✗  11m ago  Blocked ET SCAN Suspicious inbound to … │
-│ ● Core Switch             41d 4h       14  ░░░░░ 9.6%  ██░░░  38%                │ │ ●  18m ago  Guest DESKTOP-7Q2K4LM connected to Nor… │
-│ ● Garage Switch           41d 4h        3  ░░░░░ 4.3%  █░░░░  30%                │ │ ●  26m ago  Pixel 9 Pro roamed from AP Hallway Mes… │
-│ ● Office Switch           19d 7h        5  ░░░░░ 6.1%  ██░░░  44%                │ │ ●  35m ago  admin signed in from 192.168.10.20.     │
-│ ● USW Flex Mini          pending        -  -           -                         │ │ ●  47m ago  Pixel 9 Pro (WireGuard) connected to t… │
+│ ● Core Switch             41d 4h       14  █░░░░ 9.6%  ██░░░  38%                │ │ ●  18m ago  Guest DESKTOP-7Q2K4LM connected to Nor… │
+│ ● Garage Switch           41d 4h        3  █░░░░ 4.3%  █░░░░  30%                │ │ ●  26m ago  Pixel 9 Pro roamed from AP Hallway Mes… │
+│ ● Office Switch           19d 7h        5  █░░░░ 6.1%  ██░░░  44%                │ │ ●  35m ago  admin signed in from 192.168.10.20.     │
+│ ▲ USW Flex Mini          pending        -  -           -                         │ │ ●  47m ago  Pixel 9 Pro (WireGuard) connected to t… │
 │ ✗ AP Garden              offline        -  -           -                         │ │ ✗  58m ago  AP Garden was disconnected.             │
 │ ● AP Hallway Mesh         6d 11h        9  █░░░░  17%  ███░░  53%                │ │ ▲  59m ago  Port 1 (AP Garden) of Garage Switch st… │
 │ ● AP Living Room          23d 2h       11  █░░░░  12%  ██░░░  47%                │ │ ●   1h ago  Nintendo Switch connected to Nordlicht… │
-│ ● AP Office               19d 7h        4  ░░░░░ 8.4%  ██░░░  45%                │ │ ▲   1h ago  Detected ET INFO Observed DNS query to… │
+│ ● AP Office               19d 7h        4  █░░░░ 8.4%  ██░░░  45%                │ │ ▲   1h ago  Detected ET INFO Observed DNS query to… │
 ╰───────────────────────────────────────────────────────────── 1 update available ─╯ ╰─────────────────────────────────────────────────────╯
-q quit  1-3 tabs  tab focus  enter zoom  r refresh  s site  t theme  c dark/light  ? help                              every 5s · unifi dark
+q quit  ? help  1-3 tabs  tab focus  enter zoom  r refresh  s site  t theme  c dark/light                              every 5s · unifi dark

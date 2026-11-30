@@ -2,7 +2,8 @@ package shell
 
 import (
 	"strings"
-	"unicode/utf8"
+
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // maxHelpNames caps how many known names "?" lists below an argument.
@@ -45,8 +46,8 @@ func (shell *Shell) Help(text string) []Block {
 // helpFault renders a syntax error found while looking for help.
 func (shell *Shell) helpFault(fault SyntaxError) []Block {
 	return []Block{Marker{
-		Indent:   utf8.RuneCountInString(shell.Prompt().String()),
-		Position: utf8.RuneCountInString(fault.Line[:min(fault.Position, len(fault.Line))]),
+		Indent:   format.Width(shell.Prompt().String()),
+		Position: format.Width(fault.Line[:min(fault.Position, len(fault.Line))]),
 		Message:  fault.Error(),
 		Hints:    fault.Advice(),
 	}}

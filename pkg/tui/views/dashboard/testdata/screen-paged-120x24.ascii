@@ -1,7 +1,7 @@
  UniFi Network  home · Default                            updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline
   1 Overview    2 Topology    3 Events
 ━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────
-╭─ Health ──────────────── 1 degraded ─╮ ╭─ Internet ─────────────── ● online ─╮ ╭─ ISP ────────── Site Manager · 24h ─╮
+╭─ ▸ Health ────────────── 1 degraded ─╮ ╭─ Internet ─────────────── ● online ─╮ ╭─ ISP ────────── Site Manager · 24h ─╮
 │ ● Internet  Nordlicht Fiber          │ │ ISP         Nordlicht Fiber         │ │ 12 ms       ⢀⣤⣴⣿⣿⣿⣿⣿⣤⣤⡀             │
 │ ● WAN       1 gateway · 46 clients   │ │ Public IP   203.0.113.42            │ │          ⢀⣀⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣶⣀⡀          │
 │ ● LAN       3 switches · 22 clients  │ │ Latency     4 ms · 0% loss          │ │         ⣤⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⣤⡀        │
@@ -21,4 +21,4 @@
 │ 81.7 Mbps             ⠈⡇                                             │ │ Guests  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
 │           24h ago                   12h ago                      now │ │ VPN     █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
 ╰─────────── peak ↓ 591 Mbps  ↑ 81.7 Mbps · avg ↓ 64 Mbps  ↑ 9.5 Mbps ─╯ ╰────────────────────── 24h peak 45 · avg 40 ─╯
-q quit  1-3 tabs  pgup/pgdn scroll  tab focus  enter zoom  r refresh  s site  t theme     ↓ more · every 5s · unifi dark
+q quit  ? help  1-3 tabs  pgup/pgdn scroll  tab focus  enter zoom  r refresh  s site      ↓ more · every 5s · unifi dark

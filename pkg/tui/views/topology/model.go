@@ -4,17 +4,18 @@ import (
 	"strings"
 	"time"
 
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 	"github.com/spechtlabs/unifi-cli/pkg/topology"
+	tuiapp "github.com/spechtlabs/unifi-cli/pkg/tui/app"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/footer"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/header"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/skeleton"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
@@ -29,36 +30,80 @@ const (
 	initialHeight = 40
 )
 
-// horizontalStep is the number of cells left and right scroll.
-const horizontalStep = 8
+// errorWidth is the widest the error of a failed connection is laid out.
+const errorWidth = 100
 
 // clockLayout is how the header shows the time of the last refresh.
 const clockLayout = "15:04:05"
 
-// Data is what the interactive topology draws: the raw devices and clients,
-// so the tree can be rebuilt when clients are toggled.
-type Data struct {
-	// Devices lists the site's devices.
-	Devices []api.Device
-
-	// Clients lists the connected clients.
-	Clients []api.Client
-
-	// WANs lists the gateway's internet connections.
-	WANs []api.WAN
-
-	// FetchedAt is when the data was fetched.
-	FetchedAt time.Time
-}
-
-// LoadedMsg reports the outcome of a load. The injected loader's command
-// returns it.
+// LoadedMsg reports the outcome of a load, or of a part of it. The
+// injected loader's command returns it.
 type LoadedMsg struct {
-	// Data is the loaded data. It is ignored when Err is set.
-	Data Data
+	// Snapshot is the loaded snapshot, of which the topology draws the
+	// devices, the clients and the WANs. It is ignored when Err is set.
+	Snapshot dashboard.Snapshot
 
 	// Err is why loading failed, nil when it worked.
 	Err humane.Error
+
+	// Next waits for the following message of the same load. It is set
+	// while parts are still in flight: Snapshot is then partial. Nil marks
+	// the load's last message.
+	Next tea.Cmd
+}
+
+// ConnectedMsg reports the outcome of connecting: resolving the context,
+// reading the credentials and picking the site. A connector's command
+// returns it.
+type ConnectedMsg struct {
+	// ContextName is the name of the connected context.
+	ContextName string
+
+	// SiteName is the name of the site that is drawn.
+	SiteName string
+
+	// Load loads snapshots through the connection.
+	Load func() tea.Cmd
+
+	// Lookup reads the cached snapshot of the site; its command returns a
+	// CachedMsg. It may be nil.
+	Lookup func() tea.Cmd
+
+	// Err is why connecting failed, nil when it worked. The model shows it
+	// with its advice and offers to retry.
+	Err humane.Error
+}
+
+// CachedMsg carries the cached snapshot of the site.
+type CachedMsg struct {
+	// Snapshot is the cached snapshot. It is ignored unless Found is set.
+	Snapshot dashboard.Snapshot
+
+	// Found reports whether there was a cached snapshot.
+	Found bool
+}
+
+// CacheLookup turns a read of the snapshot cache into the lookup a
+// ConnectedMsg or WithCacheLookup takes.
+func CacheLookup(read func() (dashboard.Snapshot, bool)) func() tea.Cmd {
+	return func() tea.Cmd {
+		return func() tea.Msg {
+			snapshot, found := read()
+
+			return CachedMsg{Snapshot: snapshot, Found: found}
+		}
+	}
+}
+
+// StreamLoader turns a progressive load, such as dashboard.Loader.Stream
+// bound to a context and a site, into the loader WithLoader takes, whose
+// messages arrive part by part.
+func StreamLoader(load tuiapp.LoadFunc) func() tea.Cmd {
+	return func() tea.Cmd {
+		return tuiapp.Stream(load, func(step tuiapp.Step, next tea.Cmd) tea.Msg {
+			return LoadedMsg{Snapshot: step.Snapshot, Err: step.Err, Next: next}
+		})
+	}
 }
 
 // tickMsg asks for the next automatic refresh.
@@ -74,6 +119,11 @@ type modelOptions struct {
 	layout      Layout
 	contextName string
 	siteName    string
+	cached      *dashboard.Snapshot
+	clock       func() time.Time
+	connect     func() tea.Cmd
+	lookup      func() tea.Cmd
+	detect      bool
 }
 
 // ModelOption configures a Model.
@@ -121,6 +171,40 @@ func WithSiteName(name string) ModelOption {
 	return func(options *modelOptions) { options.siteName = name }
 }
 
+// WithCached supplies the snapshot of an earlier run. The model draws it at
+// once, marked as cached in the header, and replaces it as fresh data
+// arrives.
+func WithCached(snapshot dashboard.Snapshot) ModelOption {
+	return func(options *modelOptions) { options.cached = &snapshot }
+}
+
+// WithConnector makes the model connect by itself: the command resolves
+// the session and answers with a ConnectedMsg, which brings the loader and
+// the cache lookup. The first frame is then drawn before any network or
+// keychain access.
+func WithConnector(connect func() tea.Cmd) ModelOption {
+	return func(options *modelOptions) { options.connect = connect }
+}
+
+// WithCacheLookup injects how the cached snapshot of the site is read at
+// start.
+func WithCacheLookup(lookup func() tea.Cmd) ModelOption {
+	return func(options *modelOptions) { options.lookup = lookup }
+}
+
+// WithSchemeDetection makes the model ask the terminal for its background
+// color when it starts and follow the answer, switching to the alternate
+// theme when that is the one for the reported background.
+func WithSchemeDetection(detect bool) ModelOption {
+	return func(options *modelOptions) { options.detect = detect }
+}
+
+// WithClock injects the clock the model reads the age of cached data and
+// the end of a throttling pause from.
+func WithClock(clock func() time.Time) ModelOption {
+	return func(options *modelOptions) { options.clock = clock }
+}
+
 // Model is the interactive topology of `unifi topology --watch`: the
 // diagram in a scrollable viewport, refreshed automatically.
 type Model struct {
@@ -129,16 +213,30 @@ type Model struct {
 	width  int
 	height int
 
-	data    Data
-	loaded  bool
-	loading bool
-	failure string
+	snapshot dashboard.Snapshot
+	loading  bool
+	failure  string
+
+	// connecting is set while the connector runs; fatal holds why it
+	// failed, which replaces the drawing by an error screen until a retry
+	// works.
+	connecting bool
+	fatal      humane.Error
+
+	// cachedAt is when the cached snapshot on screen was taken; zero once
+	// fresh data replaced it.
+	cachedAt time.Time
+
+	// backoff and resumeAt pause the refresh loop while the controller
+	// rate limits.
+	backoff  dashboard.Backoff
+	resumeAt time.Time
 
 	clients   bool
 	layout    Layout
 	alternate bool
 
-	viewport viewport.Model
+	canvas Canvas
 }
 
 var _ tea.Model = Model{}
@@ -161,23 +259,58 @@ func NewModel(optionFunctions ...ModelOption) Model {
 		options.layout = LayoutAuto
 	}
 
-	model := Model{
-		options:  options,
-		width:    initialWidth,
-		height:   initialHeight,
-		clients:  options.clients,
-		layout:   options.layout,
-		viewport: viewport.New(),
+	if options.clock == nil {
+		options.clock = time.Now
 	}
 
-	model.viewport.SetHorizontalStep(horizontalStep)
+	model := Model{
+		options:    options,
+		width:      initialWidth,
+		height:     initialHeight,
+		snapshot:   dashboard.Skeleton(options.contextName, api.Site{Name: options.siteName}),
+		loading:    options.load != nil || options.connect != nil,
+		connecting: options.connect != nil,
+		clients:    options.clients,
+		layout:     options.layout,
+		canvas:     NewCanvas(),
+	}
+
+	if options.cached != nil && !options.cached.Empty() {
+		model.snapshot = *options.cached
+		model.snapshot.Pending = nil
+		model.cachedAt = options.cached.FetchedAt
+	}
 
 	return model.synced().centered()
 }
 
-// Init starts the first load and the refresh timer.
+// Init starts the first load and the refresh timer, or connects first when
+// the model has a connector, and asks the terminal for its background color
+// when the scheme is to be detected.
 func (model Model) Init() tea.Cmd {
-	return tea.Batch(model.load(), model.tick())
+	cmds := []tea.Cmd{model.tick()}
+
+	if model.options.connect != nil {
+		cmds = append(cmds, model.options.connect())
+	} else {
+		cmds = append(cmds, model.load(), model.lookup())
+	}
+
+	if model.options.detect {
+		cmds = append(cmds, tea.RequestBackgroundColor)
+	}
+
+	return tea.Batch(cmds...)
+}
+
+// lookup returns the command that reads the cached snapshot, or nil without
+// a cache or when cached data is already drawn.
+func (model Model) lookup() tea.Cmd {
+	if model.options.lookup == nil || model.Cached() {
+		return nil
+	}
+
+	return model.options.lookup()
 }
 
 // load returns the command that loads the data, or nil without a loader.
@@ -194,11 +327,6 @@ func (model Model) tick() tea.Cmd {
 	return tea.Tick(model.options.refresh, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
-// ShowsClients reports whether clients are drawn.
-func (model Model) ShowsClients() bool {
-	return model.clients
-}
-
 // Layout returns the layout being drawn.
 func (model Model) Layout() Layout {
 	return model.layout
@@ -209,11 +337,6 @@ func (model Model) Loading() bool {
 	return model.loading
 }
 
-// Offset returns the line the viewport is scrolled to.
-func (model Model) Offset() int {
-	return model.viewport.YOffset()
-}
-
 // Update handles one message.
 func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch typed := msg.(type) {
@@ -222,7 +345,7 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return model.synced().centered(), nil
 	case tickMsg:
-		if model.loading || model.options.load == nil {
+		if model.loading || model.options.load == nil || model.Throttled() {
 			return model, model.tick()
 		}
 
@@ -230,19 +353,27 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return model, tea.Batch(model.load(), model.tick())
 	case LoadedMsg:
-		model.loading = false
+		return model.loaded(typed), typed.Next
+	case ConnectedMsg:
+		return model.connected(typed)
+	case CachedMsg:
+		if typed.Found && model.snapshot.Empty() && !typed.Snapshot.Empty() {
+			model.snapshot = typed.Snapshot
+			model.snapshot.Pending = nil
+			model.cachedAt = typed.Snapshot.FetchedAt
 
-		if typed.Err != nil {
-			model.failure = typed.Err.Error()
-
-			return model.synced(), nil
+			return model.synced().centered(), nil
 		}
 
-		first := !model.loaded
-		model.data, model.loaded, model.failure = typed.Data, true, ""
+		return model, nil
+	case tea.BackgroundColorMsg:
+		if model.options.detect && model.options.alternate != nil {
+			wanted := theme.Light
+			if typed.IsDark() {
+				wanted = theme.Dark
+			}
 
-		if first {
-			return model.synced().centered(), nil
+			model.alternate = model.options.theme.Scheme != wanted && model.options.alternate.Scheme == wanted
 		}
 
 		return model.synced(), nil
@@ -253,12 +384,97 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return model, nil
 }
 
+// connected takes in the outcome of connecting. A connection brings the
+// loader and the cache lookup and starts the first load; a failure raises
+// the error screen.
+func (model Model) connected(msg ConnectedMsg) (tea.Model, tea.Cmd) {
+	model.connecting = false
+
+	if msg.Err != nil {
+		model.fatal, model.loading = msg.Err, false
+
+		return model.synced(), nil
+	}
+
+	model.fatal = nil
+	model.options.load, model.options.lookup = msg.Load, msg.Lookup
+	model.options.contextName, model.options.siteName = msg.ContextName, msg.SiteName
+	model.loading = msg.Load != nil
+
+	return model.synced(), tea.Batch(model.lookup(), model.load())
+}
+
+// Err returns why the model could not connect, when it was quit in that
+// state, so the command can end with the same error. It is nil once a
+// connection worked.
+func (model Model) Err() humane.Error {
+	return model.fatal
+}
+
+// loaded takes in a message of a load. A partial snapshot fills in the
+// parts it has and leaves the others as they are drawn; the last message
+// ends the load. A failure raises the banner and keeps the drawing; a
+// rate-limited load pauses the refresh loop instead.
+func (model Model) loaded(msg LoadedMsg) Model {
+	final := msg.Next == nil
+	if final {
+		model.loading = false
+	}
+
+	if msg.Snapshot.Throttled {
+		model.resumeAt = model.options.clock().Add(model.backoff.Throttled(model.options.refresh))
+	} else if final {
+		model.backoff.Reset()
+		model.resumeAt = time.Time{}
+	}
+
+	if msg.Err != nil {
+		model.failure = msg.Err.Error()
+		if msg.Snapshot.Throttled {
+			model.failure = ""
+		}
+
+		return model.synced()
+	}
+
+	first := model.snapshot.Loading(dashboard.PartDevices)
+	model.failure = ""
+	model.snapshot = model.snapshot.Merge(msg.Snapshot)
+
+	if final {
+		model.cachedAt = time.Time{}
+	}
+
+	if first && !model.snapshot.Loading(dashboard.PartDevices) {
+		return model.synced().centered()
+	}
+
+	return model.synced()
+}
+
+// Cached reports whether the drawing still comes from the cache.
+func (model Model) Cached() bool {
+	return !model.cachedAt.IsZero()
+}
+
+// Throttled reports whether the refresh loop is paused because the
+// controller rate limits.
+func (model Model) Throttled() bool {
+	return model.options.clock().Before(model.resumeAt)
+}
+
 // key handles a key press.
 func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
 	switch pressed {
 	case "q", "esc", "ctrl+c":
 		return model, tea.Quit
 	case "r":
+		if model.fatal != nil && model.options.connect != nil {
+			model.fatal, model.connecting, model.loading = nil, true, true
+
+			return model.synced(), model.options.connect()
+		}
+
 		if model.loading || model.options.load == nil {
 			return model, nil
 		}
@@ -268,12 +484,12 @@ func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
 		return model, model.load()
 	case "v":
 		model.clients = !model.clients
-		model.viewport.GotoTop()
+		model.canvas = model.canvas.Top()
 
 		return model.synced().centered(), nil
 	case "l":
 		model.layout = nextLayout(model.layout)
-		model.viewport.GotoTop()
+		model.canvas = model.canvas.Top()
 
 		return model.synced().centered(), nil
 	case "c":
@@ -284,31 +500,9 @@ func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
 		return model.synced(), nil
 	}
 
-	return model.scrolled(pressed), nil
-}
+	model.canvas, _ = model.canvas.Scrolled(pressed)
 
-// scrolled handles the keys that move the viewport.
-func (model Model) scrolled(pressed string) Model {
-	switch pressed {
-	case "up", "k":
-		model.viewport.ScrollUp(1)
-	case "down", "j":
-		model.viewport.ScrollDown(1)
-	case "left", "h":
-		model.viewport.ScrollLeft(horizontalStep)
-	case "right":
-		model.viewport.ScrollRight(horizontalStep)
-	case "pgup":
-		model.viewport.PageUp()
-	case "pgdown", "space":
-		model.viewport.PageDown()
-	case "home", "g":
-		model.viewport.GotoTop()
-	case "end", "G":
-		model.viewport.GotoBottom()
-	}
-
-	return model
+	return model, nil
 }
 
 // nextLayout returns the layout after the given one in the cycle.
@@ -338,111 +532,66 @@ func (model Model) Theme() theme.Theme {
 	return model.theme()
 }
 
-// HorizontalOffset returns the column the viewport is scrolled to.
-func (model Model) HorizontalOffset() int {
-	return model.viewport.XOffset()
-}
-
-// centered returns the model scrolled horizontally so that the root of the
-// drawing, the internet above the gateway, sits in the middle of the
-// screen. A drawing that fits the screen is not scrolled.
+// centered returns the model with its drawing centered on its root.
 func (model Model) centered() Model {
-	content := model.viewport.GetContent()
-	width := model.viewport.Width()
-
-	if layout.Width(content) <= width {
-		model.viewport.SetXOffset(0)
-
-		return model
-	}
-
-	first, _, _ := strings.Cut(ansi.Strip(content), "\n")
-	trimmed := strings.TrimLeft(first, " ")
-	root := format.Width(first) - format.Width(trimmed) + format.Width(strings.TrimRight(trimmed, " "))/2
-
-	model.viewport.SetXOffset(max(0, min(root-width/2, layout.Width(content)-width)))
+	model.canvas = model.canvas.Centered()
 
 	return model
 }
 
-// scrollHint names the directions in which the drawing continues beyond
-// the screen, as in "more: ← → ↓", or "" when all of it is visible.
-func (model Model) scrollHint() string {
-	glyphs := model.theme().Glyphs
-	left, right := "←", "→"
-
-	if glyphs.Set == theme.GlyphsASCII {
-		left, right = "<", ">"
-	}
-
-	directions := []string{}
-
-	if model.viewport.XOffset() > 0 {
-		directions = append(directions, left)
-	}
-
-	if model.viewport.XOffset()+model.viewport.Width() < layout.Width(model.viewport.GetContent()) {
-		directions = append(directions, right)
-	}
-
-	if !model.viewport.AtTop() {
-		directions = append(directions, glyphs.ArrowUp)
-	}
-
-	if !model.viewport.AtBottom() {
-		directions = append(directions, glyphs.ArrowDown)
-	}
-
-	if len(directions) == 0 {
-		return ""
-	}
-
-	return "more: " + strings.Join(directions, " ")
-}
-
-// synced returns the model with its viewport sized to the screen and
-// holding the current drawing, so scrolling knows its bounds.
+// synced returns the model with its canvas sized to the screen and
+// holding the current drawing, so scrolling knows its bounds. The drawing
+// is built here, when something that it shows changed, and never while
+// scrolling.
 func (model Model) synced() Model {
 	width := max(1, model.width)
 	chrome := layout.Height(model.head(width)) + 1
 
-	model.viewport.SetWidth(width)
-	model.viewport.SetHeight(max(1, model.height-chrome))
-	model.viewport.SetContent(model.drawing(width))
+	model.canvas = model.canvas.Sized(width, model.height-chrome)
+	model.canvas = model.canvas.Holding(model.drawing(width))
 
 	return model
 }
 
 // drawing renders the topology, or the loading note before the first data.
 func (model Model) drawing(width int) string {
-	if !model.loaded {
-		if model.failure != "" {
-			return notice.Info(model.theme(), "Waiting for the controller. The topology retries every "+model.options.refresh.String()+".",
-				"Press r to retry now, or q to quit.").Render(width)
-		}
+	if model.fatal != nil {
+		message := notice.Error(model.theme(), model.fatal.Error(), model.fatal.Advice(), nil).Render(max(1, min(width, errorWidth)))
+		hint := model.theme().Style(theme.ToneMuted).Render("Press r to retry, or q to quit.")
 
-		return notice.Info(model.theme(), "Loading the topology…").Render(width)
+		return layout.Rows(1, "", message, hint)
+	}
+
+	if model.snapshot.Loading(dashboard.PartDevices) {
+		return skeleton.Render(model.theme(), width, model.canvas.Height())
 	}
 
 	site := Site{
-		Tree: topology.Build(model.data.Devices, model.data.Clients, topology.Options{Clients: model.clients}),
-		WANs: model.data.WANs,
+		Tree: topology.Build(model.snapshot.Devices, model.snapshot.Clients, topology.Options{Clients: model.clients}),
+		WANs: model.snapshot.Stats.WANs,
 	}
 
-	// The drawing may be wider than the screen: the viewport scrolls it.
-	natural := Render(model.theme(), site, 0, Options{Layout: model.layout})
-	if model.layout == LayoutAuto || layout.Width(natural) <= width {
-		return Render(model.theme(), site, width, Options{Layout: model.layout})
-	}
-
-	return natural
+	return Drawing(model.theme(), site, width, Options{Layout: model.layout})
 }
 
 // head draws the header and, when the last refresh failed, the banner.
 func (model Model) head(width int) string {
 	items := []header.Item{}
-	if model.loaded {
-		items = append(items, header.Item{Text: "updated " + model.data.FetchedAt.Format(clockLayout)})
+
+	switch {
+	case model.fatal != nil:
+		items = append(items, header.Item{Text: "not connected", Tone: theme.ToneDanger})
+	case model.Cached():
+		note := "cached " + format.Since(model.options.clock(), model.cachedAt)
+		if model.loading {
+			note += model.theme().Glyphs.Between() + "refreshing"
+		}
+
+		items = append(items, header.Item{Text: note, Tone: theme.ToneWarning})
+	case model.snapshot.Empty():
+		items = append(items, header.Item{Text: "connecting" + model.theme().Glyphs.Dots()})
+	default:
+		items = append(items, header.Item{Text: "updated " + model.snapshot.FetchedAt.Format(clockLayout)})
 	}
 
 	lines := []string{header.New(model.theme(),
@@ -454,7 +603,12 @@ func (model Model) head(width int) string {
 	).Render(width)}
 
 	if model.failure != "" {
-		lines = append(lines, notice.Warning(model.theme(), "The last refresh failed; showing the last good data.", model.failure).Render(width))
+		message := "The last refresh failed; showing the last good data."
+		if model.snapshot.Empty() {
+			message = "No data yet; retrying in " + model.options.refresh.String() + "."
+		}
+
+		lines = append(lines, notice.Warning(model.theme(), message, model.failure).Render(width))
 	}
 
 	return strings.Join(lines, "\n")
@@ -470,30 +624,39 @@ func (model Model) View() tea.View {
 	}
 
 	state := "every " + model.options.refresh.String()
-	if model.loading {
-		state = "refreshing…"
+
+	switch {
+	case model.fatal != nil:
+		state = "not connected"
+	case model.connecting:
+		state = "connecting" + model.theme().Glyphs.Dots()
+	case model.loading:
+		state = "refreshing" + model.theme().Glyphs.Dots()
+	case model.Throttled():
+		state = "throttled, next refresh in " + model.resumeAt.Sub(model.options.clock()).Round(time.Second).String()
 	}
 
-	if hint := model.scrollHint(); hint != "" {
-		state = hint + " · " + state
+	if hint := model.canvas.Hint(model.theme().Glyphs); hint != "" {
+		state = hint + model.theme().Glyphs.Between() + state
 	}
 
-	foot := footer.New(model.theme(),
-		footer.WithBindings(
-			footer.Binding{Key: "q", Label: "quit"},
-			footer.Binding{Key: "v", Label: clientsLabel},
-			footer.Binding{Key: "l", Label: "layout: " + string(model.layout)},
-			footer.Binding{Key: "↑/↓/←/→", Label: "scroll"},
-			footer.Binding{Key: "pgup/pgdn", Label: "page"},
-			footer.Binding{Key: "r", Label: "refresh"},
-			footer.Binding{Key: "c", Label: "dark/light"},
-		),
-		footer.WithStatus(state),
-	).Render(width)
+	bindings := []footer.Binding{
+		{Key: "q", Label: "quit"},
+		{Key: "v", Label: clientsLabel},
+		{Key: "l", Label: "layout: " + string(model.layout)},
+		{Key: scrollKeys(model.theme().Glyphs), Label: "scroll"},
+		{Key: "pgup/pgdn", Label: "page"},
+		{Key: "r", Label: "refresh"},
+		{Key: "c", Label: "dark/light"},
+	}
 
-	body := layout.Box(model.viewport.View(), width, model.viewport.Height())
+	if model.fatal != nil {
+		bindings = []footer.Binding{{Key: "r", Label: "retry"}, {Key: "q", Label: "quit"}}
+	}
 
-	view := tea.NewView(strings.Join([]string{model.head(width), body, foot}, "\n"))
+	foot := footer.New(model.theme(), footer.WithBindings(bindings...), footer.WithStatus(state)).Render(width)
+
+	view := tea.NewView(strings.Join([]string{model.head(width), model.canvas.View(), foot}, "\n"))
 	view.AltScreen = true
 	view.WindowTitle = "UniFi Topology"
 

@@ -1,15 +1,15 @@
 $ unifi events get --audit --since 7d
 exit: 0
 --- stdout ---
-      TIME  ACTOR   MESSAGE                                                        SUBJECT
-●  35m ago  admin   admin signed in from 192.168.10.20.                            admin
-●   2h ago  admin   admin updated firewall/policies "Reject Cameras to Internet".  admin
-●  13h ago  admin   admin blocked Unknown ESP Device.                              admin
-●  21h ago  admin   admin created hotspot/vouchers "Weekend guests 2".             admin
-●  21h ago  admin   admin created hotspot/vouchers "Weekend guests 1".             admin
-●  22h ago  admin   admin signed in from 192.168.10.101.                           admin
-●   1d ago  viewer  viewer signed in from 192.168.10.22.                           viewer
-●   2d ago  admin   admin changed the "ips" settings.                              admin
-●   5d ago  admin   admin created hotspot/vouchers "Babysitter".                   admin
-●   6d ago  admin   admin restarted AP Hallway Mesh.                               admin
+       AGE  ACTOR   MESSAGE                                                        SUBJECT
+●  35m ago  admin   admin signed in from 192.168.10.20.                            -
+●   2h ago  admin   admin updated firewall/policies "Reject Cameras to Internet".  -
+●  13h ago  admin   admin blocked Unknown ESP Device.                              Unknown ESP Device
+●  21h ago  admin   admin created hotspot/vouchers "Weekend guests 2".             -
+●  21h ago  admin   admin created hotspot/vouchers "Weekend guests 1".             -
+●  22h ago  admin   admin signed in from 192.168.10.101.                           -
+●   1d ago  viewer  viewer signed in from 192.168.10.22.                           -
+●   2d ago  admin   admin changed the "ips" settings.                              -
+●   5d ago  admin   admin created hotspot/vouchers "Babysitter".                   -
+●   6d ago  admin   admin restarted AP Hallway Mesh.                               AP Hallway Mesh
 --- stderr ---

@@ -23,6 +23,7 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/completion"
+	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 
@@ -152,6 +153,7 @@ type config struct {
 	examples     Examples
 	descriptions map[string]string
 	defaults     map[string]any
+	secrets      []SecretInput
 	editor       Editor
 }
 
@@ -225,7 +227,7 @@ func resolve(application *app.App, descriptor resource.Descriptor, options []Opt
 	}
 
 	if resolved.editor == nil {
-		resolved.editor = environmentEditor(resolved.application)
+		resolved.editor = support.EnvironmentEditor(resolved.application)
 	}
 
 	return resolved

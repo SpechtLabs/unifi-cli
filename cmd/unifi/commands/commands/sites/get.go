@@ -78,6 +78,8 @@ func runGet(cmd *cobra.Command, opts *options, args []string) error {
 func list(scope *support.Scope, application *app.App) (config.Resolved, []api.Site, humane.Error) {
 	selection := scope.Selection()
 
+	defer scope.Working("Listing sites").Stop()
+
 	resolved, client, connectErr := application.Connect(scope.Context(), app.Selection{Context: selection.Context})
 	if connectErr != nil {
 		return config.Resolved{}, nil, connectErr

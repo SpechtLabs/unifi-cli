@@ -7,7 +7,6 @@ exit: 1
   Advice:
     • Use one of the valid output formats: text, wide, json, yaml.
     • Pass the format with `--output`, for example `--output json`.
-    • Details are in the log: /state/unifi.log
 
   Caused by:
     → Unknown output format "xml".

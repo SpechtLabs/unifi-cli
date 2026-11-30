@@ -87,7 +87,7 @@ func runInit(cmd *cobra.Command, opts *options, cfg *initConfig) error {
 		file = currentOrDefault(scope.Context(), opts.application)
 	}
 
-	if writeErr := writeConfig(path, []byte(starter(file))); writeErr != nil {
+	if writeErr := support.ReplaceFile(path, []byte(starter(file))); writeErr != nil {
 		return writeErr
 	}
 

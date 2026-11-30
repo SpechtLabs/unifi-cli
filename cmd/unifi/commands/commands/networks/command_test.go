@@ -28,7 +28,7 @@ func TestNetworks(t *testing.T) {
 			name: "lists networks as a table",
 			steps: []resourcetest.Step{
 				{Args: []string{"networks", "get"}, WantStdout: []string{"NAME", "VLAN", "SUBNET", "IoT", "192.168.20.1/24"}, NotStdout: []string{"ISOLATION", "DHCP RANGE"}},
-				{Args: []string{"vlans", "ls", "--output", "wide"}, WantStdout: []string{"ISOLATION", "INTERNET", "DHCP RANGE", "192.168.20.100 - 192.168.20.254", "SERVER", "ID"}},
+				{Args: []string{"vlans", "ls", "--output", "wide"}, WantStdout: []string{"ISOLATION", "INTERNET", "DHCP RANGE", "192.168.20.100 - 192.168.20.254", "Server", "ID"}},
 				{Args: []string{"networks", "get", "IoT"}, WantStdout: []string{"IoT"}, NotStdout: []string{"Guest"}},
 			},
 		},
@@ -49,7 +49,7 @@ func TestNetworks(t *testing.T) {
 				},
 				{
 					Args:       []string{"networks", "describe", "Cameras"},
-					WantStdout: []string{"Cameras", "Network", "vlanId", "51", "ipv4Configuration", "192.168.51.254"},
+					WantStdout: []string{"Cameras · Network", "VLAN", "51", "Gateway", "192.168.51.254/23"},
 					NotStdout:  []string{"internal API", "isolationEnabled"},
 				},
 				{Args: []string{"networks", "delete", "Cameras", "--yes"}, WantStdout: []string{`Deleted the network "Cameras".`}},
@@ -69,7 +69,7 @@ func TestNetworks(t *testing.T) {
 		{
 			name: "--subnet takes CIDR notation and nothing else",
 			steps: []resourcetest.Step{
-				{Args: []string{"networks", "create", "Lab", "--subnet", "192.168.70.9/24"}},
+				{Args: []string{"networks", "create", "Lab", "--vlan", "70", "--subnet", "192.168.70.9/24"}},
 				{Args: []string{"networks", "get", "Lab"}, WantStdout: []string{"192.168.70.9/24"}},
 				{Args: []string{"networks", "set", "Lab", "--subnet", "192.168.70.0"}, WantCode: support.ExitError, WantStderr: []string{`"192.168.70.0" is not an IPv4 subnet in CIDR notation.`, "--subnet 192.168.20.1/24"}},
 				{Args: []string{"networks", "set", "Lab", "--subnet", "fd00::1/64"}, WantCode: support.ExitError, WantStderr: []string{"is not an IPv4 subnet"}},
@@ -79,7 +79,7 @@ func TestNetworks(t *testing.T) {
 			name: "create fills what every network needs",
 			steps: []resourcetest.Step{
 				{Args: []string{"networks", "create", "Lab", "--vlan", "50", "--subnet", "192.168.50.1/24"}},
-				{Args: []string{"networks", "get", "Lab"}, WantStdout: []string{"Lab", "50", "GATEWAY", "192.168.50.1/24", "yes"}},
+				{Args: []string{"networks", "get", "Lab"}, WantStdout: []string{"Lab", "50", "Gateway", "192.168.50.1/24", "yes"}},
 				{Args: []string{"networks", "get", "Lab", "--output", "json"}, WantStdout: []string{`"management": "GATEWAY"`, `"enabled": true`, `"internetAccessEnabled": true`}},
 				{Args: []string{"networks", "create", "Bridge", "--vlan", "51", "--management", "switch", "--enabled=false"}},
 				{Args: []string{"networks", "get", "Bridge", "--output", "json"}, WantStdout: []string{`"management": "SWITCH"`, `"enabled": false`}},
@@ -103,8 +103,13 @@ func TestNetworks(t *testing.T) {
 				{Args: []string{"networks", "set", "IoT", "--set", "vlanId=seventy"}, WantCode: support.ExitError, WantStderr: []string{`The field "vlanId" of the network "IoT" is text, but the controller keeps a number there.`}},
 				{Args: []string{"networks", "set", "IoT", "--set", "enabled=7"}, WantCode: support.ExitError, WantStderr: []string{`"enabled"`, "true or false"}},
 				{Args: []string{"networks", "create", "Lab", "--set", "vlanId=seventy"}, WantCode: support.ExitError, WantStderr: []string{`The field "vlanId" of the new network "Lab" is text`}},
-				{Args: []string{"networks", "set", "IoT", "--set", "noSuchField=1"}, WantStdout: []string{"+ noSuchField: 1"}, WantStderr: []string{`No network has a field "noSuchField"; it is sent to the controller anyway.`}},
-				{Args: []string{"networks", "set", "Guest", "--set", "noSuchField=2", "--set", "vlanId=31"}, WantStdout: []string{"vlanId: 30"}},
+				{Args: []string{"networks", "set", "IoT", "--set", "noSuchField=1"}, WantCode: support.ExitError, WantStderr: []string{`The network "IoT" has the field "noSuchField", which no object of its kind on this site has.`, "--force"}},
+				{Args: []string{"networks", "set", "IoT", "--set", "vlanid=21"}, WantCode: support.ExitError, WantStderr: []string{`Did you mean "vlanId" instead of "vlanid"?`}},
+				{Args: []string{"networks", "get", "IoT", "--output", "json"}, WantStdout: []string{`"vlanId": 20`}, NotStdout: []string{"noSuchField"}},
+				{Args: []string{"networks", "set", "IoT", "--set", "noSuchField=1", "--force"}, WantStdout: []string{"+ noSuchField: 1"}},
+				{Args: []string{"networks", "set", "IoT", "--set", "ipv4Configuration.noSuchNested=1"}, WantStdout: []string{"+ ipv4Configuration.noSuchNested: 1"}, WantStderr: []string{`sets "ipv4Configuration.noSuchNested"`, "sent to the controller anyway"}},
+				{Args: []string{"networks", "create", "Lab", "--vlan", "71", "--set", "isolatoinEnabled=true"}, WantCode: support.ExitError, WantStderr: []string{`Did you mean "isolationEnabled" instead of "isolatoinEnabled"?`}},
+				{Args: []string{"networks", "create", "Lab", "--vlan", "71", "--set", "mdnsForwardingEnabled=true"}, WantStdout: []string{`Created the network "Lab".`}},
 			},
 		},
 		{
@@ -120,7 +125,56 @@ func TestNetworks(t *testing.T) {
 			name: "references read as names",
 			steps: []resourcetest.Step{
 				{Args: []string{"networks", "get", "--output", "wide"}, WantStdout: []string{"ZONE", "Internal", "Hotspot"}},
-				{Args: []string{"networks", "describe", "IoT"}, WantStdout: []string{"zoneId", "IoT ("}},
+				{Args: []string{"networks", "describe", "IoT"}, WantStdout: []string{"Firewall zone", "IoT", "DHCP", "lease 12h"}, NotStdout: []string{"zoneId"}},
+			},
+		},
+		{
+			name: "-f names a file on create and nothing on get",
+			steps: []resourcetest.Step{
+				{Args: []string{"networks", "create", "Lab", "-f", "-"}, Stdin: "vlanId: 70\n"},
+				{Args: []string{"networks", "create", "Lab2", "--filename", "-"}, Stdin: "vlanId: 71\n"},
+				{Args: []string{"networks", "create", "Lab3", "--file", "-"}, Stdin: "vlanId: 72\n"},
+				{Args: []string{"networks", "get", "-f", "vlanId>70"}, WantCode: support.ExitError},
+				{Args: []string{"networks", "get", "--filter", "vlanId>70"}, WantStdout: []string{"Lab2", "Lab3"}, NotStdout: []string{"Lab "}},
+				{Args: []string{"networks", "set", "--help"}, WantStdout: []string{"unifi networks get <name> --output yaml", "--set-stdin path"}, NotStdout: []string{"describe <name>", "--source", "--type"}},
+				{Args: []string{"networks", "create", "--help"}, WantStdout: []string{"-f, --filename file", "turn it off with --enabled=false", "--force", "(1 to 4094)"}, NotStdout: []string{"--file "}},
+			},
+		},
+		{
+			name: "an empty list is a list in every structured format",
+			steps: []resourcetest.Step{
+				{Args: []string{"networks", "get", "--filter", "name=zzz", "--output", "yaml"}, WantStdout: []string{"[]"}},
+				{Args: []string{"networks", "get", "--filter", "name=zzz", "--output", "json"}, WantStdout: []string{"[]"}},
+			},
+		},
+		{
+			name: "a missing object is not offered for creation when deleting",
+			steps: []resourcetest.Step{
+				{Args: []string{"networks", "delete", "Lab", "--yes"}, WantCode: support.ExitError, WantStderr: []string{`There is no network "Lab"`, "unifi networks get"}},
+				{Args: []string{"networks", "describe", "Lab"}, WantCode: support.ExitError, WantStderr: []string{"unifi networks create Lab"}},
+			},
+		},
+		{
+			name: "disabling asks, enabling does not",
+			steps: []resourcetest.Step{
+				{Args: []string{"networks", "disable", "IoT"}, WantCode: support.ExitError, WantStderr: []string{"needs confirmation", "--yes"}},
+				{Args: []string{"networks", "get", "IoT", "--output", "json"}, WantStdout: []string{`"enabled": true`}},
+				{Args: []string{"networks", "disable", "IoT", "-y"}, WantStdout: []string{`Disabled the network "IoT".`}},
+				{Args: []string{"networks", "disable", "IoT"}, WantStdout: []string{"already disabled"}},
+				{Args: []string{"networks", "enable", "IoT"}, WantStdout: []string{`Enabled the network "IoT".`}},
+			},
+		},
+		{
+			name: "actions report one shape to programs",
+			steps: []resourcetest.Step{
+				{Args: []string{"networks", "create", "Lab", "--vlan", "70", "--output", "json"}, WantStdout: []string{`"status": "ok"`, `"action": "create"`, `"kind": "network"`, `"name": "Lab"`, `"id": "`, `"changes": []`, `"message": "Created the network \"Lab\"."`}},
+				{Args: []string{"networks", "set", "Lab", "--vlan", "71", "--dry-run", "--output", "json"}, WantStdout: []string{`"status": "ok"`, `"dryRun": true`, `"Would change vlanId from 70 to 71."`}},
+				{Args: []string{"networks", "get", "Lab", "--output", "json"}, WantStdout: []string{`"vlanId": 70`}},
+				{Args: []string{"networks", "set", "Lab", "--vlan", "71", "--output", "json"}, WantStdout: []string{`"action": "set"`, `"Changed vlanId from 70 to 71."`}},
+				{Args: []string{"networks", "set", "Lab", "--vlan", "71", "--output", "json"}, WantStdout: []string{`"status": "unchanged"`}},
+				{Args: []string{"networks", "disable", "Lab", "--yes", "--output", "yaml"}, WantStdout: []string{"action: disable", "- Changed enabled from true to false."}},
+				{Args: []string{"networks", "delete", "Lab", "--yes", "--output", "json"}, WantStdout: []string{`"action": "delete"`, `"name": "Lab"`}, NotStdout: []string{"[\n"}},
+				{Args: []string{"networks", "delete", "IoT", "Guest", "--yes", "--output", "json"}, WantStdout: []string{"[\n", `"name": "IoT"`, `"name": "Guest"`}},
 			},
 		},
 		{
@@ -161,8 +215,8 @@ func TestNetworks(t *testing.T) {
 		{
 			name: "enable and disable switch the network",
 			steps: []resourcetest.Step{
-				{Args: []string{"networks", "disable", "IoT"}, WantStdout: []string{`Disabled the network "IoT".`, "enabled: true", "false"}},
-				{Args: []string{"networks", "disable", "IoT"}, WantStdout: []string{`The network "IoT" is already disabled.`}},
+				{Args: []string{"networks", "disable", "IoT", "--yes"}, WantStdout: []string{`Disabled the network "IoT".`, "enabled: true", "false"}},
+				{Args: []string{"networks", "disable", "IoT", "--yes"}, WantStdout: []string{`The network "IoT" is already disabled.`}},
 				{Args: []string{"networks", "enable", "IoT"}, WantStdout: []string{`Enabled the network "IoT".`}},
 			},
 		},

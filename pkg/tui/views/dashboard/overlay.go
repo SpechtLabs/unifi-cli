@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -31,6 +32,10 @@ func (model Model) overlay(current theme.Theme, body string, width, height int) 
 		return body
 	}
 
+	// A blank margin around the box clears what lies beneath, so its
+	// border never touches the border of a panel behind it.
+	box = cleared(box, width, height)
+
 	x := max(0, (width-layout.Width(box))/2)
 	y := max(0, (height-layout.Height(box))/2)
 
@@ -40,6 +45,40 @@ func (model Model) overlay(current theme.Theme, body string, width, height int) 
 	).Render()
 
 	return layout.Box(composed, width, height)
+}
+
+// The blank margin an overlay keeps around its box, in cells and lines.
+const (
+	overlayClearX = 2
+	overlayClearY = 1
+)
+
+// cleared surrounds an overlay's box with a blank margin, as far as the
+// screen has room for it.
+func cleared(box string, width, height int) string {
+	boxWidth, boxHeight := layout.Width(box), layout.Height(box)
+	marginX := max(0, min(overlayClearX, (width-boxWidth)/2))
+	marginY := max(0, min(overlayClearY, (height-boxHeight)/2))
+
+	lines := strings.Split(layout.Box(box, boxWidth, boxHeight), "\n")
+	side := strings.Repeat(" ", marginX)
+	blank := strings.Repeat(" ", boxWidth+2*marginX)
+
+	padded := make([]string, 0, len(lines)+2*marginY)
+
+	for range marginY {
+		padded = append(padded, blank)
+	}
+
+	for _, line := range lines {
+		padded = append(padded, side+line+side)
+	}
+
+	for range marginY {
+		padded = append(padded, blank)
+	}
+
+	return strings.Join(padded, "\n")
 }
 
 // helpBox draws the help overlay: every key and what it does.
@@ -116,7 +155,7 @@ func (model Model) openSiteMenu() Model {
 }
 
 // siteMenuKey handles a key while the site switcher is open.
-func (model Model) siteMenuKey(pressed string) (tea.Model, tea.Cmd) {
+func (model Model) siteMenuKey(pressed string) (Model, tea.Cmd) {
 	count := len(model.options.sites)
 
 	switch pressed {
@@ -135,17 +174,15 @@ func (model Model) siteMenuKey(pressed string) (tea.Model, tea.Cmd) {
 		}
 
 		model.site = selected
-		model.snapshot = dashboard.Snapshot{}
-		model.failure, model.loading, model.scroll, model.zoom = "", true, 0, false
+		model.snapshot = dashboard.Skeleton(model.options.contextName, selected)
+		model.cachedAt, model.resumeAt = time.Time{}, time.Time{}
+		model.backoff.Reset()
+		model.version++
+		model.failure, model.loading, model.zoom = "", true, false
 		model.history.Reset()
 
-		return model, model.load()
+		return model, tea.Batch(model.lookup(), model.load())
 	}
 
 	return model, nil
-}
-
-// splitLines splits a block into its lines.
-func splitLines(block string) []string {
-	return strings.Split(block, "\n")
 }

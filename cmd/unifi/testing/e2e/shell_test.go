@@ -3,6 +3,9 @@
 package e2e_test
 
 import (
+	"io/fs"
+	"path/filepath"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -75,6 +78,73 @@ var _ = Describe("The configuration shell", func() {
 
 		Expect(session).To(succeed())
 		Expect(session.stdout).To(ContainSubstring("Core Switch port 16 (Chained)"))
+	})
+
+	Describe("staged changes in a script", func() {
+		It("applies them at `commit`", func() {
+			DeferCleanup(func() { cli.run("networks", "set", "Guest", "--set", "mdnsForwardingEnabled=false") })
+
+			before := object(cli, "networks", "get", "Guest").Spec["mdnsForwardingEnabled"]
+			Expect(before).To(BeFalse())
+
+			script := cli.runWithInput("configure terminal\nnetwork Guest\nset mdnsForwardingEnabled true\ncommit\nend\n", "shell")
+
+			Expect(script).To(succeed())
+			Expect(object(cli, "networks", "get", "Guest").Spec).To(HaveKeyWithValue("mdnsForwardingEnabled", true))
+		})
+
+		It("refuses to leave a mode with changes that were neither committed nor aborted", func() {
+			for name, script := range map[string]string{
+				"exit":             "configure terminal\nnetwork Guest\nset mdnsForwardingEnabled true\nexit\n",
+				"end":              "configure terminal\nnetwork Guest\nset mdnsForwardingEnabled true\nend\n",
+				"the script's end": "configure terminal\nnetwork Guest\nset mdnsForwardingEnabled true\n",
+			} {
+				left := cli.runWithInput(script, "shell")
+
+				Expect(left).To(exitWith(1), name)
+				Expect(left.stderr).To(ContainSubstring("without applying"), name)
+				Expect(left.stderr).To(ContainSubstring("commit"), name)
+				Expect(object(cli, "networks", "get", "Guest").Spec).To(HaveKeyWithValue("mdnsForwardingEnabled", false), name)
+			}
+		})
+
+		It("discards them at `abort`", func() {
+			script := cli.runWithInput("configure terminal\nnetwork Guest\nset mdnsForwardingEnabled true\nabort\nend\n", "shell")
+
+			Expect(script).To(succeed())
+			Expect(script.stdout).To(ContainSubstring("Discarded 1 staged change."))
+			Expect(object(cli, "networks", "get", "Guest").Spec).To(HaveKeyWithValue("mdnsForwardingEnabled", false))
+		})
+	})
+
+	It("never shows a secret, not while staging it and not afterwards", func() {
+		const secret = "shell-secret-passphrase"
+
+		DeferCleanup(func() {
+			cli.runWithInput("demo-wifi-passphrase\n", "wifi", "set", "Nordlicht IoT", "--passphrase-stdin")
+		})
+
+		script := cli.runWithInput(
+			"configure terminal\nwifi 'Nordlicht IoT'\nset securityConfiguration.passphrase "+secret+"\nshow\ndiff\ncommit\nend\n"+
+				"show wifi\nshow running-config\n", "shell")
+
+		Expect(script).To(succeed())
+		Expect(script.stdout + script.stderr).NotTo(ContainSubstring(secret))
+		Expect(script.stdout).To(ContainSubstring("<redacted>"))
+
+		By("having stored it on the controller all the same")
+		Expect(cli.run("wifi", "get", "Nordlicht IoT", "-o", "yaml", "--show-secrets").stdout).To(ContainSubstring("passphrase: " + secret))
+
+		By("leaving it out of the history and the log")
+		Expect(filepath.WalkDir(filepath.Join(cli.home, "state"), func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil || entry.IsDir() {
+				return walkErr
+			}
+
+			Expect(readFile(path)).NotTo(ContainSubstring(secret), path)
+
+			return nil
+		})).To(Succeed())
 	})
 
 	It("stops a script at the first line that fails", func() {

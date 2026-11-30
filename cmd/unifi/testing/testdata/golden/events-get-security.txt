@@ -1,7 +1,7 @@
 $ unifi events get --category security --limit 10
 exit: 0
 --- stdout ---
-      TIME  CATEGORY  MESSAGE                                                                                    SUBJECT
+       AGE  CATEGORY  MESSAGE                                                                                    SUBJECT
 ✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
 ▲   1h ago  security  Detected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.168.20.55).   Vacuum
 ✗   5h ago  security  Blocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42:443.       Dream Machine Pro Max

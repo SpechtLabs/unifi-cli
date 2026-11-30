@@ -61,7 +61,7 @@ func internetNode(topologyTheme theme.Theme, site Site, connected []*topology.No
 	}
 
 	for _, wan := range site.WANs {
-		root.Subtitle = append(root.Subtitle, fmt.Sprintf("%s %s · %s", wan.Name, wan.IP, wanState(wan)))
+		root.Subtitle = append(root.Subtitle, wan.Name+" "+wan.IP+topologyTheme.Glyphs.Between()+wanState(wan))
 	}
 
 	for _, gateway := range connected {
@@ -92,7 +92,7 @@ func deviceNode(topologyTheme theme.Theme, node *topology.Node, options Options)
 		Tone:     deviceTone(device.State),
 		Subtitle: []string{device.Model},
 		Edge: diagram.Edge{
-			Label:      linkLabel(node.Link),
+			Label:      linkLabel(topologyTheme.Glyphs, node.Link),
 			Wireless:   node.Link.Wireless,
 			Detail:     nodeFlow(topologyTheme.Glyphs, node),
 			DetailTone: theme.ToneInfo,
@@ -100,7 +100,7 @@ func deviceNode(topologyTheme theme.Theme, node *topology.Node, options Options)
 	}
 
 	if facts := deviceFacts(device); len(facts) > 0 {
-		box.Subtitle = append(box.Subtitle, strings.Join(facts, " · "))
+		box.Subtitle = append(box.Subtitle, strings.Join(facts, topologyTheme.Glyphs.Between()))
 	}
 
 	devices, clients := split(node)
@@ -126,7 +126,7 @@ func appendClients(topologyTheme theme.Theme, box diagram.Node, clients []*topol
 			Title:    client.Client.Name,
 			Subtitle: []string{client.Client.IP},
 			Edge: diagram.Edge{
-				Label:      linkLabel(client.Link),
+				Label:      linkLabel(topologyTheme.Glyphs, client.Link),
 				Wireless:   client.Link.Wireless,
 				Detail:     nodeFlow(topologyTheme.Glyphs, client),
 				DetailTone: theme.ToneInfo,

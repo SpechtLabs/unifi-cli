@@ -63,7 +63,7 @@ var _ = Describe("Settings", func() {
 			Expect(create.stdout).To(ContainSubstring(`Created the network "E2E Lab".`))
 
 			By("listing it")
-			Expect(ordered.run("networks", "get").stdout).To(MatchRegexp(`E2E Lab\s+250\s+GATEWAY\s+192\.168\.250\.1/24\s+yes`))
+			Expect(ordered.run("networks", "get").stdout).To(MatchRegexp(`E2E Lab\s+250\s+Gateway\s+192\.168\.250\.1/24\s+yes`))
 
 			By("refusing to create it twice")
 			again := ordered.run("networks", "create", network, "--vlan", "251", "--subnet", "192.168.251.1/24")
@@ -103,7 +103,12 @@ var _ = Describe("Settings", func() {
 		})
 
 		It("disables and enables it", func() {
-			Expect(ordered.run("networks", "disable", network)).To(succeed())
+			By("asking before taking a network down")
+			unconfirmed := ordered.run("networks", "disable", network)
+			Expect(unconfirmed).To(exitWith(1))
+			Expect(unconfirmed.stderr).To(ContainSubstring("--yes"))
+
+			Expect(ordered.run("networks", "disable", network, "--yes")).To(succeed())
 			Expect(object(ordered, "networks", "get", network).Spec).To(HaveKeyWithValue("enabled", false))
 
 			Expect(ordered.run("networks", "enable", network)).To(succeed())
@@ -131,7 +136,7 @@ var _ = Describe("Settings", func() {
 
 		By("creating")
 		Expect(cli.run("port-profiles", "create", profile, "--set", "forward=native", "--set", "poe_mode=auto")).To(succeed())
-		Expect(cli.run("port-profiles", "get").stdout).To(MatchRegexp(`E2E Cameras\s+native\s+auto`))
+		Expect(cli.run("port-profiles", "get").stdout).To(MatchRegexp(`E2E Cameras\s+Native\s+auto`))
 
 		By("changing")
 		set := cli.run("port-profiles", "set", profile, "--set", "poe_mode=off")
@@ -160,10 +165,10 @@ var _ = Describe("Settings", func() {
 		create := cli.run("traffic", "rules", "create", rule,
 			"--set", "action=BLOCK", "--set", "matching_target=INTERNET", "--set", "enabled=true")
 		Expect(create).To(succeed())
-		Expect(cli.run("traffic", "rules", "get").stdout).To(MatchRegexp(`E2E block gaming at night\s+BLOCK\s+INTERNET\s+yes`))
+		Expect(cli.run("traffic", "rules", "get").stdout).To(MatchRegexp(`E2E block gaming at night\s+Block\s+Internet\s+yes`))
 
 		By("disabling and enabling")
-		Expect(cli.run("traffic", "rules", "disable", rule)).To(succeed())
+		Expect(cli.run("traffic", "rules", "disable", rule, "--yes")).To(succeed())
 		Expect(object(cli, "traffic", "rules", "get", rule).Spec).To(HaveKeyWithValue("enabled", false))
 		Expect(cli.run("traffic", "rules", "enable", rule)).To(succeed())
 		Expect(object(cli, "traffic", "rules", "get", rule).Spec).To(HaveKeyWithValue("enabled", true))
@@ -191,7 +196,7 @@ var _ = Describe("Settings", func() {
 		By("changing it back through the shortcut's typed flag")
 		back := cli.run("settings", "management", "set", "--led=true")
 		Expect(back).To(succeed())
-		Expect(back.stdout).To(ContainSubstring("mgmt.led_enabled: false → true"))
+		Expect(back.stdout).To(ContainSubstring("Status LEDs: false → true"))
 		Expect(object(cli, "settings", "get", "mgmt").Spec).To(HaveKeyWithValue("led_enabled", true))
 
 		By("having no create or delete: settings always exist")
@@ -207,9 +212,8 @@ var _ = Describe("Settings", func() {
 		cli.run("wifi", "delete", wifi, "--yes")
 		DeferCleanup(func() { cli.run("wifi", "delete", wifi, "--yes") })
 
-		create := cli.run("wifi", "create", wifi, "--set", "type=STANDARD", "--set", "enabled=true",
-			"--set", "securityConfiguration.type=WPA2_PERSONAL",
-			"--set", "securityConfiguration.passphrase="+passphrase)
+		create := cli.runWithInput(passphrase+"\n", "wifi", "create", wifi,
+			"--security", "WPA2_PERSONAL", "--network", "IoT", "--passphrase-stdin")
 		Expect(create).To(succeed())
 		Expect(create.stdout).NotTo(ContainSubstring(passphrase))
 
@@ -242,6 +246,107 @@ var _ = Describe("Settings", func() {
 		Expect(reapply).To(succeed())
 		Expect(reapply.stdout).To(ContainSubstring("Nothing to change"))
 		Expect(cli.run("wifi", "get", wifi, "-o", "yaml", "--show-secrets").stdout).To(ContainSubstring(passphrase))
+	})
+
+	Describe("WiFi passphrases", func() {
+		const (
+			wifi       = "E2E Passphrase Net"
+			passphrase = "correct-horse-battery-staple"
+		)
+
+		BeforeEach(func() {
+			cli.run("wifi", "delete", wifi, "--yes")
+			DeferCleanup(func() { cli.run("wifi", "delete", wifi, "--yes") })
+		})
+
+		It("refuses to create a protected network without a passphrase", func() {
+			create := cli.run("wifi", "create", wifi, "--security", "WPA2_PERSONAL", "--network", "IoT")
+
+			Expect(create).To(exitWith(1))
+			Expect(create.stderr).To(ContainSubstring("--passphrase-stdin"))
+			Expect(cli.run("wifi", "get", wifi)).To(exitWith(1), "nothing was created")
+		})
+
+		It("refuses a passphrase that is too short", func() {
+			create := cli.runWithInput("short\n", "wifi", "create", wifi,
+				"--security", "WPA2_PERSONAL", "--network", "IoT", "--passphrase-stdin")
+
+			Expect(create).To(exitWith(1))
+			Expect(create.stderr).To(ContainSubstring("8"))
+			Expect(create.stderr).NotTo(ContainSubstring("short\n"))
+			Expect(cli.run("wifi", "get", wifi)).To(exitWith(1))
+		})
+
+		It("reads the passphrase from standard input, at creation and on a change", func() {
+			By("creating")
+			create := cli.runWithInput(passphrase+"\n", "wifi", "create", wifi,
+				"--security", "WPA2_PERSONAL", "--network", "IoT", "--passphrase-stdin")
+			Expect(create).To(succeed())
+			Expect(create.stdout + create.stderr).NotTo(ContainSubstring(passphrase))
+			Expect(cli.run("wifi", "get", wifi, "-o", "yaml", "--show-secrets").stdout).To(ContainSubstring("passphrase: " + passphrase))
+
+			By("changing")
+			change := cli.runWithInput("another-long-passphrase\n", "wifi", "set", wifi, "--passphrase-stdin")
+			Expect(change).To(succeed())
+			Expect(change.stdout).To(ContainSubstring("<redacted>"))
+			Expect(change.stdout + change.stderr).NotTo(ContainSubstring("another-long-passphrase"))
+			Expect(cli.run("wifi", "get", wifi, "-o", "yaml", "--show-secrets").stdout).To(ContainSubstring("passphrase: another-long-passphrase"))
+		})
+
+		It("takes the passphrase of a new network through --set-stdin as well", func() {
+			create := cli.runWithInput(passphrase+"\n", "wifi", "create", wifi,
+				"--security", "WPA2_PERSONAL", "--network", "IoT", "--set-stdin", "securityConfiguration.passphrase")
+
+			Expect(create).To(succeed())
+			Expect(create.stdout + create.stderr).NotTo(ContainSubstring(passphrase))
+
+			By("storing what arrived on standard input, without the trailing newline")
+			Expect(cli.run("wifi", "get", wifi, "-o", "json", "--show-secrets").stdout).To(
+				ContainSubstring(`"passphrase": "` + passphrase + `"`))
+
+			By("redacting it everywhere else")
+			Expect(cli.run("wifi", "get", wifi, "-o", "yaml").stdout).To(ContainSubstring("passphrase: <redacted>"))
+		})
+
+		It("creates an open network without one", func() {
+			create := cli.run("wifi", "create", wifi, "--security", "OPEN", "--network", "Guest")
+
+			Expect(create).To(succeed())
+			Expect(cli.run("wifi", "get").stdout).To(MatchRegexp(`E2E Passphrase Net\s+Standard\s+Open\s+Guest`))
+		})
+
+		It("refuses to apply a manifest of a protected network without a passphrase", func() {
+			manifest := "apiVersion: " + manifestAPIVersion + "\nkind: WifiBroadcast\nmetadata:\n  name: " + wifi + "\nspec:\n" +
+				"  type: STANDARD\n  enabled: true\n  network:\n    type: NATIVE\n  securityConfiguration:\n    type: WPA2_PERSONAL\n"
+
+			refused := cli.runWithInput(manifest, "apply", "-f", "-")
+			Expect(refused).To(exitWith(1))
+			Expect(refused.stderr).To(ContainSubstring("passphrase"))
+			Expect(cli.run("wifi", "get", wifi)).To(exitWith(1))
+
+			By("applying it with the passphrase")
+			Expect(cli.runWithInput(manifest+"    passphrase: "+passphrase+"\n", "apply", "-f", "-")).To(succeed())
+
+			By("keeping the passphrase when the redacted export is applied again")
+			exported := cli.run("wifi", "get", wifi, "-o", "yaml")
+			Expect(exported.stdout).To(ContainSubstring("passphrase: <redacted>"))
+			Expect(cli.runWithInput(exported.stdout, "apply", "-f", "-")).To(succeed())
+			Expect(cli.run("wifi", "get", wifi, "-o", "yaml", "--show-secrets").stdout).To(ContainSubstring("passphrase: " + passphrase))
+		})
+	})
+
+	It("rejects a field no object of the kind has, unless forced", func() {
+		DeferCleanup(func() { cli.run("networks", "set", "Guest", "--unset", "e2eFutureField", "--force") })
+
+		typo := cli.run("networks", "set", "Guest", "--set", "isolationEnabld=true")
+		Expect(typo).To(exitWith(1))
+		Expect(typo.stderr).To(ContainSubstring(`Did you mean "isolationEnabled"`))
+		Expect(typo.stderr).To(ContainSubstring("--force"))
+		Expect(object(cli, "networks", "get", "Guest").Spec).NotTo(HaveKey("isolationEnabld"))
+
+		forced := cli.run("networks", "set", "Guest", "--set", "e2eFutureField=1", "--force")
+		Expect(forced).To(succeed())
+		Expect(object(cli, "networks", "get", "Guest").Spec).To(HaveKey("e2eFutureField"))
 	})
 
 	It("asks which object is meant when two share a name", func() {

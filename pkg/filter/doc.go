@@ -45,13 +45,39 @@
 //	binary sizes    10KiB, 10MiB, 1.5GiB, 2TiB                  (powers of 1024)
 //	rates           100bps, 100Kbps, 100Mbps, 1Gbps             (bits per second)
 //	percent         95%
-//	durations       90s, 5m, 2h, 1h30m, 7d, 2w
+//	durations       90s, 5min, 2h, 1h30m, 7d, 2w
 //
-// Units are case-insensitive with one exception: a lowercase "m" is minutes
-// (5m), an uppercase "M" is mega (5M). Durations compare in nanoseconds, the
-// way Go's time.Duration is written to JSON, so uptime>2h works on a
-// time.Duration value in the record. A record value that is text, such as
-// "1h30m0s" or "10MB", is parsed the same way before it is compared.
+// Units are case-insensitive, except that duration units are lowercase.
+// Every unit names what it measures, with one exception: a bare lowercase
+// "m" after a single number (5m) is ambiguous. The field decides how it is
+// read, never its spelling:
+//
+//   - on a field of plain numbers, such as a byte counter or a rate, 5m is
+//     five million, like 5M;
+//   - on a duration field (a time.Duration in the record, or text such as
+//     "1h30m0s") 5m is five minutes, like 5min;
+//   - on a field whose type nothing tells, Check rejects an ordering
+//     comparison with 5m and asks for a spelling no field can misread:
+//     5MB, 5Mbps, 5M or 5min.
+//
+// Inside a compound duration the "m" is not ambiguous: 1h30m is ninety
+// minutes. Units that measure different things never compare: a duration
+// field does not order against a size or rate, and Check rejects a duration
+// compared with a field of plain numbers (rxBytes>2h) and the reverse
+// (uptime>5MB).
+//
+// A duration field has to be a time.Duration in the record for all of this
+// to hold. Record converts through JSON, where a duration is a plain number
+// of nanoseconds; callers put the time.Duration back under the field's name
+// (see Check). Against such a plain number a duration value still compares
+// in nanoseconds, so uptime>2h works either way, but a bare 5m reads as
+// five million. A record value that is text, such as "1h30m0s" or "10MB",
+// is parsed like a value of the filter language before it is compared.
+//
+// Ordering operators compare IP addresses by value when both sides are
+// addresses: ip>=192.168.1.10 keeps 192.168.1.100 and drops 192.168.1.9,
+// which a comparison as text would get wrong. IPv4 sorts before IPv6, and an
+// IPv4-mapped IPv6 address compares as the IPv4 address it carries.
 //
 // Parse and Validate accept every well-formed term over known fields. Check
 // goes further with a sample record and rejects terms that can never match

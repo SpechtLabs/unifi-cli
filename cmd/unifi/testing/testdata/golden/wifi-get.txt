@@ -2,7 +2,7 @@ $ unifi wifi get
 exit: 0
 --- stdout ---
 NAME             TYPE      SECURITY       NETWORK  ENABLED
-Nordlicht        STANDARD  WPA3_PERSONAL  Trusted  yes
-Nordlicht Guest  STANDARD  OPEN           Guest    yes
-Nordlicht IoT    STANDARD  WPA2_PERSONAL  IoT      yes
+Nordlicht        Standard  WPA3 Personal  Trusted  yes
+Nordlicht Guest  Standard  Open           Guest    yes
+Nordlicht IoT    Standard  WPA2 Personal  IoT      yes
 --- stderr ---

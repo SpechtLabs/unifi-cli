@@ -3,7 +3,9 @@ package keyring_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -357,6 +359,104 @@ func TestBackendFailuresAreTranslated(t *testing.T) {
 			_, getErr := store.Get(context.Background(), "home")
 			if credential.IsNotFound(getErr) != tc.wantNotFound || credential.IsUnavailable(getErr) != tc.wantUnavailable {
 				t.Errorf("Get = %v, want not found %t, unavailable %t", getErr, tc.wantNotFound, tc.wantUnavailable)
+			}
+		})
+	}
+}
+
+// lockedBuffer is a log sink that is safe to read while a late keychain
+// call still writes to it.
+type lockedBuffer struct {
+	mutex   sync.Mutex
+	content strings.Builder
+}
+
+// Write implements io.Writer.
+func (buffer *lockedBuffer) Write(data []byte) (int, error) {
+	buffer.mutex.Lock()
+	defer buffer.mutex.Unlock()
+
+	return buffer.content.Write(data)
+}
+
+// String returns what was logged so far.
+func (buffer *lockedBuffer) String() string {
+	buffer.mutex.Lock()
+	defer buffer.mutex.Unlock()
+
+	return buffer.content.String()
+}
+
+// TestAbandonedCallsAreLogged covers a keychain call that is given up on
+// after the timeout and completes later: both moments reach the log with
+// the account name, and the secret never does.
+func TestAbandonedCallsAreLogged(t *testing.T) {
+	const timeout = 20 * time.Millisecond
+
+	cases := []struct {
+		name string
+		verb string
+		call func(store *keyring.Store) humane.Error
+	}{
+		{
+			name: "late write", verb: "write",
+			call: func(store *keyring.Store) humane.Error {
+				return store.Set(context.Background(), "home", credential.Secret{APIKey: "very-secret-key"})
+			},
+		},
+		{
+			name: "late delete", verb: "delete",
+			call: func(store *keyring.Store) humane.Error { return store.Delete(context.Background(), "home") },
+		},
+		{
+			name: "late read", verb: "read",
+			call: func(store *keyring.Store) humane.Error {
+				_, getErr := store.Get(context.Background(), "home")
+
+				return getErr
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			release := make(chan struct{})
+			finished := make(chan string, 1)
+			logs := &lockedBuffer{}
+
+			store := keyring.New(
+				keyring.WithBackend(blockingBackend(release, finished)),
+				keyring.WithTimeout(timeout),
+				keyring.WithLogger(slog.New(slog.NewTextHandler(logs, nil))),
+			)
+
+			if callErr := tc.call(store); !credential.IsUnavailable(callErr) {
+				t.Fatalf("call error = %v, want the keychain reported unavailable", callErr)
+			}
+
+			if abandoned := logs.String(); !strings.Contains(abandoned, "abandoned after the timeout") || !strings.Contains(abandoned, "account=home") {
+				t.Errorf("the abandonment was not logged with the account:\n%s", abandoned)
+			}
+
+			close(release)
+			<-finished
+
+			deadline := time.Now().Add(5 * time.Second)
+			for !strings.Contains(logs.String(), "completed after it was abandoned") && time.Now().Before(deadline) {
+				time.Sleep(time.Millisecond)
+			}
+
+			logged := logs.String()
+			for _, want := range []string{"level=WARN", "completed after it was abandoned", "account=home", "operation=" + tc.verb, "succeeded=true"} {
+				if !strings.Contains(logged, want) {
+					t.Errorf("log lacks %q:\n%s", want, logged)
+				}
+			}
+
+			for _, secret := range []string{"very-secret-key", "late-key"} {
+				if strings.Contains(logged, secret) {
+					t.Errorf("log leaks a secret:\n%s", logged)
+				}
 			}
 		})
 	}

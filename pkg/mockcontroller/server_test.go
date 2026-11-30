@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -324,6 +327,10 @@ func TestResourceCRUD(t *testing.T) {
 			}
 
 			body := map[string]any{descriptor.NameField: name, "note": "first"}
+			if descriptor.Family == resource.FamilyIntegration {
+				maps.Copy(body, mockcontroller.SampleSpec(descriptor.Path))
+			}
+
 			for field, value := range descriptor.Filter {
 				body[field] = value
 			}
@@ -518,7 +525,9 @@ func TestOfficialSummariesAndDetails(t *testing.T) {
 			}
 		}
 
-		harness.admin(http.MethodPut, official+"/firewall/policies/"+own["id"].(string), map[string]any{"name": "Block IoT to Internal", "enabled": false})
+		update := mockcontroller.SampleSpec("firewall/policies")
+		update["name"], update["enabled"] = "Block IoT to Internal", false
+		harness.admin(http.MethodPut, official+"/firewall/policies/"+own["id"].(string), update)
 
 		if len(harness.data(http.MethodGet, official+"/firewall/policies?limit=200", nil)) != len(policies) {
 			t.Errorf("the number of policies changed")
@@ -671,8 +680,8 @@ func TestActions(t *testing.T) {
 		{
 			name: "official restart resets uptime", path: official + "/devices/" + office + "/actions", body: map[string]any{"action": "RESTART"}, want: 200,
 			verify: func(t *testing.T) {
-				if uptime := harness.legacyDevice(officeMAC)["uptime"]; uptime != float64(0) {
-					t.Errorf("uptime = %v, want 0", uptime)
+				if uptime := harness.legacyDevice(officeMAC)["uptime"]; uptime != float64(5) {
+					t.Errorf("uptime = %v, want the 5 s of a device that just came back", uptime)
 				}
 			},
 		},
@@ -1052,7 +1061,7 @@ func TestDeterminism(t *testing.T) {
 
 	for _, harness := range []*harness{left, right, other} {
 		harness.admin(http.MethodPost, legacy+"/cmd/devmgr", map[string]any{"cmd": "restart", "mac": coreMAC})
-		harness.admin(http.MethodPost, official+"/networks", map[string]any{"name": "Lab", "vlanId": 50})
+		harness.admin(http.MethodPost, official+"/networks", map[string]any{"name": "Lab", "vlanId": 50, "management": "GATEWAY", "enabled": true})
 		harness.admin(http.MethodPost, official+"/hotspot/vouchers", map[string]any{"name": "Party", "timeLimitMinutes": 120})
 	}
 
@@ -1392,6 +1401,362 @@ func TestFixture(t *testing.T) {
 		radios := details["interfaces"].(map[string]any)["radios"].([]any)
 		if len(radios) != 3 || details["uplink"].(map[string]any)["deviceId"] != find(devices, "name", "Core Switch")["id"] {
 			t.Errorf("details = %v", details)
+		}
+	})
+}
+
+func TestRestartedDeviceReportsOneUptimeEverywhere(t *testing.T) {
+	t.Parallel()
+
+	var elapsed atomic.Int64
+
+	clock := func() time.Time { return mockcontroller.DemoTime().Add(time.Duration(elapsed.Load())) }
+	harness := newHarness(t, mockcontroller.WithClock(clock))
+	official := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.DefaultSiteName)
+	office := find(harness.data(http.MethodGet, official+"/devices", nil), "name", "Office Switch")["id"].(string)
+
+	harness.admin(http.MethodPost, legacy+"/cmd/devmgr", map[string]any{"cmd": "restart", "mac": officeMAC})
+
+	steps := []struct {
+		name    string
+		advance time.Duration
+		want    float64
+	}{
+		{name: "right after the restart", want: 5},
+		{name: "a minute later", advance: time.Minute, want: 65},
+	}
+
+	for _, step := range steps {
+		elapsed.Store(int64(step.advance))
+
+		device := harness.legacyDevice(officeMAC)
+
+		var statistics map[string]any
+		if unmarshalErr := json.Unmarshal(harness.admin(http.MethodGet, official+"/devices/"+office+"/statistics/latest", nil), &statistics); unmarshalErr != nil {
+			t.Fatal(unmarshalErr)
+		}
+
+		if device["uptime"] != step.want || statistics["uptimeSec"] != step.want || device["state"] != float64(1) ||
+			device["system-stats"].(map[string]any)["uptime"] != fmt.Sprint(int(step.want)) {
+			t.Errorf("%s: legacy %v, statistics %v, system-stats %v, state %v; want %v everywhere and online",
+				step.name, device["uptime"], statistics["uptimeSec"], device["system-stats"], device["state"], step.want)
+		}
+	}
+}
+
+func TestBuiltInObjectsCannotBeDeleted(t *testing.T) {
+	t.Parallel()
+
+	harness := newHarness(t)
+	official := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.DefaultSiteName)
+	networks := harness.data(http.MethodGet, official+"/networks", nil)
+	profiles := harness.data(http.MethodGet, legacy+"/rest/portconf", nil)
+	internal := harness.data(http.MethodGet, legacy+"/rest/networkconf", nil)
+
+	cases := []struct {
+		name string
+		path string
+		want int
+	}{
+		{name: "default network", path: official + "/networks/" + find(networks, "name", "Default")["id"].(string), want: 400},
+		{name: "other network", path: official + "/networks/" + find(networks, "name", "Servers")["id"].(string), want: 200},
+		{name: "built-in port profile", path: legacy + "/rest/portconf/" + find(profiles, "name", "All")["_id"].(string), want: 400},
+		{name: "own port profile", path: legacy + "/rest/portconf/" + find(profiles, "name", "IoT")["_id"].(string), want: 200},
+		{name: "default LAN of the internal API", path: legacy + "/rest/networkconf/" + find(internal, "name", "Default")["_id"].(string), want: 400},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			status, payload := harness.call(http.MethodDelete, tc.path, mockcontroller.DefaultAPIKey, nil)
+			if status != tc.want {
+				t.Errorf("status = %d, want %d: %s", status, tc.want, payload)
+			}
+		})
+	}
+
+	if len(harness.data(http.MethodGet, official+"/networks", nil)) != len(networks)-1 {
+		t.Errorf("the default network is gone, or the other one is not")
+	}
+}
+
+func TestOfficialWritesNeedTheRequiredFields(t *testing.T) {
+	t.Parallel()
+
+	harness := newHarness(t)
+	official := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.DefaultSiteName)
+
+	for _, descriptor := range resource.Builtin().All() {
+		if descriptor.Family != resource.FamilyIntegration {
+			continue
+		}
+
+		t.Run(string(descriptor.Kind), func(t *testing.T) {
+			collection := official + "/" + descriptor.Path
+			sample := mockcontroller.SampleSpec(descriptor.Path)
+			sample[descriptor.NameField] = "required-" + string(descriptor.Kind)
+
+			if len(sample) < 2 {
+				t.Fatalf("no sample for %s", descriptor.Path)
+			}
+
+			existing := harness.data(http.MethodGet, collection, nil)[0]
+			summaryOnly := map[string]any{descriptor.NameField: existing[descriptor.NameField]}
+
+			// A body that is only a name, as a client would send that took a
+			// trimmed object for the whole one.
+			if status, _ := harness.call(http.MethodPost, collection, mockcontroller.DefaultAPIKey, map[string]any{descriptor.NameField: "bare"}); status != 400 {
+				t.Errorf("create without the required fields = %d, want 400", status)
+			}
+
+			if status, _ := harness.call(http.MethodPut, collection+"/"+existing["id"].(string), mockcontroller.DefaultAPIKey, summaryOnly); status != 400 {
+				t.Errorf("update without the required fields = %d, want 400", status)
+			}
+
+			for field := range sample {
+				if field == descriptor.NameField {
+					continue
+				}
+
+				incomplete := maps.Clone(sample)
+				delete(incomplete, field)
+
+				if field == "ipv4Address" {
+					continue
+				}
+
+				status, payload := harness.call(http.MethodPost, collection, mockcontroller.DefaultAPIKey, incomplete)
+				if status != 400 || !strings.Contains(string(payload), field) {
+					t.Errorf("create without %q = %d, want 400 naming the field: %s", field, status, payload)
+				}
+			}
+
+			if status, payload := harness.call(http.MethodPost, collection, mockcontroller.DefaultAPIKey, sample); status != 201 {
+				t.Errorf("create with the sample = %d: %s", status, payload)
+			}
+		})
+	}
+}
+
+func TestListFilter(t *testing.T) {
+	t.Parallel()
+
+	harness := newHarness(t)
+	official := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.DefaultSiteName)
+
+	cases := []struct {
+		name   string
+		path   string
+		filter string
+		status int
+		want   int
+	}{
+		{name: "string", path: "/networks", filter: "name.eq('Trusted')", status: 200, want: 1},
+		{name: "number", path: "/networks", filter: "vlanId.eq(20)", status: 200, want: 1},
+		{name: "boolean", path: "/networks", filter: "default.eq(true)", status: 200, want: 1},
+		{name: "nested field that the summary trims", path: "/firewall/policies", filter: "action.type.eq('BLOCK')", status: 200, want: 5},
+		{name: "shared name", path: "/firewall/policies", filter: "name.eq('Allow All Traffic')", status: 200, want: 3},
+		{name: "no match", path: "/networks", filter: "name.eq('Nope')", status: 200, want: 0},
+		{name: "unknown field", path: "/networks", filter: "nope.eq('x')", status: 200, want: 0},
+		{name: "devices are not filtered silently", path: "/networks", filter: "name.like('T*')", status: 400},
+		{name: "combined expressions", path: "/networks", filter: "and(name.eq('a'),vlanId.eq(1))", status: 400},
+		{name: "garbage", path: "/networks", filter: "name", status: 400},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := official + tc.path + "?limit=200&filter=" + url.QueryEscape(tc.filter)
+
+			status, payload := harness.call(http.MethodGet, target, mockcontroller.DefaultAPIKey, nil)
+			if status != tc.status {
+				t.Fatalf("status = %d, want %d: %s", status, tc.status, payload)
+			}
+
+			if tc.status != 200 {
+				return
+			}
+
+			var page struct {
+				TotalCount int              `json:"totalCount"`
+				Data       []map[string]any `json:"data"`
+			}
+			if unmarshalErr := json.Unmarshal(payload, &page); unmarshalErr != nil {
+				t.Fatal(unmarshalErr)
+			}
+
+			if len(page.Data) != tc.want || page.TotalCount != tc.want {
+				t.Errorf("got %d items (total %d), want %d", len(page.Data), page.TotalCount, tc.want)
+			}
+		})
+	}
+
+	if status, _ := harness.call(http.MethodGet, legacy+"/rest/portconf?filter=name.eq('All')", mockcontroller.DefaultAPIKey, nil); status != 400 {
+		t.Errorf("a filter on the internal API = %d, want 400 instead of an unfiltered list", status)
+	}
+}
+
+func TestMemoryIsBounded(t *testing.T) {
+	t.Parallel()
+
+	harness := newHarness(t)
+
+	for index := range 1100 {
+		harness.admin(http.MethodPost, legacy+"/cmd/devmgr", map[string]any{"cmd": "set-locate", "mac": coreMAC})
+
+		// Restarts log two events each; distinct query strings make
+		// distinct request keys.
+		harness.admin(http.MethodPost, legacy+"/cmd/devmgr?n="+fmt.Sprint(index), map[string]any{"cmd": "restart", "mac": officeMAC})
+	}
+
+	for index := range 3200 {
+		harness.call(http.MethodGet, fmt.Sprintf("/status?n=%d", index), "", nil)
+	}
+
+	events := harness.data(http.MethodPost, root+"/v2/api/site/default/system-log/all", map[string]any{"pageSize": 1000, "pageNumber": 1})
+	requests := harness.mock.Requests()
+
+	checks := []struct {
+		name string
+		got  int
+		max  int
+	}{
+		{name: "recorded actions", got: len(harness.mock.Actions()), max: 1000},
+		{name: "events on the second page of a thousand", got: len(events), max: 1000},
+		{name: "distinct request keys", got: len(requests), max: 4097},
+	}
+
+	for _, check := range checks {
+		if check.got > check.max || check.got == 0 {
+			t.Errorf("%s: %d, want between 1 and %d", check.name, check.got, check.max)
+		}
+	}
+
+	if requests[mockcontroller.OtherRequests] == 0 || harness.mock.RequestCount() < 5400 {
+		t.Errorf("requests beyond the bound are not counted: other = %d, total = %d", requests[mockcontroller.OtherRequests], harness.mock.RequestCount())
+	}
+
+	if last := harness.mock.Actions(); last[len(last)-1].Command != "restart" {
+		t.Errorf("the newest action was dropped instead of the oldest")
+	}
+}
+
+func TestReadOnlyKeyNeedsAnExplicitChoice(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		options []mockcontroller.Option
+		key     string
+		want    int
+	}{
+		{name: "defaults accept the default read-only key", key: mockcontroller.DefaultReadOnlyAPIKey, want: 200},
+		{name: "a custom key retires the default read-only key", options: []mockcontroller.Option{mockcontroller.WithAPIKey("own")}, key: mockcontroller.DefaultReadOnlyAPIKey, want: 401},
+		{name: "a custom key works", options: []mockcontroller.Option{mockcontroller.WithAPIKey("own")}, key: "own", want: 200},
+		{name: "an explicit read-only key works", options: []mockcontroller.Option{mockcontroller.WithAPIKey("own"), mockcontroller.WithReadOnlyAPIKey("look")}, key: "look", want: 200},
+		{name: "no key is never the read-only key", options: []mockcontroller.Option{mockcontroller.WithAPIKey("own")}, key: "", want: 401},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			harness := newHarness(t, tc.options...)
+
+			if status, _ := harness.call(http.MethodGet, root+"/integration/v1/sites", tc.key, nil); status != tc.want {
+				t.Errorf("status = %d, want %d", status, tc.want)
+			}
+		})
+	}
+}
+
+func TestPersonalWifiNeedsAPassphrase(t *testing.T) {
+	t.Parallel()
+
+	harness := newHarness(t)
+	official := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.DefaultSiteName) + "/wifi/broadcasts"
+	lake := root + "/integration/v1/sites/" + harness.siteID(mockcontroller.LakeHouseSiteName) + "/wifi/broadcasts"
+
+	t.Run("every personal SSID of the fixture has a fake passphrase", func(t *testing.T) {
+		personal := 0
+
+		for _, collection := range []string{official, lake} {
+			for _, summary := range harness.data(http.MethodGet, collection, nil) {
+				var detail map[string]any
+				if unmarshalErr := json.Unmarshal(harness.admin(http.MethodGet, collection+"/"+summary["id"].(string), nil), &detail); unmarshalErr != nil {
+					t.Fatal(unmarshalErr)
+				}
+
+				security := detail["securityConfiguration"].(map[string]any)
+				if !strings.Contains(security["type"].(string), "PERSONAL") {
+					continue
+				}
+
+				personal++
+
+				passphrase, _ := security["passphrase"].(string)
+				if !strings.HasPrefix(passphrase, "demo-") || len(passphrase) < 8 || len(passphrase) > 63 {
+					t.Errorf("%s: passphrase %q is not an obviously fake one of 8 to 63 characters", detail["name"], passphrase)
+				}
+
+				if listed := summary["securityConfiguration"].(map[string]any); listed["passphrase"] != nil {
+					t.Errorf("%s: the list shows the passphrase", detail["name"])
+				}
+			}
+		}
+
+		if personal != 4 {
+			t.Errorf("found %d personal SSIDs, want 4", personal)
+		}
+	})
+
+	body := func(name, mode string, passphrase any) map[string]any {
+		security := map[string]any{"type": mode}
+		if passphrase != nil {
+			security["passphrase"] = passphrase
+		}
+
+		created := mockcontroller.SampleSpec("wifi/broadcasts")
+		created["name"], created["securityConfiguration"] = name, security
+
+		return created
+	}
+
+	cases := []struct {
+		name       string
+		mode       string
+		passphrase any
+		want       int
+	}{
+		{name: "open needs none", mode: "OPEN", want: 201},
+		{name: "enterprise needs none", mode: "WPA2_ENTERPRISE", want: 201},
+		{name: "WPA2 without", mode: "WPA2_PERSONAL", want: 400},
+		{name: "WPA3 without", mode: "WPA3_PERSONAL", want: 400},
+		{name: "mixed without", mode: "WPA2_WPA3_PERSONAL", want: 400},
+		{name: "empty", mode: "WPA2_PERSONAL", passphrase: "", want: 400},
+		{name: "too short", mode: "WPA2_PERSONAL", passphrase: "demo-12", want: 400},
+		{name: "too long", mode: "WPA2_PERSONAL", passphrase: strings.Repeat("d", 64), want: 400},
+		{name: "not a string", mode: "WPA2_PERSONAL", passphrase: 12345678, want: 400},
+		{name: "shortest", mode: "WPA2_PERSONAL", passphrase: "demo-123", want: 201},
+		{name: "longest", mode: "WPA3_PERSONAL", passphrase: strings.Repeat("d", 63), want: 201},
+	}
+
+	for index, tc := range cases {
+		t.Run("create: "+tc.name, func(t *testing.T) {
+			status, payload := harness.call(http.MethodPost, official, mockcontroller.DefaultAPIKey, body(fmt.Sprintf("ssid-%d", index), tc.mode, tc.passphrase))
+			if status != tc.want {
+				t.Errorf("status = %d, want %d: %s", status, tc.want, payload)
+			}
+		})
+	}
+
+	t.Run("switching an open SSID to a personal mode", func(t *testing.T) {
+		guest := find(harness.data(http.MethodGet, official, nil), "name", "Nordlicht Guest")["id"].(string)
+
+		if status, _ := harness.call(http.MethodPut, official+"/"+guest, mockcontroller.DefaultAPIKey, body("Nordlicht Guest", "WPA2_PERSONAL", nil)); status != 400 {
+			t.Errorf("without a passphrase = %d, want 400", status)
+		}
+
+		if status, payload := harness.call(http.MethodPut, official+"/"+guest, mockcontroller.DefaultAPIKey, body("Nordlicht Guest", "WPA2_PERSONAL", "demo-guest-passphrase")); status != 200 {
+			t.Errorf("with a passphrase = %d: %s", status, payload)
 		}
 	})
 }

@@ -2,6 +2,8 @@ package prompt
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -108,6 +110,13 @@ func addShowFlags(cmd *cobra.Command, cfg *showConfig) {
 // having a context, a broken configuration included, leaves the prompt
 // empty instead of printing an error into it.
 func runShow(cmd *cobra.Command, cfg *showConfig) error {
+	// A format typed on the command line is checked, because a typo there
+	// is a mistake to point out. The configured format is not: the prompt
+	// must never print an error into every new line of a shell.
+	if formatErr := checkFormat(cfg.format); formatErr != nil {
+		return formatErr
+	}
+
 	file, loadErr := cfg.application.Config(cmd.Context())
 	if loadErr != nil {
 		cfg.application.Logger().Warn("prompt: the configuration could not be loaded", "error", loadErr.Error())
@@ -214,4 +223,36 @@ func write(cmd *cobra.Command, segment Segment) humane.Error {
 	}
 
 	return nil
+}
+
+// placeholders are the placeholders a segment format may use.
+func placeholders() []string {
+	return []string{"{context}", "{site}", "{controller}", "{account}"}
+}
+
+// checkFormat rejects a format with a placeholder the segment does not
+// know, as in "{contxt}", which would otherwise be printed as it is.
+func checkFormat(format string) humane.Error {
+	rest := format
+
+	for {
+		start := strings.Index(rest, "{")
+		if start < 0 {
+			return nil
+		}
+
+		end := strings.Index(rest[start:], "}")
+		if end < 0 {
+			return nil
+		}
+
+		placeholder := rest[start : start+end+1]
+		if !slices.Contains(placeholders(), placeholder) {
+			return humane.New(fmt.Sprintf("%q is not a placeholder of the prompt segment.", placeholder),
+				fmt.Sprintf("Use %s.", strings.Join(placeholders(), ", ")),
+				"For example `unifi prompt --format '{context} · {site}'`.")
+		}
+
+		rest = rest[start+end+1:]
+	}
 }

@@ -37,6 +37,8 @@ const (
 	MethodStats          = "Stats"
 	MethodAdmins         = "Admins"
 	MethodListResources  = "ListResources"
+	MethodListSummaries  = "ListResourceSummaries"
+	MethodGetResource    = "GetResource"
 	MethodCreateResource = "CreateResource"
 	MethodUpdateResource = "UpdateResource"
 	MethodDeleteResource = "DeleteResource"
@@ -82,7 +84,7 @@ type Call struct {
 	// Manifest is the manifest argument.
 	Manifest api.Manifest
 
-	// ID is the identifier argument of DeleteResource.
+	// ID is the identifier argument of GetResource and DeleteResource.
 	ID string
 }
 
@@ -125,6 +127,12 @@ type Client struct {
 
 	// ListResourcesFunc overrides ListResources.
 	ListResourcesFunc func(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error)
+
+	// ListResourceSummariesFunc overrides ListResourceSummaries.
+	ListResourceSummariesFunc func(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error)
+
+	// GetResourceFunc overrides GetResource.
+	GetResourceFunc func(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (api.Manifest, humane.Error)
 
 	// CreateResourceFunc overrides CreateResource.
 	CreateResourceFunc func(ctx context.Context, site api.Site, descriptor resource.Descriptor, manifest api.Manifest) (api.Manifest, humane.Error)
@@ -407,6 +415,46 @@ func (client *Client) ListResources(ctx context.Context, site api.Site, descript
 		return client.ListResourcesFunc(ctx, site, descriptor)
 	}
 
+	return client.storedResources(descriptor)
+}
+
+// ListResourceSummaries implements unifi.Client. The default returns the
+// same copies as ListResources: the mock stores whole manifests and does
+// not model the shorter summaries of the official API.
+func (client *Client) ListResourceSummaries(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
+	client.record(Call{Method: MethodListSummaries, Site: site, Kind: descriptor.Kind})
+	if client.ListResourceSummariesFunc != nil {
+		return client.ListResourceSummariesFunc(ctx, site, descriptor)
+	}
+
+	return client.storedResources(descriptor)
+}
+
+// GetResource implements unifi.Client. The default returns a copy of the
+// stored manifest that has the given identifier.
+func (client *Client) GetResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (api.Manifest, humane.Error) {
+	client.record(Call{Method: MethodGetResource, Site: site, Kind: descriptor.Kind, ID: id})
+	if client.GetResourceFunc != nil {
+		return client.GetResourceFunc(ctx, site, descriptor, id)
+	}
+
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+
+	if client.Err != nil {
+		return api.Manifest{}, client.Err
+	}
+
+	index := indexOfManifest(client.Resources[descriptor.Kind], id)
+	if index < 0 {
+		return api.Manifest{}, notFound(descriptor, id)
+	}
+
+	return cloneManifest(client.Resources[descriptor.Kind][index]), nil
+}
+
+// storedResources returns copies of the manifests stored under a kind.
+func (client *Client) storedResources(descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
 	client.mutex.Lock()
 	defer client.mutex.Unlock()
 

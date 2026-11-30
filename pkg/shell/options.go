@@ -15,8 +15,9 @@ type options struct {
 // Option configures a Shell.
 type Option func(*options)
 
-// WithRenderer sets the renderer of command output. The default renders
-// plain text.
+// WithRenderer sets the renderer of command output. A shell needs one:
+// pass the themed renderer of pkg/tui/views/shell, or plain.Renderer from
+// pkg/shell/plain. Without it every line fails with an error that says so.
 func WithRenderer(renderer Renderer) Option {
 	return func(options *options) { options.renderer = renderer }
 }
@@ -55,10 +56,6 @@ func resolveOptions(optionFunctions []Option) options {
 		if option != nil {
 			option(&resolved)
 		}
-	}
-
-	if resolved.renderer == nil {
-		resolved.renderer = PlainRenderer{}
 	}
 
 	if resolved.history == nil {

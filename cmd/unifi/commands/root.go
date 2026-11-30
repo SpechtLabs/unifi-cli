@@ -116,5 +116,9 @@ func NewRoot(options ...Option) *cobra.Command {
 		version.NewCommand(version.WithApp(application)),
 	)
 
+	// Last, so that they see every command.
+	support.MarkMutatingVerbs(root)
+	support.CompleteNoFiles(root)
+
 	return root
 }

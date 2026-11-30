@@ -57,7 +57,7 @@ func TestSettings(t *testing.T) {
 			steps: []resourcetest.Step{
 				{Args: []string{"settings", "updates", "set", "--hour", "25"}, WantCode: support.ExitError, WantStderr: []string{"`--hour 25` is out of range.", "from 0 to 23"}},
 				{Args: []string{"settings", "cybersecure", "set", "--mode", "paranoid"}, WantCode: support.ExitError, WantStderr: []string{"`--mode` does not accept \"paranoid\".", "Use one of: disabled, ids, ips, ipsInline."}},
-				{Args: []string{"settings", "cybersecure", "set", "--mode", "IDS"}, WantStdout: []string{"ips.ips_mode: ips → ids"}},
+				{Args: []string{"settings", "cybersecure", "set", "--mode", "IDS"}, WantStdout: []string{"Mode: ips → ids"}},
 				{Args: []string{"settings", "updates", "get", "--output", "json"}, WantStdout: []string{`"auto_upgrade_hour": 3`}},
 			},
 		},
@@ -68,12 +68,21 @@ func TestSettings(t *testing.T) {
 			},
 		},
 		{
-			name: "unknown fields are noted, secrets and fields of other keys are not",
+			name: "unknown fields are refused, secrets and fields of other keys are not",
 			steps: []resourcetest.Step{
-				{Args: []string{"settings", "set", "mgmt", "--set", "noSuchField=1"}, WantStderr: []string{`The setting "mgmt" has no field "noSuchField"; it is sent to the controller anyway.`}},
-				{Args: []string{"settings", "set", "mgmt", "--set", "x_ssh_password=hunter2", "--output", "yaml"}, WantStdout: []string{"x_ssh_password: <redacted>"}, NotStdout: []string{"hunter2"}},
+				{Args: []string{"settings", "set", "mgmt", "--set", "noSuchField=1"}, WantCode: support.ExitError, WantStderr: []string{`The setting "mgmt" has the field "noSuchField", which no object of its kind on this site has.`}},
+				{Args: []string{"settings", "set", "mgmt", "--set", "x_ssh_password=hunter2"}, WantCode: support.ExitError, WantStderr: []string{"does not take the secret", "--set-stdin x_ssh_password"}},
+				{Args: []string{"settings", "set", "mgmt", "--set-stdin", "x_ssh_password", "--output", "yaml"}, Stdin: "hunter2\n", WantStdout: []string{"status: ok", "kind: setting", "name: mgmt", "- Changed x_ssh_password."}, NotStdout: []string{"hunter2"}},
 				{Args: []string{"settings", "set", "mgmt", "--set", "ntp_server_1=x"}},
 				{Args: []string{"settings", "set", "--help"}, WantStdout: []string{"clear a field by its path", "stores an empty value"}},
+			},
+		},
+		{
+			name: "get with a key shows that setting's fields",
+			steps: []resourcetest.Step{
+				{Args: []string{"settings", "get", "ntp"}, WantStdout: []string{"ntp · Setting", "ntp_server_1", "ptbtime1.ptb.de"}, NotStdout: []string{"FIELDS", "DESCRIPTION"}},
+				{Args: []string{"settings", "updates", "set", "--hour", "4", "--dry-run", "--output", "json"}, WantStdout: []string{`"status": "ok"`, `"dryRun": true`, `"Would change Device update hour from 3 to 4."`}},
+				{Args: []string{"settings", "updates", "set", "--hour", "4", "--output", "json"}, WantStdout: []string{`"status": "ok"`, `"action": "set"`, `"Changed Device update hour from 3 to 4."`}},
 			},
 		},
 		{
@@ -89,9 +98,9 @@ func TestSettings(t *testing.T) {
 			steps: []resourcetest.Step{
 				{Args: []string{"settings", "updates", "get"}, WantStdout: []string{"Automatic updates", "Device auto-update", "yes", "Controller auto-update", "no", "Release channel", "release"}},
 				{Args: []string{"settings", "updates", "get", "--output", "wide"}, WantStdout: []string{"mgmt.auto_upgrade", "super_mgmt.update_channel"}},
-				{Args: []string{"settings", "updates", "set", "--devices=false", "--controller=true", "--hour", "5", "--dry-run"}, WantStdout: []string{"Would update automatic updates (dry run):", "mgmt.auto_upgrade: true", "super_mgmt.auto_upgrade: false"}},
+				{Args: []string{"settings", "updates", "set", "--devices=false", "--controller=true", "--hour", "5", "--dry-run"}, WantStdout: []string{"Would update automatic updates (dry run):", "Device auto-update: true → false", "Controller auto-update: false → true"}},
 				{Args: []string{"settings", "updates", "get", "--output", "json"}, WantStdout: []string{`"auto_upgrade": true`, `"auto_upgrade_hour": 3`}},
-				{Args: []string{"settings", "updates", "set", "--devices=false", "--controller=true", "--hour", "5"}, WantStdout: []string{"Updated automatic updates.", "mgmt.auto_upgrade: true", "mgmt.auto_upgrade_hour: 3", "super_mgmt.auto_upgrade: false"}},
+				{Args: []string{"settings", "updates", "set", "--devices=false", "--controller=true", "--hour", "5"}, WantStdout: []string{"Updated automatic updates.", "Device auto-update: true → false", "Device update hour: 3 → 5", "Controller auto-update: false → true"}},
 				{Args: []string{"settings", "get", "mgmt", "--output", "json"}, WantStdout: []string{`"auto_upgrade": false`, `"auto_upgrade_hour": 5`}},
 				{Args: []string{"settings", "get", "super_mgmt", "--output", "json"}, WantStdout: []string{`"auto_upgrade": true`}},
 				{Args: []string{"settings", "updates", "set", "--devices=false"}, WantStdout: []string{"Nothing to change"}},
@@ -102,12 +111,12 @@ func TestSettings(t *testing.T) {
 			name: "cybersecure, ha and management are discoverable by name",
 			steps: []resourcetest.Step{
 				{Args: []string{"settings", "cybersecure", "get"}, WantStdout: []string{"CyberSecure", "Mode", "ips", "Ad blocking", "emerging-malware"}},
-				{Args: []string{"settings", "ips", "set", "--mode", "ids", "--categories", "botcc,tor", "--honeypot=true"}, WantStdout: []string{"Updated CyberSecure.", "ips.ips_mode: ips", "ids", "ips.honeypot_enabled: false"}},
+				{Args: []string{"settings", "ips", "set", "--mode", "ids", "--categories", "botcc,tor", "--honeypot=true"}, WantStdout: []string{"Updated CyberSecure.", "Mode: ips → ids", "Honeypot: false → true"}},
 				{Args: []string{"settings", "get", "ips", "--output", "json"}, WantStdout: []string{`"ips_mode": "ids"`, `"honeypot_enabled": true`}, NotStdout: []string{"emerging-malware"}},
 				{Args: []string{"settings", "ha", "get"}, WantStdout: []string{"High availability", "Enabled", "Role", "primary", "Failover delay"}},
-				{Args: []string{"settings", "ha", "set", "--enabled=true", "--failover-delay", "20"}, WantStdout: []string{"shadow_mode.enabled: false", "shadow_mode.failover_delay_seconds: 15"}},
+				{Args: []string{"settings", "ha", "set", "--enabled=true", "--failover-delay", "20"}, WantStdout: []string{"Enabled: false → true", "Failover delay (s): 15 → 20"}},
 				{Args: []string{"settings", "management", "get"}, WantStdout: []string{"Device management", "Status LEDs", "Device SSH", "SSH user", "ubnt"}},
-				{Args: []string{"settings", "management", "set", "--led=false", "--ssh-username", "admin"}, WantStdout: []string{"mgmt.led_enabled: true", "mgmt.x_ssh_username: ubnt", "admin"}},
+				{Args: []string{"settings", "management", "set", "--led=false", "--ssh-username", "admin"}, WantStdout: []string{"Status LEDs: true → false", "SSH user: ubnt → admin"}},
 			},
 		},
 	}

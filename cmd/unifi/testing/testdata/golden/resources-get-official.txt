@@ -1,13 +1,13 @@
 $ unifi resources get --api official
 exit: 0
 --- stdout ---
-KIND                 COMMAND                  API       VERBS                                                      DESCRIPTION
-Network              unifi networks           official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs
-WifiBroadcast        unifi wifi               official  get, describe, create, set, edit, enable, disable, delete  WiFi networks (SSIDs)
-FirewallZone         unifi firewall zones     official  get, describe, create, set, edit, delete                   Firewall zones
-FirewallPolicy       unifi firewall policies  official  get, describe, create, set, edit, enable, disable, delete  Zone-based firewall policies
-ACLRule              unifi acls               official  get, describe, create, set, edit, enable, disable, delete  Switch ACL rules
-DNSPolicy            unifi dns                official  get, describe, create, set, edit, enable, disable, delete  Local DNS records and DNS policies
-TrafficMatchingList  unifi traffic lists      official  get, describe, create, set, edit, delete                   Port and IP address lists used by firewall policies
-Voucher              unifi vouchers           official  get, describe, create, set, edit, delete                   Hotspot vouchers
+COMMAND                  KIND                 PLURAL             API       VERBS                                                      DESCRIPTION
+unifi networks           Network              networks           official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs
+unifi wifi               WifiBroadcast        wifi-broadcasts    official  get, describe, create, set, edit, enable, disable, delete  WiFi networks (SSIDs)
+unifi firewall zones     FirewallZone         firewall-zones     official  get, describe, create, set, edit, delete                   Firewall zones
+unifi firewall policies  FirewallPolicy       firewall-policies  official  get, describe, create, set, edit, enable, disable, delete  Zone-based firewall policies
+unifi acls               ACLRule              acl-rules          official  get, describe, create, set, edit, enable, disable, delete  Switch ACL rules
+unifi dns                DNSPolicy            dns-policies       official  get, describe, create, set, edit, enable, disable, delete  Local DNS records and DNS policies
+unifi traffic lists      TrafficMatchingList  matching-lists     official  get, describe, create, set, edit, delete                   Port and IP address lists used by firewall policies
+unifi vouchers           Voucher              vouchers           official  get, describe, create, set, edit, delete                   Hotspot vouchers
 --- stderr ---

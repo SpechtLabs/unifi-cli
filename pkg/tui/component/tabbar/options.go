@@ -2,9 +2,8 @@ package tabbar
 
 // options holds a tab bar's content and presentation switches.
 type options struct {
-	labels   []string
-	active   int
-	hideRule bool
+	labels []string
+	active int
 }
 
 // Option configures a Bar.
@@ -19,12 +18,6 @@ func WithLabels(labels ...string) Option {
 // clamped.
 func WithActive(index int) Option {
 	return func(options *options) { options.active = index }
-}
-
-// WithoutRule controls whether the rule under the tabs, which carries the
-// active tab's marker, is omitted, leaving a single line.
-func WithoutRule(hidden bool) Option {
-	return func(options *options) { options.hideRule = hidden }
 }
 
 // resolveOptions applies the option functions; nil options are ignored.

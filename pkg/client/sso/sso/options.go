@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 const (
@@ -27,6 +29,9 @@ const (
 	// DefaultUserAgent identifies unifi-cli to the services.
 	DefaultUserAgent = "unifi-cli"
 
+	// serviceName is how errors and log lines name the services.
+	serviceName = "UI account service"
+
 	// requestTimeout bounds every single call.
 	requestTimeout = 30 * time.Second
 )
@@ -40,6 +45,7 @@ type options struct {
 	logger     *slog.Logger
 	userAgent  string
 	clock      func() time.Time
+	backoff    time.Duration
 }
 
 // Option configures a Client.
@@ -81,6 +87,28 @@ func WithClock(clock func() time.Time) Option {
 	return func(options *options) { options.clock = clock }
 }
 
+// WithRetryBackoff sets the wait before the first retry of an idempotent
+// call that hit a rate limit, a gateway error or a dropped connection. It
+// doubles with every further attempt. The default is
+// transport.DefaultRetryBackoff. The sign-in and the creation of a key are
+// never retried.
+func WithRetryBackoff(backoff time.Duration) Option {
+	return func(options *options) { options.backoff = backoff }
+}
+
+// exchanger builds the HTTP plumbing from the resolved options. A nil HTTP
+// client makes the transport build its own.
+func (options options) exchanger() *transport.Exchanger {
+	return transport.NewExchanger(serviceName,
+		transport.WithHTTPClient(options.httpClient),
+		transport.WithLogger(options.logger),
+		transport.WithUserAgent(options.userAgent),
+		transport.WithTimeout(requestTimeout),
+		transport.WithRetryBackoff(options.backoff),
+		transport.WithClock(options.clock),
+	)
+}
+
 // resolveOptions applies the option functions and fills production defaults.
 func resolveOptions(optionFunctions []Option) options {
 	resolved := options{}
@@ -101,10 +129,6 @@ func resolveOptions(optionFunctions []Option) options {
 
 	if !strings.HasPrefix(resolved.apiKeyPath, "/") {
 		resolved.apiKeyPath = "/" + resolved.apiKeyPath
-	}
-
-	if resolved.httpClient == nil {
-		resolved.httpClient = &http.Client{Timeout: requestTimeout}
 	}
 
 	if resolved.logger == nil {

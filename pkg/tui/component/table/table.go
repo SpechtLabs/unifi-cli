@@ -8,6 +8,7 @@
 package table
 
 import (
+	"math"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -22,6 +23,10 @@ const gap = 2
 
 // minFlexWidth is the narrowest a flexible column may be truncated to.
 const minFlexWidth = 8
+
+// Whole is the MinWidth of a flexible column that is shown in full for as
+// long as a less important column can be left out instead.
+const Whole = math.MaxInt
 
 // Align is the horizontal alignment of a column.
 type Align int
@@ -49,7 +54,9 @@ type Column struct {
 	// MinWidth is the narrowest a flexible column is truncated to before
 	// columns are left out instead, see Priority. Zero or less means the
 	// default of 8 cells; a column whose content is narrower is never
-	// padded up to it.
+	// padded up to it. Whole keeps the column untruncated for as long as
+	// anything can be left out. Once only columns that have to stay are
+	// left and the table still does not fit, the minimum no longer holds.
 	MinWidth int
 
 	// Priority ranks a column that may be left out. When the table is
@@ -83,6 +90,10 @@ func Toned(text string, tone theme.Tone) Cell {
 type Table struct {
 	theme   theme.Theme
 	options options
+
+	// relaxed lifts the minimum widths of the flexible columns, for the
+	// last attempt to fit a table nothing can be left out of any more.
+	relaxed bool
 }
 
 // New returns a table styled by a theme.
@@ -112,7 +123,35 @@ func (table Table) Render(width int) string {
 		rendered = table.render(width)
 	}
 
+	// Nothing more can be left out. What still does not fit is cut where
+	// it hurts least: the flexible columns give up their minimum widths.
+	if width > 0 && format.BlockWidth(rendered) > width {
+		table.relaxed = true
+		rendered = table.render(width)
+	}
+
 	return rendered
+}
+
+// Hidden returns how many columns Render leaves out at the given width, so
+// that a caller can tell its user that there is more to see.
+func (table Table) Hidden(width int) int {
+	if width <= 0 || table.options.keepAll || (len(table.options.rows) == 0 && table.options.empty != "") {
+		return 0
+	}
+
+	all := len(table.options.columns)
+
+	for format.BlockWidth(table.render(width)) > width {
+		narrowed, dropped := table.withoutLeastImportant()
+		if !dropped {
+			break
+		}
+
+		table = narrowed
+	}
+
+	return all - len(table.options.columns)
 }
 
 // withoutLeastImportant returns the table without the columns of the lowest
@@ -268,7 +307,12 @@ func (table Table) widestFlex(widths []int) int {
 	widest := -1
 
 	for index, column := range table.options.columns {
-		if column.Flex && widths[index] > max(minFlexWidth, column.MinWidth) && (widest < 0 || widths[index] > widths[widest]) {
+		minimum := max(minFlexWidth, column.MinWidth)
+		if table.relaxed {
+			minimum = minFlexWidth
+		}
+
+		if column.Flex && widths[index] > minimum && (widest < 0 || widths[index] > widths[widest]) {
 			widest = index
 		}
 	}

@@ -6,13 +6,10 @@ exit: 0
 --- stderr ---
 
 $ unifi devices upgrade 'AP Office' --yes
-exit: 1
+exit: 0
 --- stdout ---
+● AP Office already runs its latest firmware (8.0.62).
 --- stderr ---
-✗ The device "AP Office" already runs its latest firmware (8.0.62).
-
-  Advice:
-    • List the devices that have an update with `unifi devices get --upgradable`.
 
 $ unifi devices upgrade
 exit: 1
@@ -21,5 +18,5 @@ exit: 1
 ✗ No device was named.
 
   Advice:
-    • Name the device to update, as in `unifi devices upgrade "Office Switch"`.
+    • Name the devices to update, as in `unifi devices upgrade "Office Switch"`.
     • Pass `--all` to update every device that has an update available.

@@ -43,6 +43,10 @@ func (client *fakeClient) ListResources(_ context.Context, _ api.Site, descripto
 	return append([]api.Manifest{}, client.objects[descriptor.Kind]...), nil
 }
 
+func (client *fakeClient) ListResourceSummaries(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
+	return client.ListResources(ctx, site, descriptor)
+}
+
 func (client *fakeClient) CreateResource(_ context.Context, _ api.Site, descriptor resource.Descriptor, object api.Manifest) (api.Manifest, humane.Error) {
 	client.calls = append(client.calls, "create "+object.Metadata.Name)
 

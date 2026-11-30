@@ -72,32 +72,32 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete ports set 'Core Switch' N
 exit: 0
 --- stdout ---
-Home Assistant
-Proxmox Node 1
-Proxmox Node 2
-Printer
-Hue Bridge
-TV Living Room
-Apple TV
-Port 8
-Camera Front Door
-Camera Driveway
-Camera Backyard
-Intercom
-Garage Switch
-Port 14
-Port 15
-Port 16
-AP Living Room
-Office Switch
-Gaming PC
-Port 20
-Solar Inverter
-Port 22
-Spare
-Port 24
-Uplink UDM
-NAS
+Home Assistant	port 1 · up · 1 GbE
+Proxmox Node 1	port 2 · up · 1 GbE
+Proxmox Node 2	port 3 · up · 1 GbE
+Printer	port 4 · up · 100 FE
+Hue Bridge	port 5 · up · 100 FE
+TV Living Room	port 6 · up · 1 GbE
+Apple TV	port 7 · up · 1 GbE
+Port 8	port 8 · down
+Camera Front Door	port 9 · up · 100 FE
+Camera Driveway	port 10 · up · 100 FE
+Camera Backyard	port 11 · up · 100 FE
+Intercom	port 12 · up · 100 FE
+Garage Switch	port 13 · up · 1 GbE
+Port 14	port 14 · down
+Port 15	port 15 · down
+Port 16	port 16 · down
+AP Living Room	port 17 · up · 2.5 GbE
+Office Switch	port 18 · up · 2.5 GbE
+Gaming PC	port 19 · up · 2.5 GbE
+Port 20	port 20 · down
+Solar Inverter	port 21 · up · 100 FE
+Port 22	port 22 · down
+Spare	port 23 · disabled
+Port 24	port 24 · down
+Uplink UDM	port 25 · up · 10 GbE
+NAS	port 26 · up · 10 GbE
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp
@@ -105,12 +105,12 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete networks describe ''
 exit: 0
 --- stdout ---
-Default
-Trusted
-IoT
-Guest
-Servers
-Management
+Default	VLAN 1
+Trusted	VLAN 10
+IoT	VLAN 20
+Guest	VLAN 30
+Servers	VLAN 40
+Management	VLAN 99
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp
@@ -118,9 +118,9 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete --context ''
 exit: 0
 --- stdout ---
-home	udm
-lake	udm
-cloud	udm-cloud
+home	udm · Default
+lake	udm · Lake House
+cloud	udm-cloud · Default
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp
@@ -180,9 +180,9 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete ctx use ''
 exit: 0
 --- stdout ---
-home	udm
-lake	udm
-cloud	udm-cloud
+home	udm · Default
+lake	udm · Lake House
+cloud	udm-cloud · Default
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp
@@ -190,24 +190,24 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete settings describe m
 exit: 0
 --- stdout ---
-mgmt
-super_mgmt
-ips
-auto_speedtest
-connectivity
-country
-locale
-ntp
-usg
-dpi
-guest_access
-radius
-global_ap
-teleport
-magic_site_to_site_vpn
-shadow_mode
-snmp
-rsyslogd
+mgmt	Device management, SSH, auto-updates
+super_mgmt	Controller management and backups
+ips	CyberSecure: intrusion detection and prevention
+auto_speedtest	Scheduled internet speed tests
+connectivity	Uplink connectivity monitor
+country	Regulatory country of the site
+locale	Time zone of the site
+ntp	NTP servers handed to devices
+usg	Gateway services: mDNS, UPnP, Geo-IP filtering, offloading
+dpi	Traffic identification and device fingerprinting
+guest_access	Guest hotspot and captive portal
+radius	Built-in RADIUS server
+global_ap	Access point defaults: channel widths, transmit power
+teleport	Teleport one-click VPN
+magic_site_to_site_vpn	Site Magic site-to-site VPN
+shadow_mode	High availability (shadow mode)
+snmp	SNMP monitoring
+rsyslogd	Remote syslog and netconsole
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp
@@ -215,28 +215,28 @@ Completion ended with directive: ShellCompDirectiveNoFileComp
 $ unifi __complete export ''
 exit: 0
 --- stdout ---
-Network	Networks and VLANs
-WifiBroadcast	WiFi networks (SSIDs)
-FirewallZone	Firewall zones
-FirewallPolicy	Zone-based firewall policies
-ACLRule	Switch ACL rules
-DNSPolicy	Local DNS records and DNS policies
-TrafficMatchingList	Port and IP address lists used by firewall policies
-Voucher	Hotspot vouchers
-FirewallGroup	Legacy firewall address and port groups
-PortProfile	Switch port profiles
-PortForward	Port forwarding rules
-StaticRoute	Static routes
-Internet	Internet (WAN) connections
-VPNServer	VPN servers (WireGuard, OpenVPN, L2TP)
-VPNClient	VPN client tunnels
-SiteToSiteVPN	Site-to-site VPN tunnels
-RadiusProfile	RADIUS profiles
-DynamicDNS	Dynamic DNS
-TrafficRule	Policy engine traffic rules
-TrafficRoute	Policy engine traffic routes
-KnownClient	Client records: aliases, fixed IPs and notes
-Setting	Controller and site settings (management, updates, CyberSecure, high availability, ...)
+networks	Networks and VLANs
+wifi	WiFi networks (SSIDs)
+firewall-zones	Firewall zones
+firewall-policies	Zone-based firewall policies
+acls	Switch ACL rules
+dns	Local DNS records and DNS policies
+traffic-lists	Port and IP address lists used by firewall policies
+vouchers	Hotspot vouchers
+firewall-groups	Legacy firewall address and port groups
+port-profiles	Switch port profiles
+port-forwards	Port forwarding rules
+routes	Static routes
+internet	Internet (WAN) connections
+vpn-servers	VPN servers (WireGuard, OpenVPN, L2TP)
+vpn-clients	VPN client tunnels
+vpn-site-to-site	Site-to-site VPN tunnels
+radius	RADIUS profiles
+ddns	Dynamic DNS
+traffic-rules	Policy engine traffic rules
+traffic-routes	Policy engine traffic routes
+known-clients	Client records: aliases, fixed IPs and notes
+settings	Controller and site settings (management, updates, CyberSecure, high availability, ...)
 :4
 --- stderr ---
 Completion ended with directive: ShellCompDirectiveNoFileComp

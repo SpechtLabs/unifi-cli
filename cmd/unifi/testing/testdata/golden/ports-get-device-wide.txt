@@ -1,40 +1,40 @@
 $ unifi ports get 'Core Switch' -o wide
 exit: 0
 --- stdout ---
-╭─ Core Switch ──────────────────────────── 18/26 up · PoE 68.9 W ─╮
-│  1   3   5   7   9  11    13  15  17  19  21  23      25         │
-│  ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑        │
-│  ▄   ▂   ▄   □   ▂ϟ  ▂ϟ    □   □   ▆ϟ  □   □   □       █         │
-│  2   4   6   8  10  12    14  16  18  20  22  24      26         │
-│                                                                  │
-│ █ 10G  ▆ 2.5G  ▄ 1G  ▂ 100M  □ down  × disabled  ϟ PoE  ↑ uplink │
-╰──────────────────────────────────────────────────────────────────╯
+╭─ Core Switch ─────────────────────────────────────── 18/26 up · PoE 68.9 W ─╮
+│  1   3   5   7   9  11    13  15  17  19  21  23      25                    │
+│  ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑                   │
+│  ▄   ▂   ▄   □   ▂ϟ  ▂ϟ    □   □   ▆ϟ  □   □   □       █                    │
+│  2   4   6   8  10  12    14  16  18  20  22  24      26                    │
+│                                                                             │
+│ █ 10 GbE  ▆ 2.5 GbE  ▄ 1 GbE  ▂ 100 FE  □ down  × disabled  ϟ PoE  ↑ uplink │
+╰─────────────────────────────────────────────────────────────────────────────╯
 
  #  NAME               STATUS      SPEED  POE          PROFILE   NETWORK  CONNECTED TO                DOWN        UP  CONNECTOR  DUPLEX      MAX     SENT  RECEIVED
- 1  Home Assistant     up          1 GbE  auto         All       Servers  Home Assistant           96 kbps  140 kbps  RJ45       full      1 GbE  18.4 GB   22.9 GB
- 2  Proxmox Node 1     up          1 GbE  auto         All       Servers  Proxmox Node 1          5.2 Mbps  3.9 Mbps  RJ45       full      1 GbE   412 GB    388 GB
- 3  Proxmox Node 2     up          1 GbE  auto         All       Servers  Proxmox Node 2          820 kbps  610 kbps  RJ45       full      1 GbE  96.5 GB   74.2 GB
- 4  Printer            up         100 FE  auto         Trusted   Trusted  Printer                   2 kbps    1 kbps  RJ45       full      1 GbE   310 MB     95 MB
- 5  Hue Bridge         up         100 FE  auto         IoT       IoT      Hue Bridge                6 kbps    9 kbps  RJ45       full      1 GbE   820 MB    1.1 GB
- 6  TV Living Room     up          1 GbE  auto         IoT       IoT      TV Living Room         24.6 Mbps  310 kbps  RJ45       full      1 GbE   684 GB    9.8 GB
- 7  Apple TV           up          1 GbE  auto         IoT       IoT      Apple TV                 12 kbps    8 kbps  RJ45       full      1 GbE   238 GB    4.1 GB
- 8  Port 8             down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
- 9  Camera Front Door  up         100 FE  auto 4.1 W   IoT       IoT      Camera Front Door        38 kbps  2.8 Mbps  RJ45       full      1 GbE   2.1 GB    148 GB
-10  Camera Driveway    up         100 FE  auto 5.3 W   IoT       IoT      Camera Driveway          41 kbps  3.1 Mbps  RJ45       full      1 GbE   2.3 GB    171 GB
-11  Camera Backyard    up         100 FE  auto 3.9 W   IoT       IoT      Camera Backyard          36 kbps  2.6 Mbps  RJ45       full      1 GbE   1.9 GB    139 GB
-12  Intercom           up         100 FE  auto 2.8 W   IoT       IoT      Intercom                  4 kbps   12 kbps  RJ45       full      1 GbE   640 MB    2.9 GB
-13  Garage Switch      up          1 GbE  auto         Trunk     Default  Garage Switch            35 kbps  2.3 Mbps  RJ45       full      1 GbE   1.9 GB   96.8 GB
-14  Port 14            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-15  Port 15            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-16  Port 16            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-17  AP Living Room     up        2.5 GbE  auto 14.2 W  Trunk     Default  AP Living Room         19.1 Mbps  1.3 Mbps  RJ45       full    2.5 GbE   300 GB   24.5 GB
-18  Office Switch      up        2.5 GbE  auto 38.5 W  Trunk     Default  Office Switch          19.9 Mbps  4.5 Mbps  RJ45       full    2.5 GbE   509 GB    146 GB
-19  Gaming PC          up        2.5 GbE  auto         Trusted   Trusted  Gaming PC              61.5 Mbps  2.4 Mbps  RJ45       full    2.5 GbE   523 GB   31.4 GB
-20  Port 20            down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
-21  Solar Inverter     up         100 FE  auto         IoT       IoT      Solar Inverter            3 kbps   14 kbps  RJ45       full    2.5 GbE   410 MB    1.9 GB
-22  Port 22            down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
-23  Spare              disabled        -  auto         Disabled  Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
-24  Port 24            down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
-25  Uplink UDM         up ↑       10 GbE  -            Trunk     Default  Dream Machine Pro Max  28.2 Mbps  170 Mbps  SFP+       full     10 GbE   2.2 TB    4.6 TB
-26  NAS                up         10 GbE  -            All       Servers  NAS                    38.4 Mbps  4.2 Mbps  SFP+       full     10 GbE   1.8 TB    912 GB
+ 1  Home Assistant     Up          1 GbE  auto         All       Servers  Home Assistant           96 kbps  140 kbps  RJ45       full      1 GbE  18.4 GB   22.9 GB
+ 2  Proxmox Node 1     Up          1 GbE  auto         All       Servers  Proxmox Node 1          5.2 Mbps  3.9 Mbps  RJ45       full      1 GbE   412 GB    388 GB
+ 3  Proxmox Node 2     Up          1 GbE  auto         All       Servers  Proxmox Node 2          820 kbps  610 kbps  RJ45       full      1 GbE  96.5 GB   74.2 GB
+ 4  Printer            Up         100 FE  auto         Trusted   Trusted  Printer                   2 kbps    1 kbps  RJ45       full      1 GbE   310 MB     95 MB
+ 5  Hue Bridge         Up         100 FE  auto         IoT       IoT      Hue Bridge                6 kbps    9 kbps  RJ45       full      1 GbE   820 MB    1.1 GB
+ 6  TV Living Room     Up          1 GbE  auto         IoT       IoT      TV Living Room         24.6 Mbps  310 kbps  RJ45       full      1 GbE   684 GB    9.8 GB
+ 7  Apple TV           Up          1 GbE  auto         IoT       IoT      Apple TV                 12 kbps    8 kbps  RJ45       full      1 GbE   238 GB    4.1 GB
+ 8  Port 8             Down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
+ 9  Camera Front Door  Up         100 FE  auto 4.1 W   IoT       IoT      Camera Front Door        38 kbps  2.8 Mbps  RJ45       full      1 GbE   2.1 GB    148 GB
+10  Camera Driveway    Up         100 FE  auto 5.3 W   IoT       IoT      Camera Driveway          41 kbps  3.1 Mbps  RJ45       full      1 GbE   2.3 GB    171 GB
+11  Camera Backyard    Up         100 FE  auto 3.9 W   IoT       IoT      Camera Backyard          36 kbps  2.6 Mbps  RJ45       full      1 GbE   1.9 GB    139 GB
+12  Intercom           Up         100 FE  auto 2.8 W   IoT       IoT      Intercom                  4 kbps   12 kbps  RJ45       full      1 GbE   640 MB    2.9 GB
+13  Garage Switch      Up          1 GbE  auto         Trunk     Default  Garage Switch            35 kbps  2.3 Mbps  RJ45       full      1 GbE   1.9 GB   96.8 GB
+14  Port 14            Down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
+15  Port 15            Down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
+16  Port 16            Down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
+17  AP Living Room     Up        2.5 GbE  auto 14.2 W  Trunk     Default  AP Living Room         19.1 Mbps  1.3 Mbps  RJ45       full    2.5 GbE   300 GB   24.5 GB
+18  Office Switch      Up        2.5 GbE  auto 38.5 W  Trunk     Default  Office Switch          19.9 Mbps  4.5 Mbps  RJ45       full    2.5 GbE   509 GB    146 GB
+19  Gaming PC          Up        2.5 GbE  auto         Trusted   Trusted  Gaming PC              61.5 Mbps  2.4 Mbps  RJ45       full    2.5 GbE   523 GB   31.4 GB
+20  Port 20            Down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
+21  Solar Inverter     Up         100 FE  auto         IoT       IoT      Solar Inverter            3 kbps   14 kbps  RJ45       full    2.5 GbE   410 MB    1.9 GB
+22  Port 22            Down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
+23  Spare              Disabled        -  auto         Disabled  Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
+24  Port 24            Down            -  auto         All       Default  -                              -         -  RJ45       -       2.5 GbE      0 B       0 B
+25  Uplink UDM         Up ↑       10 GbE  -            Trunk     Default  Dream Machine Pro Max  28.2 Mbps  170 Mbps  SFP+       full     10 GbE   2.2 TB    4.6 TB
+26  NAS                Up         10 GbE  -            All       Servers  NAS                    38.4 Mbps  4.2 Mbps  SFP+       full     10 GbE   1.8 TB    912 GB
 --- stderr ---

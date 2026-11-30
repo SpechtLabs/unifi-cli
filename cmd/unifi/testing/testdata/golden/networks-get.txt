@@ -2,10 +2,10 @@ $ unifi networks get
 exit: 0
 --- stdout ---
 NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
-Default        1  GATEWAY     192.168.1.1/24   yes
-Guest         30  GATEWAY     192.168.30.1/24  yes
-IoT           20  GATEWAY     192.168.20.1/24  yes
-Management    99  GATEWAY     192.168.99.1/24  yes
-Servers       40  GATEWAY     192.168.40.1/24  yes
-Trusted       10  GATEWAY     192.168.10.1/24  yes
+Default        1  Gateway     192.168.1.1/24   yes
+Guest         30  Gateway     192.168.30.1/24  yes
+IoT           20  Gateway     192.168.20.1/24  yes
+Management    99  Gateway     192.168.99.1/24  yes
+Servers       40  Gateway     192.168.40.1/24  yes
+Trusted       10  Gateway     192.168.10.1/24  yes
 --- stderr ---

@@ -69,16 +69,20 @@ type Client struct {
 	// Experience is the client's experience score from 0 to 100.
 	Experience int `json:"experience,omitempty" yaml:"experience,omitempty"`
 
-	// TxBytes is the total number of bytes sent to the client.
+	// TxBytes is the total number of bytes the network sent to the client:
+	// its download. Tx and Rx count from the network equipment's side.
 	TxBytes int64 `json:"txBytes" yaml:"txBytes"`
 
-	// RxBytes is the total number of bytes received from the client.
+	// RxBytes is the total number of bytes the network received from the
+	// client: its upload.
 	RxBytes int64 `json:"rxBytes" yaml:"rxBytes"`
 
-	// TxRateBps is the current downstream rate in bits per second.
+	// TxRateBps is the current rate to the client (download) in bits per
+	// second.
 	TxRateBps int64 `json:"txRateBps" yaml:"txRateBps"`
 
-	// RxRateBps is the current upstream rate in bits per second.
+	// RxRateBps is the current rate from the client (upload) in bits per
+	// second.
 	RxRateBps int64 `json:"rxRateBps" yaml:"rxRateBps"`
 
 	// Guest reports whether the client is on a guest network.

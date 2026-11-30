@@ -51,8 +51,12 @@ func Export(ctx context.Context, client unifi.Client, site api.Site, registry re
 	exported := []api.Manifest{}
 	skipped := []resource.Descriptor{}
 
-	for _, descriptor := range descriptors {
-		manifests, listErr := client.ListResources(ctx, site, descriptor)
+	// The kinds are listed a few at a time; the manifests are assembled in
+	// catalog order whichever answers first.
+	outcomes := listKinds(ctx, client, site, descriptors)
+
+	for index, descriptor := range descriptors {
+		manifests, listErr := outcomes[index].manifests, outcomes[index].err
 		if listErr != nil {
 			if options.SkipUnavailable {
 				skipped = append(skipped, descriptor)
@@ -72,6 +76,10 @@ func Export(ctx context.Context, client unifi.Client, site api.Site, registry re
 
 // exportKind turns the objects of one kind into manifests for export.
 func exportKind(descriptor resource.Descriptor, manifests []api.Manifest, options ExportOptions) []api.Manifest {
+	// The slice belongs to the client, which may hand the same listing to
+	// the next caller: filter and sort a copy.
+	manifests = slices.Clone(manifests)
+
 	if !options.IncludeSystem {
 		manifests = slices.DeleteFunc(manifests, IsSystem)
 	}
@@ -131,7 +139,8 @@ func selectKinds(registry resource.Registry, names []string) ([]resource.Descrip
 		descriptor, known := registry.Lookup(name)
 		if !known {
 			return nil, humane.New(fmt.Sprintf("%q is not a known kind.", name),
-				fmt.Sprintf("Use one of: %s.", strings.Join(registry.Kinds(), ", ")))
+				fmt.Sprintf("Use one of: %s.", strings.Join(registry.Names(), ", ")),
+				"A kind is also accepted by its manifest kind, such as WifiBroadcast; `unifi resources get` lists both.")
 		}
 
 		wanted[descriptor.Kind] = true

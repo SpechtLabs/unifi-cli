@@ -4,7 +4,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    6
 --- stderr ---
 
 $ unifi diff -f - --site 'Lake House' < (standard output of the export above)
@@ -27,7 +27,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    6
 --- stderr ---
 
 $ unifi apply -f - --site 'Lake House' < (standard output of the export above)
@@ -48,6 +48,6 @@ $ unifi networks get --site 'Lake House'
 exit: 0
 --- stdout ---
 NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
-Default     1  GATEWAY     192.168.50.1/24  yes
-Guest      30  GATEWAY     192.168.53.1/24  yes
+Default     1  Gateway     192.168.50.1/24  yes
+Guest      30  Gateway     192.168.53.1/24  yes
 --- stderr ---

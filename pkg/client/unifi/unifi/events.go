@@ -109,9 +109,9 @@ func (client *Client) Events(ctx context.Context, site api.Site, query api.Event
 		limit = DefaultEventLimit
 	}
 
-	events, err := client.systemLog(ctx, site, query, limit)
+	events, err := client.systemLog(optional(ctx), site, query, limit)
 	if err != nil && isMissing(err) {
-		client.logger.WarnContext(ctx, "system log unavailable, using the legacy event list", "site", site.Name)
+		client.degraded(ctx, err, "the system log", "the legacy event list")
 
 		events, err = client.legacyEvents(ctx, site)
 	}
@@ -153,9 +153,11 @@ func (client *Client) systemLog(ctx context.Context, site api.Site, query api.Ev
 		pageSize = min(limit, eventPageSize)
 	}
 
+	// The upper bound only has to lie in the future. Rounding it keeps the
+	// body, and with it the cache key, the same from call to call.
 	body := document{
 		"timestampFrom": int64(0),
-		"timestampTo":   client.clock().Add(eventHorizon).UnixMilli(),
+		"timestampTo":   client.clock().Add(eventHorizon).Truncate(time.Hour).UnixMilli(),
 		"pageSize":      pageSize,
 	}
 
@@ -173,7 +175,7 @@ func (client *Client) systemLog(ctx context.Context, site api.Site, query api.Ev
 			Data []systemLogEntry `json:"data"`
 		}
 
-		if err := client.transport.Do(ctx, http.MethodPost, path, nil, body, &response); err != nil {
+		if err := client.transport.Query(ctx, http.MethodPost, path, nil, body, &response); err != nil {
 			return nil, err
 		}
 
@@ -306,7 +308,7 @@ func renderTemplate(template string, names map[string]string) string {
 // legacyEvents merges the internal event and alarm lists.
 func (client *Client) legacyEvents(ctx context.Context, site api.Site) ([]api.Event, humane.Error) {
 	var entries []legacyEvent
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/stat/event", nil, &entries); err != nil {
+	if err := client.legacyGet(ctx, legacyPath(site)+"/stat/event", &entries); err != nil {
 		return nil, err
 	}
 
@@ -319,8 +321,8 @@ func (client *Client) legacyEvents(ctx context.Context, site api.Site) ([]api.Ev
 	}
 
 	var alarms []legacyEvent
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/stat/alarm", nil, &alarms); err != nil {
-		client.logger.WarnContext(ctx, "alarms unavailable", "site", site.Name, "error", err.Error())
+	if err := client.legacyGet(optional(ctx), legacyPath(site)+"/stat/alarm", &alarms); err != nil {
+		client.degraded(ctx, err, "the alarm list", "events without alarms")
 
 		return events, nil
 	}

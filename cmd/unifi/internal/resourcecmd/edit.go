@@ -14,7 +14,6 @@ import (
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
-	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 )
 
 // editHeader is the comment at the top of the file the editor opens.
@@ -47,13 +46,16 @@ func newEditCommand(config *config) *cobra.Command {
 			"edit "+config.quotedName()+"   # with EDITOR=\"code --wait\"",
 		),
 		Args:              config.referenceArgs(),
-		ValidArgsFunction: completion.FirstArg(completion.Resources(config.application, descriptor)),
+		ValidArgsFunction: completion.FirstArg(completion.ResourcesDescribed(config.application, descriptor, config.descriptions)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runEdit(cmd, config, selectorOf(cmd, args))
 		},
 	}
 
 	addIDFlag(cmd)
+	config.addKeyFlags(cmd)
+	addForceFlag(cmd)
+	support.AddYesFlag(cmd)
 
 	return cmd
 }
@@ -65,12 +67,14 @@ func runEdit(cmd *cobra.Command, config *config, selected selector) error {
 		return scopeErr
 	}
 
+	defer scope.Working("Looking up the " + config.descriptor.Singular).Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	current, fetchErr := config.fetchMutable(scope.Context(), session, selected)
+	current, summaries, fetchErr := config.fetchMutable(scope.Context(), session, selected)
 	if fetchErr != nil {
 		return fetchErr
 	}
@@ -84,6 +88,9 @@ func runEdit(cmd *cobra.Command, config *config, selected selector) error {
 	if writeErr != nil {
 		return writeErr
 	}
+
+	// The editor takes over the terminal.
+	scope.StopProgress()
 
 	if editorErr := config.editor(cmd, path); editorErr != nil {
 		_ = os.Remove(path)
@@ -100,9 +107,7 @@ func runEdit(cmd *cobra.Command, config *config, selected selector) error {
 	if reason := canceled(original, edited); reason != "" {
 		_ = os.Remove(path)
 
-		return scope.Emit(shown(current), func() string {
-			return notice.Info(scope.Theme, "Edit canceled: "+reason).Render(scope.Width)
-		})
+		return scope.Acted(config.acted(support.StatusUnchanged, verbEdit, current, nil, "Edit canceled: "+reason))
 	}
 
 	spec, parseErr := config.parseDraft(edited, current)
@@ -110,7 +115,19 @@ func runEdit(cmd *cobra.Command, config *config, selected selector) error {
 		return keepDraft(parseErr, fmt.Sprintf("The edited %s is not a valid manifest.", config.descriptor.Singular), path)
 	}
 
+	added := map[string]any{}
+	for _, change := range manifest.Compare(config.namedSpec(current), spec) {
+		if change.Old == nil && change.New != nil {
+			_ = manifest.Set(added, change.Path, change.New)
+		}
+	}
+
+	if fieldErr := config.checkFields(scope, "edited "+config.descriptor.Singular, added, append(summaries, current)); fieldErr != nil {
+		return keepDraft(fieldErr, fmt.Sprintf("The edited %s has a field that looks like a typo.", config.descriptor.Singular), path)
+	}
+
 	if reviseErr := config.revise(scope, session, current, spec, revision{
+		action:    verbEdit,
 		unchanged: "Edit canceled: the saved manifest equals the current object.",
 	}); reviseErr != nil {
 		return keepDraft(reviseErr, fmt.Sprintf("The edited %s could not be applied.", config.label(current.Metadata.Name)), path)
@@ -218,6 +235,6 @@ func (config *config) parseDraft(edited []byte, current api.Manifest) (map[strin
 // keepDraft wraps a failed edit with where the user's work was kept.
 func keepDraft(cause humane.Error, problem, path string) humane.Error {
 	return humane.Wrap(cause, problem,
-		fmt.Sprintf("Your edits are kept in %s", path),
+		fmt.Sprintf("Your edits are kept in %s.", path),
 		"Fix that file and apply it with `unifi apply -f <file>`.")
 }

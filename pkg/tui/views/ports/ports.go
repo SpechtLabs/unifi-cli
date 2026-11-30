@@ -29,9 +29,23 @@ type Options struct {
 	Filtered bool
 }
 
-// nameWidth is the narrowest the name column is truncated to before less
-// important columns are left out: ports are managed by name.
-const nameWidth = 18
+// The widths below which the name column is left alone and less important
+// columns are dropped instead: ports are managed by name.
+const (
+	nameWidth = 18
+)
+
+// The priorities of the columns a narrow terminal leaves out, lowest first:
+// the additions of the wide form, then the columns of the default form from
+// least to most telling.
+const (
+	priorityWideDetail = iota + 1
+	priorityWideTotals
+	priorityConnected
+	priorityProfile
+	priorityNetwork
+	priorityRates
+)
 
 // column is one column of the port table with the cell it shows.
 type column struct {
@@ -50,11 +64,11 @@ func columns(options Options) []column {
 		{header: table.Column{Header: "Status"}, cell: statusCell},
 		{header: table.Column{Header: "Speed", Align: table.Right}, cell: speedCell},
 		{header: table.Column{Header: "PoE"}, cell: poeCell},
-		{header: table.Column{Header: "Profile", Flex: true, Priority: 3}, cell: profileCell},
-		{header: table.Column{Header: "Network", Flex: true, Priority: 4}, cell: networkCell},
-		{header: table.Column{Header: "Connected to", Flex: true, Priority: 2}, cell: connectedCell},
-		{header: table.Column{Header: "Down", Align: table.Right, Priority: 5}, cell: downCell},
-		{header: table.Column{Header: "Up", Align: table.Right, Priority: 5}, cell: upCell},
+		{header: table.Column{Header: "Profile", Flex: true, Priority: priorityProfile}, cell: profileCell},
+		{header: table.Column{Header: "Network", Flex: true, Priority: priorityNetwork}, cell: networkCell},
+		{header: table.Column{Header: "Connected to", Flex: true, Priority: priorityConnected}, cell: connectedCell},
+		{header: table.Column{Header: "Down", Align: table.Right, Priority: priorityRates}, cell: downCell},
+		{header: table.Column{Header: "Up", Align: table.Right, Priority: priorityRates}, cell: upCell},
 	}
 
 	if !options.Wide {
@@ -62,20 +76,26 @@ func columns(options Options) []column {
 	}
 
 	return slices.Concat(all, []column{
-		{header: table.Column{Header: "Connector", Priority: 1}, cell: connectorCell},
-		{header: table.Column{Header: "Duplex", Priority: 1}, cell: duplexCell},
-		{header: table.Column{Header: "Max", Align: table.Right, Priority: 1}, cell: maxSpeedCell},
-		{header: table.Column{Header: "Sent", Align: table.Right, Priority: 1}, cell: sentCell},
-		{header: table.Column{Header: "Received", Align: table.Right, Priority: 1}, cell: receivedCell},
+		{header: table.Column{Header: "Connector", Priority: priorityWideDetail}, cell: connectorCell},
+		{header: table.Column{Header: "Duplex", Priority: priorityWideDetail}, cell: duplexCell},
+		{header: table.Column{Header: "Max", Align: table.Right, Priority: priorityWideDetail}, cell: maxSpeedCell},
+		{header: table.Column{Header: "Sent", Align: table.Right, Priority: priorityWideTotals}, cell: sentCell},
+		{header: table.Column{Header: "Received", Align: table.Right, Priority: priorityWideTotals}, cell: receivedCell},
 	})
 }
 
 // List renders a device's faceplate followed by a table of ports. The
 // faceplate always shows every port of the device; the table shows the given
-// ports, which may be a selection. On a terminal too narrow for every
-// column the table leaves out the least important ones, except in the wide
-// form, which always shows every column and may exceed the width.
+// ports, which may be a selection; see Table.
 func List(listTheme theme.Theme, device api.Device, ports []api.Port, width int, options Options) string {
+	return layout.Rows(1, Faceplate(listTheme, "", device, width), Table(listTheme, device, ports, options).Render(width))
+}
+
+// Table returns the table of the given ports of a device. Rendered at the
+// width of a terminal it leaves out the columns that do not fit, least
+// important first, and shortens names last; rendered without a width it
+// shows every column in full.
+func Table(listTheme theme.Theme, device api.Device, ports []api.Port, options Options) table.Table {
 	empty := "This device has no ports."
 	if options.Filtered {
 		empty = "No ports match."
@@ -88,11 +108,16 @@ func List(listTheme theme.Theme, device api.Device, ports []api.Port, width int,
 		headers = append(headers, current.header)
 	}
 
+	if options.Wide {
+		headers = whole(headers)
+	}
+
 	rows := make([][]table.Cell, 0, len(ports))
 
 	for _, port := range ports {
 		port = NamingUplink(device, port)
 		cells := make([]table.Cell, 0, len(shown))
+
 		for _, current := range shown {
 			cells = append(cells, current.cell(listTheme, port))
 		}
@@ -100,20 +125,24 @@ func List(listTheme theme.Theme, device api.Device, ports []api.Port, width int,
 		rows = append(rows, cells)
 	}
 
-	// The wide form shows everything in full, however wide that gets.
-	tableWidth := width
-	if options.Wide {
-		tableWidth = 0
-	}
-
-	rendered := table.New(listTheme,
+	return table.New(listTheme,
 		table.WithColumns(headers...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage(empty),
-		table.WithEveryColumn(options.Wide),
-	).Render(tableWidth)
+	)
+}
 
-	return layout.Rows(1, Faceplate(listTheme, "", device, width), rendered)
+// whole keeps names untruncated for as long as a less important column can
+// be left out instead: the wide form is asked for to see things in full,
+// and the name is what tells the rows apart.
+func whole(columns []table.Column) []table.Column {
+	for index := range columns {
+		if columns[index].Header == "Name" {
+			columns[index].MinWidth = table.Whole
+		}
+	}
+
+	return columns
 }
 
 // numberCell renders the port number.
@@ -132,17 +161,17 @@ func nameCell(_ theme.Theme, port api.Port) table.Cell {
 
 // profileCell renders the assigned port profile.
 func profileCell(_ theme.Theme, port api.Port) table.Cell {
-	return table.Text(orPlaceholder(port.Profile))
+	return table.Text(format.OrPlaceholder(port.Profile))
 }
 
 // networkCell renders the native network.
 func networkCell(_ theme.Theme, port api.Port) table.Cell {
-	return table.Text(orPlaceholder(port.NativeNetwork))
+	return table.Text(format.OrPlaceholder(port.NativeNetwork))
 }
 
 // connectedCell renders what is seen on the port.
 func connectedCell(_ theme.Theme, port api.Port) table.Cell {
-	return table.Toned(orPlaceholder(port.ConnectedTo), theme.ToneMuted)
+	return table.Toned(format.OrPlaceholder(port.ConnectedTo), theme.ToneMuted)
 }
 
 // downCell renders the rate toward the connected device.
@@ -157,7 +186,7 @@ func upCell(_ theme.Theme, port api.Port) table.Cell {
 
 // connectorCell renders the physical connector.
 func connectorCell(_ theme.Theme, port api.Port) table.Cell {
-	return table.Toned(orPlaceholder(port.Connector), theme.ToneMuted)
+	return table.Toned(format.OrPlaceholder(port.Connector), theme.ToneMuted)
 }
 
 // duplexCell renders the duplex mode.
@@ -184,12 +213,12 @@ func receivedCell(_ theme.Theme, port api.Port) table.Cell {
 func StatusLabel(port api.Port) (string, theme.Tone) {
 	switch {
 	case !port.Enabled:
-		return "disabled", theme.ToneWarning
+		return "Disabled", theme.ToneWarning
 	case port.Up:
-		return "up", theme.ToneSuccess
+		return "Up", theme.ToneSuccess
 	}
 
-	return "down", theme.ToneSubtle
+	return "Down", theme.ToneSubtle
 }
 
 // statusCell renders a port's status, marking the uplink.
@@ -204,11 +233,20 @@ func statusCell(listTheme theme.Theme, port api.Port) table.Cell {
 
 // speedCell renders the negotiated speed, toned like the faceplate.
 func speedCell(_ theme.Theme, port api.Port) table.Cell {
+	label, tone := SpeedLabel(port)
+
+	return table.Toned(label, tone)
+}
+
+// SpeedLabel names the negotiated speed of a port, as in "2.5 GbE", in the
+// tone the faceplate draws that speed in; a port without link gets the
+// placeholder.
+func SpeedLabel(port api.Port) (string, theme.Tone) {
 	if !port.Up || port.SpeedMbps <= 0 {
-		return table.Toned(format.Placeholder, theme.ToneSubtle)
+		return format.Placeholder, theme.ToneSubtle
 	}
 
-	return table.Toned(format.Speed(port.SpeedMbps), SpeedTone(port.SpeedMbps))
+	return format.Speed(port.SpeedMbps), SpeedTone(port.SpeedMbps)
 }
 
 // SpeedTone maps a link speed to the tone the faceplate draws it in.
@@ -298,15 +336,6 @@ func duplex(port api.Port) string {
 	}
 
 	return "half"
-}
-
-// orPlaceholder returns the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }
 
 // NamingUplink returns the port with what it is connected to filled in

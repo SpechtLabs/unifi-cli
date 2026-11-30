@@ -13,12 +13,10 @@ type options struct {
 	values       []float64
 	mirror       []float64
 	maximum      *float64
-	mirrorMax    *float64
 	axis         bool
 	formatter    func(float64) string
 	series       int
 	mirrorSeries int
-	flat         bool
 }
 
 // Option configures a Graph.
@@ -40,12 +38,6 @@ func WithMirror(values ...float64) Option {
 // the series' largest value.
 func WithMax(maximum float64) Option {
 	return func(options *options) { options.maximum = &maximum }
-}
-
-// WithMirrorMax fixes the value at the bottom of the mirrored plot. The
-// default is the mirrored series' largest value.
-func WithMirrorMax(maximum float64) Option {
-	return func(options *options) { options.mirrorMax = &maximum }
 }
 
 // WithAxis controls whether y-axis labels are drawn at the left of the
@@ -71,13 +63,6 @@ func WithSeries(series int) Option {
 // as. The default is series 1.
 func WithMirrorSeries(series int) Option {
 	return func(options *options) { options.mirrorSeries = series }
-}
-
-// WithoutGradient controls whether the plots are painted in their flat
-// series color instead of a vertical gradient that fades toward the
-// baseline.
-func WithoutGradient(flat bool) Option {
-	return func(options *options) { options.flat = flat }
 }
 
 // resolveOptions applies the option functions over the defaults; nil

@@ -23,7 +23,10 @@ func FindClient(clients []api.Client, reference string) (api.Client, humane.Erro
 		})
 	}
 
-	index, resolveErr := resolve("client", "unifi clients get", reference, candidates)
+	index, resolveErr := resolve(kind{
+		noun: "client", plural: "clients", listCommand: "unifi clients get",
+		identifiers: "name, hostname, MAC address, IP address or ID", distinct: "the full name or the MAC address",
+	}, reference, candidates)
 	if resolveErr != nil {
 		return api.Client{}, resolveErr
 	}

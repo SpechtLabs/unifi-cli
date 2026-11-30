@@ -1,0 +1,68 @@
+$ unifi networks set Guest --set isolationEnabld=true
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "Guest" has the field "isolationEnabld", which no object of its kind on this site has.
+
+  Advice:
+    • Did you mean "isolationEnabled" instead of "isolationEnabld"?
+    • Compare the field names with an existing object: `get <name> --output yaml` shows them as the
+      controller spells them.
+    • Pass `--force` to send the field anyway; the controller may know fields that no object on this
+      site uses yet.
+
+$ unifi networks set Guest --set futureField=1 --force
+exit: 0
+--- stdout ---
+✓ Updated the network "Guest".
+  + futureField: 1
+--- stderr ---
+
+$ unifi networks create Lab --vlan 50 --subnet 192.168.50.1/24 --set vlanID=51
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The new network "Lab" has the field "vlanID", which no object of its kind on this site has.
+
+  Advice:
+    • Did you mean "vlanId" instead of "vlanID"?
+    • Compare the field names with an existing object: `get <name> --output yaml` shows them as the
+      controller spells them.
+    • Pass `--force` to send the field anyway; the controller may know fields that no object on this
+      site uses yet.
+
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanID: 21
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "IoT" has the field "vlanID", which no object of its kind on this site has.
+
+  Advice:
+    • Did you mean "vlanId" instead of "vlanID"?
+    • Compare the field names with an existing object: `get <name> --output yaml` shows them as the
+      controller spells them.
+    • Pass `--force` to send the field anyway; the controller may know fields that no object on this
+      site uses yet.
+
+$ unifi apply -f - --force << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  futureField: 1
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  ✓ updated  Network "IoT"
+
+1 updated
+--- stderr ---

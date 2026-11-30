@@ -4,7 +4,6 @@ exit: 0
 # unifi-cli export
 # Site:       Lake House
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
 # Objects:    4
 #
 # Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
@@ -83,6 +82,7 @@ spec:
     type: NATIVE
   securityConfiguration:
     fastRoamingEnabled: false
+    passphrase: <redacted>
     pmfMode: OPTIONAL
     type: WPA2_WPA3_PERSONAL
   type: STANDARD
@@ -108,6 +108,7 @@ spec:
     type: SPECIFIC
   securityConfiguration:
     fastRoamingEnabled: false
+    passphrase: <redacted>
     pmfMode: OPTIONAL
     type: WPA2_PERSONAL
   type: STANDARD

@@ -11,7 +11,7 @@ top-clients      Clients ranked by current throughput or by total usage         
 top-aps          Access points ranked by connected clients, with their WiFi experience                                       limit=5
 air-view         Channel utilization heatmap: one row per access point, one column per band, labeled with the channel        
 devices          Compact device table: state, name, model, uptime, clients, CPU and memory meters                            
-events           Recent events with severity marks, newest first                                                             limit=0, category
+events           Recent events with severity marks, newest first                                                             limit=0, category, time, offset=0
 wans             All internet connections with their failover state, latency, loss, availability and throughput              
 poe              Power over Ethernet delivered per switch, relative to the switch that delivers the most                     
 networks         Clients per network (VLAN)                                                                                  limit=0

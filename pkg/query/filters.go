@@ -19,7 +19,10 @@ import (
 func parseFilterFor(expression string, fields []string, command, example string, sample any) (filter.Filter, humane.Error) {
 	parsed, parseErr := filter.Parse(expression)
 	if parseErr != nil {
-		return filter.Filter{}, humane.Wrap(parseErr, "The filter could not be understood.",
+		// The parser's message says what is wrong with the filter; this
+		// layer only knows better advice, for the listing at hand. It
+		// repeats the message instead of adding a second one above it.
+		return filter.Filter{}, humane.Wrap(parseErr, parseErr.Error(),
 			fmt.Sprintf("Write terms as field=value, separated by commas, for example `%s --filter '%s'`.", command, example),
 			fmt.Sprintf("Fields: %s.", strings.Join(fields, ", ")))
 	}

@@ -28,8 +28,14 @@ func Results(resultsTheme theme.Theme, outcomes []Outcome, width int, options Op
 	total := manifest.Summary{}
 
 	for _, outcome := range outcomes {
-		blocks = append(blocks, siteResults(resultsTheme, outcome, width, options))
 		total = total.Add(manifest.Summarize(outcome.Results))
+	}
+
+	for _, outcome := range outcomes {
+		// With nothing changed anywhere, the closing line says it all.
+		if total.Changed() > 0 || total.Failed > 0 || options.Unchanged {
+			blocks = append(blocks, siteResults(resultsTheme, outcome, width, options))
+		}
 	}
 
 	blocks = append(blocks, styledLines(resultsTheme, resultTone(total), wrapped(ResultSummary(total), "", 0, width)))

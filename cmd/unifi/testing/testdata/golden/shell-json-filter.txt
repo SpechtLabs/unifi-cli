@@ -1,0 +1,42 @@
+$ unifi shell -c 'show clients > clients.txt'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The shell has no output redirection: `>` and `>>` are not understood here.
+  Line 1 of --command failed (`show clients > clients.txt`).
+
+  Advice:
+    • Redirect the whole command from your system shell:
+      `unifi shell -c "show clients" > clients.txt`.
+    • For data another program reads, end the command with `| json`.
+    • To search for text that starts with `>`, put it in quotes.
+    • The script stopped at this line. Nothing was changed.
+
+$ unifi shell -c 'show clients | json' -o json
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The shell cannot print everything as JSON: `--output json` does not apply to it.
+
+  Advice:
+    • End a `show` command that lists objects with the `| json` filter, for example
+      `unifi shell -c "show clients | json"`.
+    • Or drop `--output`; the shell accepts `text` and `wide`.
+    • Outside the shell, commands such as `unifi clients get --output json` print JSON directly.
+
+$ unifi shell -c 'show sites | json'
+exit: 0
+--- stdout ---
+[
+  {
+    "id": "e897c8c3-ca84-453e-a592-20616ab0e2c4",
+    "name": "Default",
+    "internalReference": "default"
+  },
+  {
+    "id": "cf32427a-02f8-426a-a56c-8494938d0a08",
+    "name": "Lake House",
+    "internalReference": "lakehouse"
+  }
+]
+--- stderr ---

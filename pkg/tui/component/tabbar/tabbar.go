@@ -54,10 +54,6 @@ func (bar Bar) Render(width int) string {
 		used += cellWidth
 	}
 
-	if bar.options.hideRule {
-		return format.Clamp(labels.String(), width, "")
-	}
-
 	_, ruleStyle, ruleGlyph := bar.styles(false)
 	rule.WriteString(ruleStyle.Render(strings.Repeat(ruleGlyph, max(0, width-used))))
 

@@ -7,6 +7,11 @@ set -eu
 rm -rf completions
 mkdir completions
 
+# Built once and run four times; `go run` would link the binary for each shell.
+bin="$(mktemp -d)"
+trap 'rm -rf "$bin"' EXIT
+go build -o "$bin/unifi" ./cmd/unifi
+
 for shell in bash zsh fish powershell; do
-  go run ./cmd/unifi completion "$shell" > "completions/unifi.$shell"
+  "$bin/unifi" completion "$shell" > "completions/unifi.$shell"
 done

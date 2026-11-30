@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"charm.land/lipgloss/v2"
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -36,6 +35,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/credential/keyring"
 	"github.com/spechtlabs/unifi-cli/pkg/logging"
 	resourcecatalog "github.com/spechtlabs/unifi-cli/pkg/resource"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/background"
 )
 
 // EnvLogLevel overrides the configured log level, for one-off debugging.
@@ -104,8 +104,16 @@ func resolveOptions(optionFunctions []Option) options {
 		resolved.themes = os.DirFS(resolved.paths.ThemesDir)
 	}
 
-	if resolved.darkBackground == nil {
-		resolved.darkBackground = func() bool { return lipgloss.HasDarkBackground(os.Stdin, os.Stdout) }
+	if resolved.cache == nil {
+		resolved.cache = defaultCache(resolved)
+	}
+
+	if resolved.newTraceExporter == nil {
+		resolved.newTraceExporter = defaultTraceExporter
+	}
+
+	if resolved.queryTerminal == nil {
+		resolved.queryTerminal = func() (dark, answered bool) { return background.Detect(background.DefaultBudget) }
 	}
 
 	return resolved
@@ -130,9 +138,16 @@ func (app *App) start() {
 
 		app.logLevel = level
 
-		log := logging.New(app.options.paths.LogFile, logging.WithLeveler(level))
-		app.options.logger = log.Logger().With("version", app.options.build.Version)
-		app.onClose(func(context.Context) { _ = log.Close() })
+		// The log file is opened by the first record, not here: see lazyLog.
+		lazy := &lazyLog{level: level}
+		lazy.open = func() slog.Handler {
+			log := logging.New(app.options.paths.LogFile, logging.WithLeveler(level))
+			app.onClose(func(context.Context) { _ = log.Close() })
+
+			return log.Logger().Handler()
+		}
+
+		app.options.logger = slog.New(&lazyHandler{log: lazy}).With("version", app.options.build.Version)
 	}
 
 	if app.options.credentials == nil {
@@ -142,7 +157,7 @@ func (app *App) start() {
 
 		backend, _ := app.options.lookupEnv(EnvCredentialStore)
 		if backend != CredentialStoreFile {
-			stores = append(stores, keyring.New(keyring.WithService(service)))
+			stores = append(stores, keyring.New(keyring.WithService(service), keyring.WithLogger(app.options.logger)))
 		}
 
 		if backend != CredentialStoreKeyring {
@@ -326,42 +341,48 @@ func (app *App) cloudHTTPClient(cloud Cloud) *http.Client {
 	return httpClient
 }
 
-// tracerProvider returns the tracer provider for API clients: an OTLP
-// exporter when the preferences name an endpoint, a no-op otherwise. It is
-// created once and flushed when the application closes.
+// tracerProvider returns the tracer provider for API clients: the one
+// startTracing set up, or a no-op while none was. It never builds one
+// itself, so two clients built at the same moment cannot end up with two
+// providers.
 func (app *App) tracerProvider() trace.TracerProvider {
-	app.mu.Lock()
-	existing := app.tracing
-	app.mu.Unlock()
-
-	if existing != nil {
-		return existing
-	}
-
-	provider := app.newTracerProvider()
-
 	app.mu.Lock()
 	defer app.mu.Unlock()
 
 	if app.tracing == nil {
-		app.tracing = provider
+		return noop.NewTracerProvider()
 	}
 
 	return app.tracing
 }
 
-// newTracerProvider builds the tracer provider from the preferences.
-func (app *App) newTracerProvider() trace.TracerProvider {
-	ctx := context.Background() //nolint:contextcheck // exporter setup outlives the command that triggers it
+// startTracing sets up tracing once per process, when the configuration is
+// first loaded: an OTLP exporter when the preferences name an endpoint, and
+// nothing otherwise. ctx is the context of the caller that loaded the
+// configuration; the exporter outlives that call and is flushed when the
+// application closes, so it keeps the context's values but not its
+// cancellation.
+func (app *App) startTracing(ctx context.Context, endpoint string) {
+	app.tracingOnce.Do(func() {
+		if endpoint == "" {
+			return
+		}
 
-	endpoint := app.Preferences(ctx).Telemetry.OTLPEndpoint
-	if endpoint == "" {
-		return noop.NewTracerProvider()
-	}
+		provider := app.newTracerProvider(context.WithoutCancel(ctx), endpoint)
 
-	exporter, exporterErr := otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(endpoint))
+		app.mu.Lock()
+		defer app.mu.Unlock()
+
+		app.tracing = provider
+	})
+}
+
+// newTracerProvider builds the tracer provider that exports to an endpoint.
+func (app *App) newTracerProvider(ctx context.Context, endpoint string) trace.TracerProvider {
+	exporter, exporterErr := app.options.newTraceExporter(ctx, endpoint)
 	if exporterErr != nil {
 		app.options.logger.Warn("tracing is disabled: the OTLP exporter could not be created", "endpoint", endpoint, "error", exporterErr.Error())
+
 		return noop.NewTracerProvider()
 	}
 
@@ -383,6 +404,11 @@ func (app *App) newTracerProvider() trace.TracerProvider {
 	})
 
 	return provider
+}
+
+// defaultTraceExporter exports traces over OTLP/HTTP.
+func defaultTraceExporter(ctx context.Context, endpoint string) (sdktrace.SpanExporter, error) {
+	return otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(endpoint))
 }
 
 // SSO builds a UI account sign-in client.

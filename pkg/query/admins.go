@@ -1,8 +1,6 @@
 package query
 
 import (
-	"strings"
-
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
@@ -19,19 +17,12 @@ func FindAdmin(admins []api.Admin, reference string) (api.Admin, humane.Error) {
 		})
 	}
 
-	index, resolveErr := resolve("administrator", "unifi users get", reference, candidates)
+	index, resolveErr := resolve(kind{
+		noun: "administrator", plural: "administrators", listCommand: "unifi users get",
+		identifiers: "login name, e-mail address or ID", distinct: "the full login name or the e-mail address",
+	}, reference, candidates)
 	if resolveErr != nil {
-		// The shared advice speaks of MAC and IP addresses, which
-		// administrators do not have.
-		advice := []string{"Refer to an administrator by login name or e-mail address."}
-
-		for _, line := range resolveErr.Advice() {
-			if !strings.Contains(line, "MAC address") {
-				advice = append(advice, line)
-			}
-		}
-
-		return api.Admin{}, humane.New(resolveErr.Error(), advice...)
+		return api.Admin{}, resolveErr
 	}
 
 	return admins[index], nil

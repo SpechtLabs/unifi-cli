@@ -1,15 +1,11 @@
 $ unifi firewall zones describe Internal
 exit: 0
 --- stdout ---
-Internal   FirewallZone 
+Internal · FirewallZone   system defined 
 
-Site                   Default
-ID                     83fb8986-b5e5-4354-a8c7-745af28fc1b8
+Site        Default
+ID          83fb8986-b5e5-4354-a8c7-745af28fc1b8
 
 Spec
-networkIds             Default, Trusted, Management
-
-Status
-metadata.configurable  true
-metadata.origin        SYSTEM_DEFINED
+networkIds  Default, Trusted, Management
 --- stderr ---

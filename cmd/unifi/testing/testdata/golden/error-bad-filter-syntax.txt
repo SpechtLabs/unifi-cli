@@ -2,7 +2,7 @@ $ unifi clients get --filter =x,,
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ The filter could not be understood.
+✗ The filter "=x,," is not valid: It contains an empty term.
 
   Advice:
     • Write terms as field=value, separated by commas, for example
@@ -13,8 +13,6 @@ exit: 1
     • Remove the doubled, leading or trailing separator (`,` or `&&`).
     • Write a filter as comma-separated terms of the form `field<op>value`, for example
       `--filter 'type=WIRELESS,name~phone,rxBytes>10MB'`.
-    • Details are in the log: /state/unifi.log
 
   Caused by:
-    → The filter "=x,," is not valid: It contains an empty term.
     → Invalid filter term "": It contains an empty term.

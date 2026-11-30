@@ -2,7 +2,7 @@ $ unifi acls get -o wide
 exit: 0
 --- stdout ---
 NAME                       TYPE  ACTION  ENABLED  ID
-Block unknown lab MAC      MAC   BLOCK   no       53ebf55b-fda4-4f50-a848-5d15ac40121f
-Isolate cameras            IPV4  BLOCK   yes      c3e7926c-91e3-4c8a-acae-7a451f631cb3
-Printer only from Trusted  IPV4  ALLOW   yes      3d637e96-3a91-4963-a9df-8bcf8cdc97c8
+Block unknown lab MAC      MAC   Block   no       53ebf55b-fda4-4f50-a848-5d15ac40121f
+Isolate cameras            IPv4  Block   yes      c3e7926c-91e3-4c8a-acae-7a451f631cb3
+Printer only from Trusted  IPv4  Allow   yes      3d637e96-3a91-4963-a9df-8bcf8cdc97c8
 --- stderr ---

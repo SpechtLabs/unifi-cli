@@ -2,15 +2,20 @@ package loader_test
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/cache"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
 	sitemanagermocks "github.com/spechtlabs/unifi-cli/pkg/client/sitemanager/mocks"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 	"github.com/spechtlabs/unifi-cli/pkg/dashboard/loader"
@@ -103,7 +108,7 @@ func TestLoadDegradesPerPart(t *testing.T) {
 				t.Fatalf("Load error = %v, want error %v", loadErr, tc.wantErr)
 			}
 
-			if loadErr != nil && (len(loadErr.Advice()) == 0 || !strings.Contains(loadErr.Error(), "could not load anything")) {
+			if loadErr != nil && (len(loadErr.Advice()) == 0 || !strings.Contains(loadErr.Error(), "Nothing could be loaded")) {
 				t.Errorf("the error lacks its message or advice: %v", loadErr)
 			}
 
@@ -230,5 +235,218 @@ func TestMockLoader(t *testing.T) {
 
 	if calls := mock.Calls(); len(calls) != 2 || calls[0].Name != "Lake House" || calls[1].Name != "Default" {
 		t.Errorf("unexpected calls: %+v", calls)
+	}
+}
+
+func TestStreamDeliversPartByPart(t *testing.T) {
+	t.Parallel()
+
+	clock, at := fixedClock()
+	client := unifimocks.NewClient()
+	release := make(chan struct{})
+
+	client.EventsFunc = func(ctx context.Context, _ api.Site, _ api.EventQuery) ([]api.Event, humane.Error) {
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+
+		return []api.Event{{Message: "late"}}, nil
+	}
+
+	var (
+		mutex    sync.Mutex
+		partials []dashboard.Snapshot
+	)
+
+	cloud := sitemanagermocks.NewClient()
+	console := sitemanagermocks.DefaultISPMetrics()[0].ConsoleID
+
+	snapshot, loadErr := loader.New(client, loader.WithClock(clock), loader.WithSiteManager(cloud), loader.WithConsoleID(console)).
+		Stream(t.Context(), unifimocks.DefaultSite(), func(partial dashboard.Snapshot) {
+			mutex.Lock()
+			defer mutex.Unlock()
+
+			partials = append(partials, partial)
+
+			// Everything but the slow part has arrived: let it finish.
+			if len(partial.Pending) == 1 && partial.Pending[dashboard.PartEvents] {
+				close(release)
+			}
+		})
+	if loadErr != nil {
+		t.Fatalf("Stream failed: %v", loadErr)
+	}
+
+	if !snapshot.Complete() || snapshot.Pending != nil || len(snapshot.Events) != 1 || snapshot.ISP == nil {
+		t.Errorf("the final snapshot is not complete: pending=%v events=%d", snapshot.Pending, len(snapshot.Events))
+	}
+
+	if len(partials) != 5 {
+		t.Fatalf("got %d partial snapshots, want one per part but the last", len(partials))
+	}
+
+	for index, partial := range partials {
+		if want := 5 - index; len(partial.Pending) != want {
+			t.Errorf("partial %d has %d pending parts, want %d", index, len(partial.Pending), want)
+		}
+
+		if !partial.Loading(dashboard.PartEvents) || len(partial.Events) != 0 || !partial.FetchedAt.Equal(at) {
+			t.Errorf("partial %d: the slow part must stay pending and empty: %+v", index, partial.Pending)
+		}
+	}
+
+	last := partials[len(partials)-1]
+	if len(last.Devices) == 0 || len(last.Clients) == 0 || len(last.Stats.WANs) == 0 || last.ISP == nil {
+		t.Error("the parts that arrived are missing from the last partial snapshot")
+	}
+}
+
+func TestStreamReportsFailuresAndThrottling(t *testing.T) {
+	t.Parallel()
+
+	limited := humane.Wrap(&transport.StatusError{StatusCode: http.StatusTooManyRequests, Method: "GET", Path: "/stat"}, "The controller is rate limiting requests.", "Wait a minute.")
+
+	cases := []struct {
+		name          string
+		err           humane.Error
+		wantThrottled bool
+	}{
+		{name: "a plain failure", err: humane.New("The controller did not answer.", "Try again.")},
+		{name: "a rate limit", err: limited, wantThrottled: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := unifimocks.NewClient()
+			client.StatsFunc = func(context.Context, api.Site) (api.SiteStats, humane.Error) { return api.SiteStats{}, tc.err }
+
+			snapshot, loadErr := loader.New(client).Stream(t.Context(), unifimocks.DefaultSite(), func(dashboard.Snapshot) {})
+			if loadErr != nil {
+				t.Fatalf("one failing part must not fail the load: %v", loadErr)
+			}
+
+			if snapshot.Throttled != tc.wantThrottled || snapshot.State(dashboard.PartStats) != dashboard.PartFailed {
+				t.Errorf("throttled=%v state=%q", snapshot.Throttled, snapshot.State(dashboard.PartStats))
+			}
+
+			failure := snapshot.Failure(dashboard.PartStats)
+			if failure == nil || len(failure.Advice()) == 0 || failure.Error() != snapshot.Failed(dashboard.PartStats) {
+				t.Errorf("the failed part must keep its error with the advice next to its text: %v", failure)
+			}
+
+			if tc.wantThrottled && failure.Cause() == nil {
+				t.Error("the failed part lost its cause chain")
+			}
+
+			encoded, encodeErr := json.Marshal(snapshot)
+			if encodeErr != nil || strings.Contains(string(encoded), "ailures") {
+				t.Errorf("the errors themselves must not be written out: %v %s", encodeErr, encoded)
+			}
+		})
+	}
+}
+
+// TestSnapshotHoldsNoSecrets guards the on-disk cache: the cache refuses a
+// value with a field named like a secret, so a snapshot must pass its
+// guard, and its transient fields must not be stored at all.
+func TestSnapshotHoldsNoSecrets(t *testing.T) {
+	t.Parallel()
+
+	cloud := sitemanagermocks.NewClient()
+
+	snapshot, loadErr := loader.New(unifimocks.NewClient(), loader.WithSiteManager(cloud), loader.WithConsoleID(sitemanagermocks.DefaultISPMetrics()[0].ConsoleID)).
+		Load(t.Context(), unifimocks.DefaultSite())
+	if loadErr != nil {
+		t.Fatalf("Load failed: %v", loadErr)
+	}
+
+	snapshot.Pending = map[dashboard.Part]bool{dashboard.PartEvents: true}
+	snapshot.Throttled = true
+	snapshot.Live = []dashboard.Sample{{Clients: 1}}
+
+	encoded, guardErr := cache.Guard(snapshot, nil)
+	if guardErr != nil {
+		t.Fatalf("the cache's guard refuses the snapshot: %v", guardErr)
+	}
+
+	fields := map[string]json.RawMessage{}
+	if decodeErr := json.Unmarshal(encoded, &fields); decodeErr != nil {
+		t.Fatalf("the stored snapshot does not decode: %v", decodeErr)
+	}
+
+	for _, want := range []string{"site", "stats", "devices", "clients", "events", "isp", "fetchedAt"} {
+		if _, present := fields[want]; !present {
+			t.Errorf("the stored snapshot lacks %q", want)
+		}
+	}
+
+	for _, transient := range []string{"pending", "Pending", "throttled", "Throttled", "live", "Live"} {
+		if _, present := fields[transient]; present {
+			t.Errorf("the transient field %q is stored", transient)
+		}
+	}
+
+	restored := dashboard.Snapshot{}
+	if decodeErr := json.Unmarshal(encoded, &restored); decodeErr != nil || len(restored.Devices) != len(snapshot.Devices) || !restored.Complete() {
+		t.Errorf("a stored snapshot does not come back complete: %v", decodeErr)
+	}
+
+	leaky := struct {
+		dashboard.Snapshot
+
+		APIKey string `json:"apiKey"`
+	}{Snapshot: snapshot, APIKey: "should never be here"}
+
+	if _, leakErr := cache.Guard(leaky, nil); leakErr == nil {
+		t.Error("the guard this test relies on does not catch an API key")
+	}
+}
+
+func TestWithPartsFetchesOnlyThoseParts(t *testing.T) {
+	t.Parallel()
+
+	client := unifimocks.NewClient()
+	client.EventsFunc = func(context.Context, api.Site, api.EventQuery) ([]api.Event, humane.Error) {
+		t.Error("the events were fetched although they were not asked for")
+
+		return nil, nil
+	}
+	client.InfoFunc = func(context.Context) (api.Info, humane.Error) {
+		t.Error("the controller information was fetched although it was not asked for")
+
+		return api.Info{}, nil
+	}
+
+	parts := []dashboard.Part{dashboard.PartDevices, dashboard.PartClients, dashboard.PartStats}
+	seen := 0
+
+	snapshot, loadErr := loader.New(client, loader.WithParts(parts...), loader.WithSiteManager(sitemanagermocks.NewClient())).
+		Stream(t.Context(), unifimocks.DefaultSite(), func(partial dashboard.Snapshot) {
+			seen++
+
+			if partial.Loading(dashboard.PartEvents) || partial.Loading(dashboard.PartInfo) || partial.Loading(dashboard.PartISP) {
+				t.Errorf("parts that are not fetched are marked as pending: %v", partial.Pending)
+			}
+		})
+	if loadErr != nil {
+		t.Fatalf("Stream failed: %v", loadErr)
+	}
+
+	if seen != 2 || len(snapshot.Devices) == 0 || len(snapshot.Clients) == 0 || len(snapshot.Stats.WANs) == 0 {
+		t.Errorf("the asked parts are missing or arrived in %d steps", seen)
+	}
+
+	if len(snapshot.Events) != 0 || snapshot.ISP != nil || len(snapshot.Errors) != 0 || !snapshot.Complete() {
+		t.Errorf("parts that were not asked for must stay empty and settled: %+v", snapshot.Errors)
+	}
+
+	failing := humane.New("The controller did not answer.", "Try again.")
+	client.DevicesFunc = func(context.Context, api.Site) ([]api.Device, humane.Error) { return nil, failing }
+
+	if _, oneErr := loader.New(client, loader.WithParts(dashboard.PartDevices)).Load(t.Context(), unifimocks.DefaultSite()); oneErr == nil || !strings.Contains(oneErr.Error(), "The controller did not answer.") {
+		t.Errorf("a load whose only part failed must fail with that part's reason: %v", oneErr)
 	}
 }

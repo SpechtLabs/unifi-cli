@@ -33,7 +33,7 @@ func TestGet(t *testing.T) {
 			args: []string{"ports", "get", "Core Switch"},
 			wants: []string{
 				"18/26 up · PoE 68.9 W", "NAME", "STATUS", "SPEED", "POE", "PROFILE", "NETWORK", "CONNECTED TO",
-				"Camera Driveway", "auto 5.3 W", "2.5 GbE", "100 FE", "Spare disabled", "Uplink UDM up ↑ 10 GbE", "NAS", "Servers",
+				"Camera Driveway", "auto 5.3 W", "2.5 GbE", "100 FE", "Spare Disabled", "Uplink UDM Up ↑ 10 GbE", "NAS", "Servers",
 			},
 		},
 		{
@@ -90,10 +90,36 @@ func TestGet(t *testing.T) {
 			rejects: []string{"NAME"},
 		},
 		{
-			name:    "site-wide selection",
-			args:    []string{"ports", "get", "--poe"},
-			wants:   []string{"Core Switch", "Garage Switch", "Camera Garage", "Office Switch", "AP Office", "auto 17.8 W"},
-			rejects: []string{"Dream Machine Pro Max ─"},
+			name: "the PoE budget of the site, hungriest port first",
+			args: []string{"ports", "get", "--poe"},
+			wants: []string{
+				"Core Switch 68.9 W in use across 6 ports", "DRAW", "18 Office Switch", "38.5 W", "17 AP Living Room",
+				"Garage Switch 4.4 W in use across 1 port", "Camera Garage", "Office Switch 26.2 W in use across 3 ports", "17.8 W",
+			},
+			rejects: []string{"Dream Machine Pro Max", "╭"},
+		},
+		{
+			name:    "a site-wide selection that is not the budget lists ports per device",
+			args:    []string{"ports", "get", "--poe", "--up"},
+			wants:   []string{"Core Switch", "Garage Switch", "Camera Garage", "auto 17.8 W", "STATUS"},
+			rejects: []string{"DRAW"},
+		},
+		{
+			name:    "a range of ports gives a table of those ports",
+			args:    []string{"ports", "get", "Core Switch", "9-11,NAS"},
+			wants:   []string{"NAME", "Camera Front Door", "Camera Driveway", "Camera Backyard", "NAS"},
+			rejects: []string{"Intercom", "Home Assistant"},
+		},
+		{
+			name:     "a range beyond the device",
+			args:     []string{"ports", "get", "Core Switch", "20-40"},
+			wantCode: 1,
+			wants:    []string{"does not have all ports of the range 20-40", "numbered 1 to 26"},
+		},
+		{
+			name:     "the filter has no short flag",
+			args:     []string{"ports", "get", "Core Switch", "-f", "name=NAS"},
+			wantCode: 1,
 		},
 		{
 			name:  "one port by name",
@@ -131,7 +157,7 @@ func TestGet(t *testing.T) {
 			name:     "ambiguous port",
 			args:     []string{"ports", "get", "Core Switch", "camera"},
 			wantCode: 1,
-			wants:    []string{`has no port named "camera"`, "Camera Front Door, Camera Driveway, Camera Backyard"},
+			wants:    []string{`"camera" matches 3 ports.`, "Camera Front Door, Camera Driveway, Camera Backyard", "the full name or the port number"},
 		},
 		{
 			name:     "unknown device",
@@ -257,5 +283,57 @@ func TestPoEOffIsReflectedInTheListing(t *testing.T) {
 
 	if after.Up || after.PoEActive || after.PoEWatts != 0 || after.PoEMode != api.PoEOff {
 		t.Errorf("the port still looks powered after PoE off: %+v", after)
+	}
+}
+
+func TestPoEBudgetStructured(t *testing.T) {
+	t.Parallel()
+
+	var budget []ports.DevicePorts
+
+	decode(t, run(t, clitest.New(t), "ports", "get", "--poe", "-o", "json"), &budget)
+
+	if len(budget) != 3 || budget[0].Device != "Core Switch" {
+		t.Fatalf("budget = %d devices, want the 3 that deliver power, the core switch first", len(budget))
+	}
+
+	core := budget[0]
+	if core.PoEWatts < 68.8 || core.PoEWatts > 69 {
+		t.Errorf("the core switch delivers %v W, want 68.9", core.PoEWatts)
+	}
+
+	for index := 1; index < len(core.Ports); index++ {
+		if core.Ports[index].PoEWatts > core.Ports[index-1].PoEWatts {
+			t.Errorf("port %d draws more than the port listed before it; want the hungriest first", core.Ports[index].Idx)
+		}
+	}
+
+	if core.Ports[0].Idx != 18 {
+		t.Errorf("the hungriest port of the core switch is %d, want 18", core.Ports[0].Idx)
+	}
+}
+
+func TestRangeOfPortsStructured(t *testing.T) {
+	t.Parallel()
+
+	var listed []api.Port
+
+	decode(t, run(t, clitest.New(t), "ports", "get", "Core Switch", "5,7-8", "-o", "json"), &listed)
+
+	if len(listed) != 3 || listed[0].Idx != 5 || listed[1].Idx != 7 || listed[2].Idx != 8 {
+		t.Errorf("listed = %+v, want ports 5, 7 and 8", listed)
+	}
+}
+
+func TestTheReviewedCrashIsAHumaneError(t *testing.T) {
+	t.Parallel()
+
+	// This input once panicked with "makeslice: cap out of range".
+	for _, verb := range [][]string{
+		{"ports", "enable", "Core Switch", "1-9000000000000000000"},
+		{"ports", "get", "Core Switch", "1-9000000000000000000"},
+		{"ports", "poe", "Core Switch", "1-9000000000000000000", "off"},
+	} {
+		expect(t, run(t, clitest.New(t), verb...), 1, "does not have all ports of the range 1-9000000000000000000", "numbered 1 to 26")
 	}
 }

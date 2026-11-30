@@ -2,10 +2,10 @@ $ unifi networks get -o wide
 exit: 0
 --- stdout ---
 NAME        VLAN  MANAGEMENT  SUBNET           ENABLED  DHCP    DHCP RANGE                       ISOLATION  INTERNET  ZONE      ID
-Default        1  GATEWAY     192.168.1.1/24   yes      SERVER  192.168.1.100 - 192.168.1.254    no         yes       Internal  7738afc1-9fdd-40bd-a0c8-5e3421db3856
-Guest         30  GATEWAY     192.168.30.1/24  yes      SERVER  192.168.30.100 - 192.168.30.254  yes        yes       Hotspot   5478d39d-dcd5-4246-ace2-f64676612f2a
-IoT           20  GATEWAY     192.168.20.1/24  yes      SERVER  192.168.20.100 - 192.168.20.254  yes        yes       IoT       58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
-Management    99  GATEWAY     192.168.99.1/24  yes      SERVER  192.168.99.100 - 192.168.99.254  no         yes       Internal  d45d3cce-c296-4efa-a489-6b2eb9905c33
-Servers       40  GATEWAY     192.168.40.1/24  yes      SERVER  192.168.40.100 - 192.168.40.254  no         yes       Servers   ed3bd098-d4ff-472e-a3dd-7017e7f3df68
-Trusted       10  GATEWAY     192.168.10.1/24  yes      SERVER  192.168.10.100 - 192.168.10.254  no         yes       Internal  46cdd79f-a1ee-47b6-aad7-4f95e5397567
+Default        1  Gateway     192.168.1.1/24   yes      Server  192.168.1.100 - 192.168.1.254    no         yes       Internal  7738afc1-9fdd-40bd-a0c8-5e3421db3856
+Guest         30  Gateway     192.168.30.1/24  yes      Server  192.168.30.100 - 192.168.30.254  yes        yes       Hotspot   5478d39d-dcd5-4246-ace2-f64676612f2a
+IoT           20  Gateway     192.168.20.1/24  yes      Server  192.168.20.100 - 192.168.20.254  yes        yes       IoT       58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+Management    99  Gateway     192.168.99.1/24  yes      Server  192.168.99.100 - 192.168.99.254  no         yes       Internal  d45d3cce-c296-4efa-a489-6b2eb9905c33
+Servers       40  Gateway     192.168.40.1/24  yes      Server  192.168.40.100 - 192.168.40.254  no         yes       Servers   ed3bd098-d4ff-472e-a3dd-7017e7f3df68
+Trusted       10  Gateway     192.168.10.1/24  yes      Server  192.168.10.100 - 192.168.10.254  no         yes       Internal  46cdd79f-a1ee-47b6-aad7-4f95e5397567
 --- stderr ---

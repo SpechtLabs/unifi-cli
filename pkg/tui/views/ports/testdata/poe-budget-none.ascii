@@ -1,0 +1,2 @@
+● No device on this site can supply PoE power.
+  → See every port with `unifi ports get`.

@@ -140,11 +140,12 @@ func execNodes(show []*node) []*node {
 // the "do" keyword links into; nil in exec mode itself.
 func commonNodes(exec []*node) []*node {
 	nodes := []*node{
-		keyword("exit", "Go up one mode; leave the shell from exec mode").does((*Shell).exitMode, "Go up one mode, or leave the shell from exec mode"),
-		keyword("end", "Return to exec mode").does((*Shell).endModes, "Return to exec mode, applying staged changes"),
-		keyword("quit", "Leave the shell").does((*Shell).quitShell, "Leave the shell"),
-		keyword("logout", "Leave the shell").does((*Shell).quitShell, "Leave the shell"),
+		keyword("exit", "Go up one mode; leave the shell from exec mode").stages((*Shell).exitMode, "Go up one mode, or leave the shell from exec mode"),
+		keyword("end", "Return to exec mode").stages((*Shell).endModes, "Return to exec mode, applying staged changes"),
+		keyword("quit", "Leave the shell").stages((*Shell).quitShell, "Leave the shell"),
+		keyword("logout", "Leave the shell").stages((*Shell).quitShell, "Leave the shell"),
 		keyword("help", "Explain how the shell works").stages((*Shell).showHelp, "Explain modes, editing keys and the change model"),
+		keyword("clear", "Clear the screen").stages((*Shell).clearScreen, "Clear the screen"),
 	}
 
 	if exec != nil {

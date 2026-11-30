@@ -5,7 +5,6 @@ import "github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 // options holds a sparkline's data and presentation switches.
 type options struct {
 	values  []float64
-	minimum *float64
 	maximum *float64
 	tone    theme.Tone
 	series  *int
@@ -17,12 +16,6 @@ type Option func(*options)
 // WithValues supplies the data points, oldest first.
 func WithValues(values ...float64) Option {
 	return func(options *options) { options.values = values }
-}
-
-// WithMin fixes the value drawn at the lowest level. The default is zero,
-// or the smallest value when that is negative.
-func WithMin(minimum float64) Option {
-	return func(options *options) { options.minimum = &minimum }
 }
 
 // WithMax fixes the value drawn at the highest level, so several sparklines

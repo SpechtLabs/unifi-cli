@@ -84,7 +84,7 @@ func seedLakeHouseConfig(site *site) {
 		object{
 			"name": ssidLake, "type": "STANDARD", "enabled": true,
 			"network":                    object{"type": "NATIVE"},
-			"securityConfiguration":      object{"type": "WPA2_WPA3_PERSONAL", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
+			"securityConfiguration":      object{"type": "WPA2_WPA3_PERSONAL", "passphrase": "demo-lake-passphrase", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
 			"broadcastingFrequenciesGHz": []any{2.4, 5}, "hideName": false, "clientIsolationEnabled": false,
 			"bandSteeringEnabled": true, "multicastToUnicastConversionEnabled": false, "uapsdEnabled": false,
 			"broadcastingDeviceFilter": object{"type": "ALL"},
@@ -92,7 +92,7 @@ func seedLakeHouseConfig(site *site) {
 		object{
 			"name": ssidLake + " Guest", "type": "STANDARD", "enabled": false,
 			"network":                    object{"type": "SPECIFIC", "networkId": site.uuid(pathNetworks, netGuest)},
-			"securityConfiguration":      object{"type": "WPA2_PERSONAL", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
+			"securityConfiguration":      object{"type": "WPA2_PERSONAL", "passphrase": "demo-lake-guest-passphrase", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
 			"broadcastingFrequenciesGHz": []any{2.4, 5}, "hideName": false, "clientIsolationEnabled": true,
 			"bandSteeringEnabled": false, "multicastToUnicastConversionEnabled": false, "uapsdEnabled": false,
 			"broadcastingDeviceFilter": object{"type": "ALL"},

@@ -1,6 +1,8 @@
 // Package widget defines the contract every dashboard widget fulfills and
 // the helpers widgets read their options with. The implementations live in
-// the sibling package widgets; the dashboard view lays them out.
+// the sibling package components, as the layout rule for a view's private
+// pieces asks; the contract has a package of its own because the view and
+// its components both need it and must not import each other.
 //
 //	widget.go   the Widget interface, its frame and option documentation
 //	options.go  typed access to a widget's options

@@ -1,10 +1,13 @@
 package clients_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/table"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/tuitest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/clients"
@@ -124,4 +127,153 @@ func TestConnectionLabel(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
+}
+
+func TestSortingByAHiddenColumnShowsIt(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		sortKey string
+		want    string
+		rejects []string
+	}{
+		{sortKey: "", want: "", rejects: []string{"SIGNAL", "USAGE", "CONNECTED"}},
+		{sortKey: "name", want: "", rejects: []string{"SIGNAL", "USAGE", "CONNECTED"}},
+		{sortKey: "signal", want: "SIGNAL", rejects: []string{"USAGE", "CONNECTED", "MAC"}},
+		{sortKey: "usage", want: "USAGE", rejects: []string{"SIGNAL", "MAC"}},
+		{sortKey: "Connected", want: "CONNECTED", rejects: []string{"SIGNAL"}},
+	}
+
+	for _, tc := range cases {
+		t.Run("sorted by "+tc.sortKey, func(t *testing.T) {
+			t.Parallel()
+
+			table := clients.Table(tuitest.Theme(), household(), clients.Options{Now: now(), SortKey: tc.sortKey})
+			header := firstLine(tuitest.Strip(table.Render(0)))
+
+			if tc.want != "" && !strings.Contains(header, tc.want) {
+				t.Errorf("the table sorted by %q lacks the column %s: %s", tc.sortKey, tc.want, header)
+			}
+
+			for _, reject := range tc.rejects {
+				if strings.Contains(header, reject) {
+					t.Errorf("the table sorted by %q has the column %s: %s", tc.sortKey, reject, header)
+				}
+			}
+
+			// The column the order comes from is not the first to go on a
+			// narrow terminal.
+			narrow := firstLine(tuitest.Strip(table.Render(70)))
+			if tc.want != "" && !strings.Contains(narrow, tc.want) {
+				t.Errorf("at 70 columns the sort column %s is gone: %s", tc.want, narrow)
+			}
+		})
+	}
+
+	tuitest.Golden(t, "list-sorted-by-usage", clients.List(tuitest.Theme(), household(), 100, clients.Options{Now: now(), SortKey: "usage"}))
+}
+
+// firstDrop returns the widest width at which the table leaves a column
+// out, and its header line there.
+func firstDrop(t *testing.T, built table.Table) (int, string) {
+	t.Helper()
+
+	full := len([]rune(firstLine(tuitest.Strip(built.Render(0)))))
+
+	for width := full; width > 20; width-- {
+		if built.Hidden(width) > 0 {
+			return width, firstLine(tuitest.Strip(built.Render(width)))
+		}
+	}
+
+	t.Fatalf("the table never leaves a column out")
+
+	return 0, ""
+}
+
+func TestWideTableOnATerminalDropsIdentifiersFirst(t *testing.T) {
+	t.Parallel()
+
+	wide := clients.Table(tuitest.Theme(), household(), clients.Options{Now: now(), Wide: true})
+
+	if hidden := wide.Hidden(0); hidden != 0 {
+		t.Errorf("without a width %d columns are hidden, want none", hidden)
+	}
+
+	width, header := firstDrop(t, wide)
+	if strings.Contains(header, "MAC") {
+		t.Errorf("at %d columns the MAC column is still there: %s", width, header)
+	}
+
+	for _, kept := range []string{"VENDOR", "SIGNAL", "USAGE", "CONNECTED", "UPLINK"} {
+		if !strings.Contains(header, kept) {
+			t.Errorf("at %d columns the wide table lost %s before it had to: %s", width, kept, header)
+		}
+	}
+
+	if hidden := wide.Hidden(width); hidden != 1 {
+		t.Errorf("Hidden(%d) = %d, want 1", width, hidden)
+	}
+
+	// Names stay whole while there is anything else to give up.
+	if narrow := tuitest.Strip(wide.Render(100)); !strings.Contains(narrow, "Living Room Apple TV 4K") {
+		t.Errorf("at 100 columns a name was shortened:\n%s", narrow)
+	}
+
+	tuitest.Golden(t, "list-wide-100", wide.Render(100))
+}
+
+func TestFooter(t *testing.T) {
+	t.Parallel()
+
+	all := household()
+
+	cases := []struct {
+		name    string
+		clients []api.Client
+		want    string
+	}{
+		{name: "empty", clients: nil, want: ""},
+		{name: "one", clients: all[:1], want: "1 client"},
+		{name: "connected only", clients: all[:4], want: "4 clients"},
+		{name: "with a blocked and an offline client", clients: all, want: "6 clients · 1 offline · 1 blocked"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tuitest.Strip(clients.Footer(tuitest.Theme(), tc.clients)); got != tc.want {
+				t.Errorf("Footer() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAClientWithoutAMACShowsThePlaceholder(t *testing.T) {
+	t.Parallel()
+
+	vpn := household()[3]
+	vpn.MAC = ""
+
+	rendered := tuitest.Strip(clients.List(tuitest.Theme(), []api.Client{vpn}, 0, clients.Options{Now: now(), Wide: true}))
+	header, row, _ := strings.Cut(rendered, "\n")
+	if cell := strings.TrimSpace(row[strings.Index(header, "MAC"):strings.Index(header, "VENDOR")]); cell != "-" {
+		t.Errorf("the MAC cell of a VPN client is %q, want the placeholder", cell)
+	}
+}
+
+// firstLine returns the first line of a rendering: the header of a table.
+func firstLine(rendered string) string {
+	line, _, _ := strings.Cut(rendered, "\n")
+
+	return line
 }

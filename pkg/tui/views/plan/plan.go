@@ -43,8 +43,15 @@ func Render(planTheme theme.Theme, plans []manifest.Plan, width int, options Opt
 	total := manifest.Summary{}
 
 	for _, plan := range plans {
-		blocks = append(blocks, sitePlan(planTheme, plan, width, options))
 		total = total.Add(plan.Summary())
+	}
+
+	for _, plan := range plans {
+		// With nothing to do anywhere, the closing line says it all: a
+		// block per site would only say it a second time.
+		if total.Changed() > 0 || options.Unchanged {
+			blocks = append(blocks, sitePlan(planTheme, plan, width, options))
+		}
 	}
 
 	blocks = append(blocks, styledLines(planTheme, summaryTone(total), wrapped(Summary(total), "", 0, width)))
@@ -216,11 +223,7 @@ func appendCount(parts []string, count int, label string) []string {
 
 // countOf words a count with its noun, as in "1 object" and "3 objects".
 func countOf(count int, noun string) string {
-	if count == 1 {
-		return "1 " + noun
-	}
-
-	return strconv.Itoa(count) + " " + noun + "s"
+	return format.Plural(count, noun, noun+"s")
 }
 
 // styledLines renders lines in a tone and joins them.

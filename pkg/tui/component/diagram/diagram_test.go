@@ -2,6 +2,7 @@ package diagram_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
@@ -50,6 +51,22 @@ func site() diagram.Node {
 			},
 		},
 	)
+}
+
+// plain returns a topology with the separators of its edge labels written
+// in ASCII, the way a view labels edges when the glyph set is ASCII: the
+// labels are the caller's text, which the diagram draws as it is.
+func plain(node diagram.Node) diagram.Node {
+	node.Edge.Label = strings.ReplaceAll(node.Edge.Label, " ·", ",")
+
+	children := make([]diagram.Node, 0, len(node.Children))
+	for _, child := range node.Children {
+		children = append(children, plain(child))
+	}
+
+	node.Children = children
+
+	return node
 }
 
 // unlabeled returns a topology without edge labels or tones.
@@ -110,8 +127,8 @@ func TestRender(t *testing.T) {
 		{name: "edge-details", theme: tuitest.Theme(), width: 0, options: []diagram.Option{diagram.WithRoot(flows())}},
 		{name: "edge-details-indented", theme: tuitest.Theme(), width: 0, options: []diagram.Option{diagram.WithRoot(flows()), diagram.WithLayout(diagram.LayoutIndented)}},
 		{name: "empty", theme: tuitest.Theme(), width: 40, options: []diagram.Option{diagram.WithEmptyMessage("No devices to draw.")}},
-		{name: "ascii", theme: tuitest.ASCIITheme(), width: 0, options: []diagram.Option{diagram.WithRoot(site())}},
-		{name: "ascii-indented", theme: tuitest.ASCIITheme(), width: 50, options: []diagram.Option{diagram.WithRoot(site())}},
+		{name: "ascii", theme: tuitest.ASCIITheme(), width: 0, options: []diagram.Option{diagram.WithRoot(plain(site()))}},
+		{name: "ascii-indented", theme: tuitest.ASCIITheme(), width: 50, options: []diagram.Option{diagram.WithRoot(plain(site()))}},
 	}
 
 	for _, tc := range cases {
@@ -121,6 +138,7 @@ func TestRender(t *testing.T) {
 			rendered := diagram.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			tuitest.Golden(t, tc.name, rendered)
 		})
 	}

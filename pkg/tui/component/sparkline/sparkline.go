@@ -59,10 +59,6 @@ func (sparkline Sparkline) bounds() (lowest, highest float64) {
 	lowest, highest = plot.Bounds(sparkline.options.values)
 	lowest = math.Min(0, lowest)
 
-	if sparkline.options.minimum != nil {
-		lowest = *sparkline.options.minimum
-	}
-
 	if sparkline.options.maximum != nil {
 		highest = *sparkline.options.maximum
 	}

@@ -24,10 +24,10 @@ func newInitCommand(_ *options) *cobra.Command {
 		Example: "  unifi prompt init starship >> ~/.config/starship.toml\n" +
 			"  unifi prompt init zsh >> ~/.zshrc\n" +
 			"  unifi prompt init bash >> ~/.bashrc\n" +
-			"  unifi prompt init fish > ~/.config/fish/functions/fish_right_prompt.fish\n" +
+			"  unifi prompt init fish >> ~/.config/fish/config.fish\n" +
 			"  unifi prompt init oh-my-posh\n" +
 			"  unifi prompt init powershell | Out-File -Append $PROFILE",
-		Args: support.ExactArgs("target"),
+		Args: support.ChoiceArg("target", promptsegment.Targets()...),
 		ValidArgsFunction: completion.FirstArg(completion.Fixed(
 			string(promptsegment.Starship)+"\tStarship custom module",
 			string(promptsegment.OhMyPosh)+"\toh-my-posh command segment",

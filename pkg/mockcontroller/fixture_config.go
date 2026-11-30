@@ -129,7 +129,7 @@ func seedDefaultWifi(site *site) {
 		object{
 			"name": ssidIoT, "type": "STANDARD", "enabled": true,
 			"network":                    object{"type": "SPECIFIC", "networkId": site.uuid(pathNetworks, netIoT)},
-			"securityConfiguration":      object{"type": "WPA2_PERSONAL", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
+			"securityConfiguration":      object{"type": "WPA2_PERSONAL", "passphrase": "demo-iot-passphrase", "pmfMode": "OPTIONAL", "fastRoamingEnabled": false},
 			"broadcastingFrequenciesGHz": []any{2.4}, "hideName": false, "clientIsolationEnabled": false,
 			"bandSteeringEnabled": false, "multicastToUnicastConversionEnabled": false, "uapsdEnabled": false,
 			"broadcastingDeviceFilter": object{"type": "ALL"},

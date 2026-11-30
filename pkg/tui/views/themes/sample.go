@@ -1,17 +1,18 @@
 package themes
 
 import (
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/barchart"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/table"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	devicesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
 )
 
 // sampleDevice is one row of the showcase's table.
 type sampleDevice struct {
 	name    string
 	model   string
-	state   string
-	tone    theme.Tone
+	state   api.DeviceState
 	clients string
 	uptime  string
 }
@@ -20,10 +21,10 @@ type sampleDevice struct {
 // every status tone appears.
 func sampleDevices() []sampleDevice {
 	return []sampleDevice{
-		{name: "Gateway", model: "UDM Pro Max", state: "online", tone: theme.ToneSuccess, clients: "42", uptime: "31d 4h"},
-		{name: "Core Switch", model: "USW Pro 24 PoE", state: "online", tone: theme.ToneSuccess, clients: "18", uptime: "31d 4h"},
-		{name: "AP Living Room", model: "U7 Pro", state: "updating", tone: theme.ToneWarning, clients: "9", uptime: "2m"},
-		{name: "AP Garage", model: "U6 Mesh", state: "offline", tone: theme.ToneDanger, clients: "0", uptime: ""},
+		{name: "Gateway", model: "UDM Pro Max", state: api.DeviceOnline, clients: "42", uptime: "31d 4h"},
+		{name: "Core Switch", model: "USW Pro 24 PoE", state: api.DeviceOnline, clients: "18", uptime: "31d 4h"},
+		{name: "AP Living Room", model: "U7 Pro", state: api.DeviceUpdating, clients: "9", uptime: "2m"},
+		{name: "AP Garage", model: "U6 Mesh", state: api.DeviceOffline, clients: "0", uptime: ""},
 	}
 }
 
@@ -45,7 +46,7 @@ func sampleRows(withModel bool) [][]table.Cell {
 		}
 
 		rows = append(rows, append(cells,
-			table.Toned(device.state, device.tone),
+			table.Toned(devicesview.StateWord(device.state), devicesview.StateTone(device.state)),
 			table.Text(device.clients),
 			table.Toned(uptime, uptimeTone),
 		))

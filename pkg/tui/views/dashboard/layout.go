@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spechtlabs/unifi-cli/pkg/config"
@@ -8,8 +9,8 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/panel"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/components"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widget"
-	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widgets"
 )
 
 // The widths at which the layout changes: from wideWidth up rows are laid
@@ -73,51 +74,46 @@ func (page Page) Below() bool {
 	return page.Last < page.Rows-1
 }
 
-// Grid draws the configured widgets at exactly width cells per line. The
-// widget at the focus index, counted in reading order, is highlighted;
-// NoFocus highlights none. A positive height hands spare lines to the rows
-// with graphs, or shrinks the rows without a configured height when the
-// layout is taller; the grid may still be taller than height. Use Screen to
-// draw only the rows that fit.
-func Grid(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus int) string {
+// Arrangement is a layout planned for one snapshot at one width: the rows
+// of panels with the heights their widgets prefer. Planning asks every
+// widget for its height, so the interactive model plans once per change of
+// data or width and then derives everything else (pages, rows, the drawing)
+// from the arrangement. The zero value is an empty arrangement.
+type Arrangement struct {
+	bands []band
+	width int
+}
+
+// Arrange plans a layout for a snapshot at a width.
+func Arrange(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width int) Arrangement {
 	if width <= 0 {
-		return ""
+		return Arrangement{}
 	}
 
-	return draw(dashboardTheme, snapshot, fit(plan(snapshot, layoutConfig, width), height), width, focus)
+	return Arrangement{bands: plan(snapshot, layoutConfig, width), width: width}
 }
 
-// Screen draws the rows that fit a screen of the given height, starting at
-// the row with index first, and tells which rows those are. Rows shrink
-// before any is left out, a row is never drawn in part, and the rows shown
-// share the lines the screen has to spare. A first row out of range is
-// clamped, and the page is extended upward when the rows after first leave
-// room.
-func Screen(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus, first int) (string, Page) {
-	if width <= 0 || height <= 0 {
-		return "", Page{}
-	}
-
-	bands, page := window(plan(snapshot, layoutConfig, width), height, first)
-
-	return draw(dashboardTheme, snapshot, bands, width, focus), page
+// copied returns the bands for a computation that changes their heights.
+func (arrangement Arrangement) copied() []band {
+	return slices.Clone(arrangement.bands)
 }
 
-// PageAt returns the page Screen draws, without drawing it.
-func PageAt(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, first int) Page {
-	if width <= 0 || height <= 0 {
+// PageAt returns the rows a screen of the given height shows when it
+// starts at the row first. See Screen for how the rows are chosen.
+func (arrangement Arrangement) PageAt(height, first int) Page {
+	if height <= 0 {
 		return Page{}
 	}
 
-	_, page := window(plan(snapshot, layoutConfig, width), height, first)
+	_, page := window(arrangement.copied(), height, first)
 
 	return page
 }
 
 // RowOf returns the index of the row that holds the widget at index, or 0
 // when the index is out of range.
-func RowOf(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, index int) int {
-	for row, line := range plan(snapshot, layoutConfig, width) {
+func (arrangement Arrangement) RowOf(index int) int {
+	for row, line := range arrangement.bands {
 		for _, placed := range line.slots {
 			if placed.index == index {
 				return row
@@ -130,13 +126,49 @@ func RowOf(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, in
 
 // FirstIn returns the index of the first widget of a row, or 0 when the
 // row is out of range.
-func FirstIn(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, row int) int {
-	bands := plan(snapshot, layoutConfig, width)
-	if row < 0 || row >= len(bands) || len(bands[row].slots) == 0 {
+func (arrangement Arrangement) FirstIn(row int) int {
+	if row < 0 || row >= len(arrangement.bands) || len(arrangement.bands[row].slots) == 0 {
 		return 0
 	}
 
-	return bands[row].slots[0].index
+	return arrangement.bands[row].slots[0].index
+}
+
+// Screen draws the rows that fit a screen of the given height, starting at
+// the row with index first, and tells which rows those are. Rows shrink
+// before any is left out, a row is never drawn in part, and the rows shown
+// share the lines the screen has to spare. A first row out of range is
+// clamped, and the page is extended upward when the rows after first leave
+// room. Panels are taken from the memo where it remembers them; a nil memo
+// draws everything anew.
+func (arrangement Arrangement) Screen(memo *Memo, dashboardTheme theme.Theme, snapshot dashboard.Snapshot, height, focus, first int) (string, Page) {
+	if arrangement.width <= 0 || height <= 0 {
+		return "", Page{}
+	}
+
+	bands, page := window(arrangement.copied(), height, first)
+
+	return draw(memo, dashboardTheme, snapshot, bands, arrangement.width, focus), page
+}
+
+// Grid draws the configured widgets at exactly width cells per line. The
+// widget at the focus index, counted in reading order, is highlighted;
+// NoFocus highlights none. A positive height hands spare lines to the rows
+// with graphs, or shrinks the rows without a configured height when the
+// layout is taller; the grid may still be taller than height. Use Screen to
+// draw only the rows that fit.
+func Grid(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus int) string {
+	if width <= 0 {
+		return ""
+	}
+
+	return draw(nil, dashboardTheme, snapshot, fit(plan(snapshot, layoutConfig, width), height), width, focus)
+}
+
+// Screen draws one screen of a layout. It is Arrangement.Screen for callers
+// that draw a layout once.
+func Screen(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus, first int) (string, Page) {
+	return Arrange(snapshot, layoutConfig, width).Screen(nil, dashboardTheme, snapshot, height, focus, first)
 }
 
 // Bounds returns the first line and the line after the last of the widget
@@ -158,7 +190,7 @@ func Bounds(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, h
 }
 
 // draw renders bands beneath each other.
-func draw(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, bands []band, width, focus int) string {
+func draw(memo *Memo, dashboardTheme theme.Theme, snapshot dashboard.Snapshot, bands []band, width, focus int) string {
 	lines := make([]string, 0, len(bands))
 
 	for _, line := range bands {
@@ -166,7 +198,7 @@ func draw(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, bands []band,
 		widths := make([]int, 0, len(line.slots))
 
 		for _, placed := range line.slots {
-			panels = append(panels, Panel(dashboardTheme, snapshot, placed.config, placed.width, line.height, placed.index == focus))
+			panels = append(panels, memo.panel(dashboardTheme, snapshot, placed, line.height, placed.index == focus))
 			widths = append(widths, placed.width)
 		}
 
@@ -333,7 +365,7 @@ func planBand(snapshot dashboard.Snapshot, chunk []config.Widget, configuredHeig
 	for position, widgetConfig := range chunk {
 		line.slots = append(line.slots, slot{index: firstIndex + position, config: widgetConfig, width: widths[position]})
 
-		implementation, known := widgets.Lookup(widgetConfig.Type)
+		implementation, known := components.Lookup(widgetConfig.Type)
 		if !known {
 			line.height = max(line.height, unknownHeight(widgetConfig.Type, widths[position]))
 			continue

@@ -49,7 +49,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi known-clients create aa:bb:cc:dd:ee:ff --alias "Living Room TV"
-unifi known-clients create aa:bb:cc:dd:ee:ff -f known-clients.yaml
+unifi known-clients create aa:bb:cc:dd:ee:ff --filename known-clients.yaml
 unifi known-clients create aa:bb:cc:dd:ee:ff -f - < spec.yaml
 ```
 
@@ -58,10 +58,13 @@ unifi known-clients create aa:bb:cc:dd:ee:ff -f - < spec.yaml
 | Flag | Description |
 | --- | --- |
 | `--alias <string>` | name shown instead of the hostname |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
 | `--fixed-ip <string>` | IP address DHCP always hands to the client |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--note <string>` | free-text note |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi known-clients delete
 
@@ -107,8 +110,10 @@ unifi known-clients describe <mac> [flags]
 
 Show every field of one known client.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi known-clients set <mac> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi known-clients set <mac> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -162,7 +167,9 @@ unifi known-clients edit aa:bb:cc:dd:ee:ff   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi known-clients get
 
@@ -187,7 +194,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, alias, fixed-ip, blocked, note,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, alias, fixed-ip, blocked, note,
 or any field path.
 
 **Examples**
@@ -204,7 +211,7 @@ unifi known-clients get --output yaml > known-clients.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -227,7 +234,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi known-clients describe <mac>`.
+Find the field paths with `unifi known-clients get <mac> --output yaml`.
 
 **Examples**
 
@@ -244,10 +251,13 @@ unifi known-clients set aa:bb:cc:dd:ee:ff --unset <path>
 | `--alias <string>` | name shown instead of the hostname |
 | `--dry-run` | show what would change without changing it |
 | `--fixed-ip <string>` | IP address DHCP always hands to the client |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--note <string>` | free-text note |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--unset <path>` | clear a field by its path, repeatable: the controller's internal API keeps the key and stores an empty value |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
 
@@ -257,6 +267,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

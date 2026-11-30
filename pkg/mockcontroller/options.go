@@ -81,7 +81,9 @@ func WithAPIKey(apiKey string) Option {
 	return func(options *options) { options.apiKey = apiKey }
 }
 
-// WithReadOnlyAPIKey sets the API key that gets 403 on every write.
+// WithReadOnlyAPIKey sets the API key that gets 403 on every write. Without
+// it, the default read-only key is accepted only as long as the full-access
+// key is the default one too.
 func WithReadOnlyAPIKey(apiKey string) Option {
 	return func(options *options) { options.readOnlyAPIKey = apiKey }
 }
@@ -137,7 +139,10 @@ func resolve(setters []Option) options {
 		resolved.apiKey = DefaultAPIKey
 	}
 
-	if resolved.readOnlyAPIKey == "" {
+	// The well-known read-only key only exists next to the well-known
+	// full-access key. A server with its own key has no read-only key
+	// unless one is configured, so no published key opens it.
+	if resolved.readOnlyAPIKey == "" && resolved.apiKey == DefaultAPIKey {
 		resolved.readOnlyAPIKey = DefaultReadOnlyAPIKey
 	}
 

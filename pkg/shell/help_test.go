@@ -43,7 +43,7 @@ func TestHelp(t *testing.T) {
 		contains []string
 		marker   int
 	}{
-		{name: "empty line lists the commands of the mode", text: "", want: []string{"show", "configure", "site", "reload", "locate", "upgrade", "block", "unblock", "kick", "exit", "end", "quit", "logout", "help"}, marker: -1},
+		{name: "empty line lists the commands of the mode", text: "", want: []string{"show", "configure", "site", "reload", "locate", "upgrade", "block", "unblock", "kick", "exit", "end", "quit", "logout", "help", "clear"}, marker: -1},
 		{name: "a partial word lists the keywords it begins", text: "s", want: []string{"show", "site"}, marker: -1},
 		{name: "a partial word that is complete", text: "show", want: []string{"show"}, marker: -1},
 		{name: "after a keyword", text: "show firewall ", want: []string{"zones", "policies"}, marker: -1},

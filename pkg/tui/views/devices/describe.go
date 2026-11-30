@@ -337,7 +337,7 @@ func bandLabel(band string) string {
 		return number + " GHz"
 	}
 
-	return orPlaceholder(band)
+	return format.OrPlaceholder(band)
 }
 
 // positive renders a positive number with a unit, or the placeholder.
@@ -351,19 +351,7 @@ func positive(value int, unit string) string {
 
 // meter renders a percentage as a short bar followed by its value.
 func meter(glyphs theme.Glyphs, percent float64) string {
-	filled := int(percent/100*meterCells + 0.5)
-
-	switch {
-	case filled > meterCells:
-		filled = meterCells
-	case filled < 0:
-		filled = 0
-	case filled == 0 && percent > 0:
-		filled = 1
-	}
-
-	return strings.Repeat(glyphs.BarFull, filled) + strings.Repeat(glyphs.BarEmpty, meterCells-filled) +
-		" " + format.PadLeft(format.Percent(percent), len("100%"))
+	return gauge.Bar(glyphs, percent, meterCells) + " " + format.PadLeft(format.Percent(percent), len("100%"))
 }
 
 // satisfaction renders a radio's client experience score.
@@ -372,12 +360,12 @@ func satisfaction(radio api.Radio) table.Cell {
 	case radio.Satisfaction <= 0:
 		return table.Toned(format.Placeholder, theme.ToneSubtle)
 	case radio.Satisfaction >= 80:
-		return table.Toned(strconv.Itoa(radio.Satisfaction)+"%", theme.ToneSuccess)
+		return table.Toned(format.Percent(float64(radio.Satisfaction)), theme.ToneSuccess)
 	case radio.Satisfaction >= 50:
-		return table.Toned(strconv.Itoa(radio.Satisfaction)+"%", theme.ToneWarning)
+		return table.Toned(format.Percent(float64(radio.Satisfaction)), theme.ToneWarning)
 	}
 
-	return table.Toned(strconv.Itoa(radio.Satisfaction)+"%", theme.ToneDanger)
+	return table.Toned(format.Percent(float64(radio.Satisfaction)), theme.ToneDanger)
 }
 
 // trimmed removes the padding at the end of every line of a block. Columns

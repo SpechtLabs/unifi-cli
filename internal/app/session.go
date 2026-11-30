@@ -12,6 +12,7 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
 	"github.com/spechtlabs/unifi-cli/pkg/client/unifi"
+	"github.com/spechtlabs/unifi-cli/pkg/client/unifi/unifisites"
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/credential"
 )
@@ -130,8 +131,18 @@ func (app *App) ConnectResolved(ctx context.Context, resolved config.Resolved) (
 	}), nil
 }
 
-// Secret returns the stored secret of an account.
+// Secret returns the stored secret of an account. The credential store is
+// asked once per account and process: on macOS every read of the keychain
+// starts a helper program, which a command should pay for at most once.
 func (app *App) Secret(ctx context.Context, account config.Account) (credential.Secret, humane.Error) {
+	app.mu.Lock()
+	memoized, known := app.secrets[account.Name]
+	app.mu.Unlock()
+
+	if known {
+		return memoized, nil
+	}
+
 	secret, secretErr := app.options.credentials.Get(ctx, account.Name)
 	if secretErr != nil {
 		return credential.Secret{}, humane.Wrap(secretErr,
@@ -146,7 +157,25 @@ func (app *App) Secret(ctx context.Context, account config.Account) (credential.
 			"Sign in again with `unifi login --api-key`.")
 	}
 
+	app.mu.Lock()
+	defer app.mu.Unlock()
+
+	if app.secrets == nil {
+		app.secrets = map[string]credential.Secret{}
+	}
+
+	app.secrets[account.Name] = secret
+
 	return secret, nil
+}
+
+// ForgetSecrets drops the memoized secrets, so that the next use reads the
+// credential store again. Whoever writes to the credential store calls it.
+func (app *App) ForgetSecrets() {
+	app.mu.Lock()
+	defer app.mu.Unlock()
+
+	app.secrets = nil
 }
 
 // SiteManager builds a Site Manager client for a cloud account's API key.
@@ -201,24 +230,42 @@ func NetworkURL(address string) (string, humane.Error) {
 }
 
 // Session connects the selected context and picks the site.
+//
+// The controller's sites come from the cache when they were listed in the
+// last minutes, so that the first request a command makes is the one it is
+// about. A cached list can be stale, and repairs itself: a site that is not
+// in it is looked for on the controller before the command fails, and a site
+// that was deleted and created again in the meantime is noticed by the
+// returned client on its first "not found" (see unifisites).
 func (app *App) Session(ctx context.Context, selection Selection) (Session, humane.Error) {
 	resolved, client, connectErr := app.Connect(ctx, selection)
 	if connectErr != nil {
 		return Session{}, connectErr
 	}
 
-	sites, sitesErr := client.Sites(ctx)
+	wanted := selection.Site
+	if wanted == "" {
+		wanted = resolved.Context.Site
+	}
+
+	var cached []api.Site
+	if app.Cache().Get(ctx, CacheSites, ControllerKey(resolved), &cached) && len(cached) > 0 {
+		if site, pickErr := PickSite(cached, wanted); pickErr == nil {
+			refreshing := unifisites.New(client, func(refreshCtx context.Context) ([]api.Site, humane.Error) {
+				return app.fetchSites(refreshCtx, resolved, client)
+			})
+
+			return Session{Resolved: resolved, Client: refreshing, Sites: cached, Site: site}, nil
+		}
+	}
+
+	sites, sitesErr := app.fetchSites(ctx, resolved, client)
 	if sitesErr != nil {
 		return Session{}, humane.Wrap(sitesErr,
 			fmt.Sprintf("The sites of the controller %q could not be listed.", resolved.Controller.Name),
 			"Check that the controller is reachable and the API key is valid.",
 			"Inspect the context with `unifi ctx describe`.",
 			fmt.Sprintf("Details are in the log: %s", app.options.paths.LogFile))
-	}
-
-	wanted := selection.Site
-	if wanted == "" {
-		wanted = resolved.Context.Site
 	}
 
 	site, pickErr := PickSite(sites, wanted)

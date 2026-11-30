@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 )
 
@@ -31,7 +33,69 @@ func collectionPath(site api.Site, descriptor resource.Descriptor) string {
 
 // ListResources implements unifi.Client.
 func (client *Client) ListResources(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
-	items, err := client.listObjects(ctx, site, descriptor)
+	return client.listManifests(ctx, site, descriptor, true)
+}
+
+// ListResourceSummaries implements unifi.Client.
+func (client *Client) ListResourceSummaries(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
+	return client.listManifests(ctx, site, descriptor, false)
+}
+
+// GetResource implements unifi.Client. Kinds of the official API have an
+// item endpoint; for the internal APIs the object is picked out of the
+// kind's list, which the response cache shares with other calls.
+func (client *Client) GetResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (api.Manifest, humane.Error) {
+	object, err := client.getObject(ctx, site, descriptor, id)
+	if err != nil {
+		return api.Manifest{}, humane.Wrap(err, fmt.Sprintf("The %s with the ID %q cannot be read.", descriptor.Singular, id),
+			fmt.Sprintf("Run `unifi %s get` to check that the object still exists.", descriptor.Plural),
+			internalAdvice(descriptor))
+	}
+
+	return toManifest(site, descriptor, object), nil
+}
+
+// getObject fetches one object by its identifier.
+func (client *Client) getObject(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (document, humane.Error) {
+	path := collectionPath(site, descriptor)
+
+	if descriptor.Family == resource.FamilyIntegration {
+		var raw json.RawMessage
+		if err := client.transport.Do(ctx, http.MethodGet, path+"/"+url.PathEscape(id), nil, nil, &raw); err != nil {
+			return nil, err
+		}
+
+		return decodeObject(raw)
+	}
+
+	items, err := client.listObjects(ctx, site, descriptor, false)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, raw := range items {
+		object, decodeErr := decodeObject(raw)
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+
+		if fieldText(object[descriptor.IDField]) == id && matchesFilter(object, descriptor.Filter) {
+			return object, nil
+		}
+	}
+
+	// The same failure as a missing item of the official API, so callers
+	// can tell "not found" apart with transport.IsNotFound for every kind.
+	missing := &transport.StatusError{StatusCode: http.StatusNotFound, Method: http.MethodGet, Path: path + "/" + id}
+
+	return nil, humane.Wrap(missing, fmt.Sprintf("The controller has no %s with the ID %q.", descriptor.Singular, id),
+		"List the objects again; it may have been deleted or its identifier changed.")
+}
+
+// listManifests lists a kind. With full set, the summaries the official API
+// lists are replaced by the complete objects.
+func (client *Client) listManifests(ctx context.Context, site api.Site, descriptor resource.Descriptor, full bool) ([]api.Manifest, humane.Error) {
+	items, err := client.listObjects(ctx, site, descriptor, full)
 	if err != nil {
 		return nil, humane.Wrap(err, fmt.Sprintf("The %s of site %q cannot be listed.", descriptor.HumanPlural(), site.Name),
 			internalAdvice(descriptor),
@@ -55,7 +119,7 @@ func (client *Client) ListResources(ctx context.Context, site api.Site, descript
 }
 
 // listObjects fetches a kind's raw objects from the API that serves it.
-func (client *Client) listObjects(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]json.RawMessage, humane.Error) {
+func (client *Client) listObjects(ctx context.Context, site api.Site, descriptor resource.Descriptor, full bool) ([]json.RawMessage, humane.Error) {
 	path := collectionPath(site, descriptor)
 
 	switch descriptor.Family {
@@ -70,11 +134,11 @@ func (client *Client) listObjects(ctx context.Context, site api.Site, descriptor
 		return items, nil
 	default:
 		summaries, err := client.listAll(ctx, path)
-		if err != nil {
-			return nil, err
+		if err != nil || !full {
+			return summaries, err
 		}
 
-		return client.details(ctx, detailRequest{path: path, idField: descriptor.IDField}, summaries), nil
+		return client.details(ctx, detailRequest{path: path, idField: descriptor.IDField, kind: descriptor.Kind}, summaries)
 	}
 }
 
@@ -86,20 +150,17 @@ const detailWorkers = 8
 type detailRequest struct {
 	path    string
 	idField string
+	kind    api.Kind
 }
 
 // detailResults collects the full objects fetched by concurrent workers.
 type detailResults struct {
-	mutex sync.Mutex
-	items []json.RawMessage
-}
+	// ids names the items by position; it is set once and only read.
+	ids []string
 
-// summary returns the item at index as listed.
-func (results *detailResults) summary(index int) json.RawMessage {
-	results.mutex.Lock()
-	defer results.mutex.Unlock()
-
-	return results.items[index]
+	mutex  sync.Mutex
+	items  []json.RawMessage
+	failed []string
 }
 
 // store replaces the item at index.
@@ -110,12 +171,25 @@ func (results *detailResults) store(index int, item json.RawMessage) {
 	results.items[index] = item
 }
 
+// fail remembers an item whose full object could not be read.
+func (results *detailResults) fail(id string) {
+	results.mutex.Lock()
+	defer results.mutex.Unlock()
+
+	results.failed = append(results.failed, id)
+}
+
 // details replaces the items of an official list by their full objects. The
 // official API lists summaries; only the item endpoint returns everything,
-// and an export needs everything to be applied again faithfully. The order
-// of the list is kept. An item whose details cannot be read stays a summary.
-func (client *Client) details(ctx context.Context, request detailRequest, summaries []json.RawMessage) []json.RawMessage {
-	results := &detailResults{items: slices.Clone(summaries)}
+// and everything is needed to change an object or apply it again. The order
+// of the list is kept.
+//
+// The result is all or nothing: a summary that slipped through would look
+// like a complete object, and a write built from it would drop the fields
+// the summary lacks. When one item cannot be read, the call fails with a
+// PartialResultError.
+func (client *Client) details(ctx context.Context, request detailRequest, summaries []json.RawMessage) ([]json.RawMessage, humane.Error) {
+	results := &detailResults{items: make([]json.RawMessage, len(summaries)), ids: itemIDs(summaries, request.idField)}
 	indexes := make(chan int)
 
 	var workers sync.WaitGroup
@@ -123,17 +197,22 @@ func (client *Client) details(ctx context.Context, request detailRequest, summar
 	for range min(detailWorkers, len(summaries)) {
 		workers.Go(func() {
 			for index := range indexes {
-				if detail, found := client.detail(ctx, request, results.summary(index)); found {
+				if detail, found := client.detail(ctx, request, results.ids[index]); found {
 					results.store(index, detail)
+				} else {
+					results.fail(results.ids[index])
 				}
 			}
 		})
 	}
 
+	fed := 0
+
 feed:
 	for index := range summaries {
 		select {
 		case indexes <- index:
+			fed++
 		case <-ctx.Done():
 			break feed
 		}
@@ -142,33 +221,51 @@ feed:
 	close(indexes)
 	workers.Wait()
 
-	return results.items
+	failed := slices.Concat(results.failed, results.ids[fed:])
+	if len(failed) == 0 {
+		return results.items, nil
+	}
+
+	slices.Sort(failed)
+
+	partial := &PartialResultError{Kind: request.kind, FailedIDs: failed, Total: len(summaries)}
+
+	return nil, humane.Wrap(partial, fmt.Sprintf("Only %d of %d objects could be read completely.", len(summaries)-len(failed), len(summaries)),
+		"Run the command again; a single request may have failed or been rate limited.",
+		"Set `UNIFI_LOG_LEVEL=debug` (or `unifi config set log.level debug`), rerun, and check the log for the failed requests.")
 }
 
-// detail fetches the full object behind one list item.
-func (client *Client) detail(ctx context.Context, request detailRequest, summary json.RawMessage) (json.RawMessage, bool) {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(summary, &fields) != nil {
-		return nil, false
+// itemIDs reads the identifier of every list item; an item without one gets
+// its position, so that it can still be named in an error.
+func itemIDs(summaries []json.RawMessage, idField string) []string {
+	ids := make([]string, len(summaries))
+
+	for index, summary := range summaries {
+		var fields map[string]json.RawMessage
+
+		var id string
+		if json.Unmarshal(summary, &fields) == nil && json.Unmarshal(fields[idField], &id) == nil && id != "" {
+			ids[index] = id
+
+			continue
+		}
+
+		ids[index] = fmt.Sprintf("#%d", index)
 	}
 
-	var id string
-	if json.Unmarshal(fields[request.idField], &id) != nil || id == "" {
-		return nil, false
-	}
+	return ids
+}
 
+// detail fetches the full object with the given identifier.
+func (client *Client) detail(ctx context.Context, request detailRequest, id string) (json.RawMessage, bool) {
 	var detail json.RawMessage
 	if err := client.transport.Do(ctx, http.MethodGet, request.path+"/"+url.PathEscape(id), nil, nil, &detail); err != nil {
-		client.logger.DebugContext(ctx, "item details unavailable, keeping the list summary", "path", request.path, "id", id, "error", err.Error())
+		client.logger.WarnContext(ctx, "item details unavailable", "path", request.path, "id", id, "error", err.Error())
 
 		return nil, false
 	}
 
-	if json.Unmarshal(detail, &fields) != nil || len(detail) == 0 {
-		return nil, false
-	}
-
-	return detail, true
+	return detail, bytes.HasPrefix(bytes.TrimSpace(detail), []byte("{"))
 }
 
 // CreateResource implements unifi.Client.
@@ -242,7 +339,7 @@ func (client *Client) DeleteResource(ctx context.Context, site api.Site, descrip
 	}
 
 	if err != nil {
-		return humane.Wrap(err, fmt.Sprintf("The %s %q cannot be deleted.", descriptor.Singular, id),
+		return humane.Wrap(err, fmt.Sprintf("The %s with the ID %q cannot be deleted.", descriptor.Singular, id),
 			"Check that the object still exists and nothing else refers to it.",
 			"Check that the API key belongs to an administrator with write access.")
 	}

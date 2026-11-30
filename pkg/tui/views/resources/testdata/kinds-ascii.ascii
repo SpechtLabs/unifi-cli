@@ -1,4 +1,4 @@
-KIND         COMMAND              API       VERBS          DESCRIPTION
-Network      unifi networks       official  get, describ~  Networks and~
-PortProfile  unifi port-profiles  internal  get, describ~  Switch port ~
-Setting      unifi settings       internal  get, describ~  Controller a~
+COMMAND              KIND         PLURAL         API       VERBS     DESCRIP~
+unifi networks       Network      networks       official  get, de~  Network~
+unifi port-profiles  PortProfile  port-profiles  internal  get, de~  Switch ~
+unifi settings       Setting      settings       internal  get, de~  Control~

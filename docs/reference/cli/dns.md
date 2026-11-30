@@ -52,7 +52,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi dns create nas.home.arpa --type A_RECORD --value 192.168.40.10
-unifi dns create nas.home.arpa -f dns-policies.yaml
+unifi dns create nas.home.arpa --filename dns-policies.yaml
 unifi dns create nas.home.arpa -f - < spec.yaml
 ```
 
@@ -60,12 +60,15 @@ unifi dns create nas.home.arpa -f - < spec.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--enabled` | whether the record is active |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--enabled` | whether the record is active; turn it off with --enabled=false |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--ttl <int>` | time to live in seconds (0 or more) |
 | `--type <string>` | record type: A\_RECORD, AAAA\_RECORD, CNAME\_RECORD, MX\_RECORD, TXT\_RECORD, SRV\_RECORD, FORWARD\_DOMAIN |
 | `--value <string>` | the record's address, target domain or DNS server, depending on its type |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi dns delete
 
@@ -97,6 +100,7 @@ unifi dns delete nas.home.arpa --yes
 | Flag | Description |
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
 | `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi dns describe
@@ -111,8 +115,10 @@ unifi dns describe <domain> [flags]
 
 Show every field of one DNS policy.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi dns set <domain> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi dns set <domain> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -132,6 +138,7 @@ unifi dns describe --id <id>
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
 
 ## unifi dns disable
 
@@ -157,6 +164,8 @@ unifi dns disable nas.home.arpa
 | Flag | Description |
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi dns edit
 
@@ -191,7 +200,10 @@ unifi dns edit nas.home.arpa   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi dns enable
 
@@ -217,6 +229,8 @@ unifi dns enable nas.home.arpa
 | Flag | Description |
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi dns get
 
@@ -241,7 +255,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, type, value, ttl, enabled,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, value, ttl, enabled,
 or any field path.
 
 **Examples**
@@ -258,11 +272,12 @@ unifi dns get --output yaml > dns-policies.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
 | `--sort <string>` | sort by a column or field path: name, type, value, ttl, enabled |
+| `--type <string>` | pick the object by this field, for objects that share a name: record type |
 
 ## unifi dns set
 
@@ -281,7 +296,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi dns describe <domain>`.
+Find the field paths with `unifi dns get <domain> --output yaml`.
 
 **Examples**
 
@@ -296,13 +311,16 @@ unifi dns set nas.home.arpa --unset <path>
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
-| `--enabled` | whether the record is active |
+| `--enabled` | whether the record is active; turn it off with --enabled=false |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--ttl <int>` | time to live in seconds (0 or more) |
 | `--type <string>` | record type: A\_RECORD, AAAA\_RECORD, CNAME\_RECORD, MX\_RECORD, TXT\_RECORD, SRV\_RECORD, FORWARD\_DOMAIN |
 | `--unset <path>` | remove a field by its path, repeatable |
 | `--value <string>` | the record's address, target domain or DNS server, depending on its type |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
 
@@ -312,6 +330,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

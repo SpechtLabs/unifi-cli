@@ -1,11 +1,14 @@
 package ports_test
 
 import (
+	"strings"
 	"testing"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
-	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/ports"
+	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"
+	"github.com/spechtlabs/unifi-cli/pkg/credential"
+	"github.com/spechtlabs/unifi-cli/pkg/mockcontroller"
 )
 
 // port reads one port back from the controller.
@@ -29,6 +32,7 @@ func TestSet(t *testing.T) {
 		wants    []string
 		check    func(t *testing.T, after api.Port)
 		readBack string
+		rejects  []string
 	}{
 		{
 			name:     "rename by number",
@@ -45,7 +49,7 @@ func TestSet(t *testing.T) {
 		},
 		{
 			name:     "poe off by name",
-			args:     []string{"ports", "set", "Core Switch", "Camera Driveway", "--poe", "off"},
+			args:     []string{"ports", "set", "Core Switch", "Camera Driveway", "--poe", "off", "--yes"},
 			wants:    []string{"Set PoE of port 10 on Core Switch to off."},
 			readBack: "10",
 			check: func(t *testing.T, after api.Port) {
@@ -60,7 +64,7 @@ func TestSet(t *testing.T) {
 			name: "several settings at once",
 			args: []string{"ports", "set", "Core Switch", "8", "--name", "Camera Porch", "--profile", "IoT", "--network", "IoT", "--poe", "auto"},
 			wants: []string{
-				`Renamed port 8 on Core Switch to "Camera Porch".`, "Set PoE of port 8 on Core Switch to auto.",
+				`Renamed port 8 on Core Switch to "Camera Porch".`,
 				`Assigned the port profile "IoT" to port 8 on Core Switch.`, `Set the native network of port 8 on Core Switch to "IoT".`,
 			},
 			readBack: "8",
@@ -97,6 +101,38 @@ func TestSet(t *testing.T) {
 					t.Errorf("port 4 is still enabled")
 				}
 			},
+		},
+		{
+			name:     "turning off PoE that something runs on asks first",
+			args:     []string{"ports", "set", "Core Switch", "Camera Driveway", "--poe", "off"},
+			wantCode: 1,
+			wants:    []string{"This action needs confirmation"},
+			readBack: "10",
+			check: func(t *testing.T, after api.Port) {
+				t.Helper()
+
+				if after.PoEMode == api.PoEOff {
+					t.Errorf("PoE was turned off without confirmation")
+				}
+			},
+		},
+		{
+			name:     "disabling a port without link needs no question",
+			args:     []string{"ports", "set", "Core Switch", "8", "--disable"},
+			wants:    []string{"Disabled port 8 on Core Switch."},
+			readBack: "8",
+			check: func(t *testing.T, after api.Port) {
+				t.Helper()
+
+				if after.Enabled {
+					t.Errorf("port 8 is still enabled")
+				}
+			},
+		},
+		{
+			name:  "what already is the case is left alone",
+			args:  []string{"ports", "set", "Core Switch", "NAS", "--name", "NAS", "--network", "Servers"},
+			wants: []string{`Port 26 "NAS" of Core Switch already is configured that way.`},
 		},
 		{
 			name:     "disable asks first",
@@ -149,6 +185,7 @@ func TestSet(t *testing.T) {
 			args:     []string{"ports", "set", "Core Switch", "5", "--profile", "Nope"},
 			wantCode: 1,
 			wants:    []string{`Port 5 "Hue Bridge" of "Core Switch" could not be changed.`, `There is no port profile named "Nope".`, `"IoT"`},
+			rejects:  []string{"API key"},
 		},
 		{
 			name:     "unknown network",
@@ -181,7 +218,14 @@ func TestSet(t *testing.T) {
 			t.Parallel()
 
 			env := clitest.New(t)
-			expect(t, run(t, env, tc.args...), tc.wantCode, tc.wants...)
+			result := run(t, env, tc.args...)
+			expect(t, result, tc.wantCode, tc.wants...)
+
+			for _, reject := range tc.rejects {
+				if strings.Contains(result.Stderr, reject) {
+					t.Errorf("the error holds %q, which it should not:\n%s", reject, result.Stderr)
+				}
+			}
 
 			if tc.check != nil {
 				tc.check(t, port(t, env, tc.args[2], tc.readBack))
@@ -193,12 +237,33 @@ func TestSet(t *testing.T) {
 func TestSetStructured(t *testing.T) {
 	t.Parallel()
 
-	var change ports.Change
+	env := clitest.New(t)
 
-	decode(t, run(t, clitest.New(t), "ports", "set", "Core Switch", "5", "--name", "Lamp", "--poe", "off", "-o", "json"), &change)
+	var change support.ActionResult
 
-	if change.Status != "ok" || change.Device != "Core Switch" || len(change.Ports) != 1 || change.Ports[0] != 5 || len(change.Changes) != 2 {
+	decode(t, run(t, env, "ports", "set", "Core Switch", "5", "--name", "Lamp", "--poe", "off", "-o", "json"), &change)
+
+	if change.Status != support.StatusOK || change.Action != "set" || change.Target.Kind != support.TargetPort ||
+		change.Target.Name != "Core Switch" || len(change.Target.Ports) != 1 || change.Target.Ports[0] != 5 || len(change.Changes) != 2 {
 		t.Errorf("change = %+v", change)
+	}
+
+	// Asking for what already is the case changes nothing and says so.
+	var again support.ActionResult
+
+	decode(t, run(t, env, "ports", "set", "Core Switch", "5", "--name", "Lamp", "--poe", "off", "-o", "json"), &again)
+
+	if again.Status != support.StatusUnchanged || again.Changes == nil || len(again.Changes) != 0 {
+		t.Errorf("the same request again = %+v, want an unchanged result", again)
+	}
+
+	// Only what differs is changed and reported.
+	var partly support.ActionResult
+
+	decode(t, run(t, env, "ports", "set", "Core Switch", "5", "--name", "Lamp", "--profile", "Trusted", "-o", "json"), &partly)
+
+	if partly.Status != support.StatusOK || len(partly.Changes) != 1 || !strings.Contains(partly.Changes[0], "port profile") {
+		t.Errorf("a request that is half done already = %+v, want only the profile change", partly)
 	}
 }
 
@@ -324,4 +389,14 @@ func TestNamesStayUnique(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAReadOnlyKeyIsAdvisedOnlyWhenItIsTheCause(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	env.Credentials.Seed("local", credential.Secret{APIKey: mockcontroller.DefaultReadOnlyAPIKey})
+
+	expect(t, run(t, env, "ports", "rename", "Core Switch", "8", "Lamp"), 1,
+		`Port 8 of "Core Switch" could not be changed.`, "read-only keys cannot")
 }

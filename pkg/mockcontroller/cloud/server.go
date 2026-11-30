@@ -10,12 +10,17 @@
 //	ANY  /v1/connector/consoles/{id}/proxy/network/...     forwarded to the network handler
 //	POST /api/sso/v1/login                                 sign-in with password and one-time code
 //	GET  /v1/keys                                          the API keys of the demo account
-//	POST /v1/keys                                          creates an API key, at most five
+//	POST /v1/keys                                          creates an API key, up to WithMaxAPIKeys (5 by default)
 //	DELETE /v1/keys/{id}                                   deletes an API key
 //
 // Everything except the sign-in requires the X-API-KEY header to equal the
-// configured key, or the demo session cookie. The key routes accept only
-// the session cookie, like the real key service.
+// configured key, or the session cookie the sign-in sets. The key routes
+// accept only the session cookie, like the real key service.
+//
+// The value of the session cookie is derived from the configured API key
+// (see SessionToken) and is not a constant: the key routes hand out the
+// configured key, so a mock that is reachable on a network must not accept
+// a session anybody can read in this source.
 package cloud
 
 import (
@@ -46,9 +51,6 @@ const (
 	// SessionCookieName is the name of the session cookie.
 	SessionCookieName = "UBIC_AUTH"
 
-	// DemoSessionToken is the value of the demo session cookie.
-	DemoSessionToken = "demo-session"
-
 	// ConsoleHomeID is the identifier of the "Dream Machine Pro Max" console.
 	ConsoleHomeID = "demo-console-home"
 
@@ -71,6 +73,11 @@ type Server struct {
 	clock   func() time.Time
 	logger  *slog.Logger
 	mux     *http.ServeMux
+
+	// credentials is what the demo account signs in with; signInDisabled
+	// refuses every sign-in.
+	credentials    Credentials
+	signInDisabled bool
 
 	// keysMutex guards the API keys of the demo account.
 	keysMutex sync.Mutex
@@ -95,6 +102,9 @@ func New(network http.Handler, optionFunctions ...Option) *Server {
 		logger:  resolved.logger,
 		mux:     http.NewServeMux(),
 		maxKeys: resolved.maxKeys,
+
+		credentials:    resolved.credentials,
+		signInDisabled: resolved.signInDisabled,
 	}
 
 	server.mux.Handle("GET /v1/hosts", server.authenticated(server.handleHosts))
@@ -137,7 +147,7 @@ func (server *Server) authorized(request *http.Request) bool {
 
 	cookie, cookieErr := request.Cookie(SessionCookieName)
 
-	return cookieErr == nil && cookie.Value == DemoSessionToken
+	return cookieErr == nil && server.validSession(cookie.Value)
 }
 
 // handleNotFound answers unknown paths in the API's error format.

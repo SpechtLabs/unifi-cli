@@ -35,6 +35,10 @@ func (application *application) addEvent(site *site, entry event) {
 	entry.id = objectIDFor("event", site.ref, fmt.Sprint(application.state.sequence))
 	entry.time = application.clock().UTC()
 	site.events = append(site.events, entry)
+
+	if excess := len(site.events) - maxEvents; excess > 0 {
+		site.events = slices.Clone(site.events[excess:])
+	}
 }
 
 // audit appends an administrator activity entry.

@@ -48,13 +48,23 @@ func runGet(cmd *cobra.Command, opts *options, args []string) error {
 		entry := contextsview.EntryOf(context, file)
 
 		return scope.Emit(entry, func() string {
-			return contextsview.List(scope.Theme, []contextsview.Entry{entry}, scope.Width)
+			return render(scope, []contextsview.Entry{entry})
 		})
 	}
 
 	entries := contextsview.Entries(file)
 
 	return scope.Emit(entries, func() string {
-		return contextsview.List(scope.Theme, entries, scope.Width)
+		return render(scope, entries)
 	})
+}
+
+// render draws the contexts, with where each controller is for --output
+// wide.
+func render(scope *support.Scope, entries []contextsview.Entry) string {
+	if scope.Wide() {
+		return contextsview.WideList(scope.Theme, entries, scope.Width)
+	}
+
+	return contextsview.List(scope.Theme, entries, scope.Width)
 }

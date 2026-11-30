@@ -2,8 +2,6 @@ package resourcecmd
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -14,7 +12,6 @@ import (
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
-	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 	planview "github.com/spechtlabs/unifi-cli/pkg/tui/views/plan"
 )
 
@@ -45,14 +42,14 @@ func newSetCommand(config *config) *cobra.Command {
 			"are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list\n" +
 			"(a list replaces the whole field). `--unset path` removes a field.\n" +
 			"`--dry-run` shows the change without making it.\n\n" +
-			fmt.Sprintf("Find the field paths with `%s describe <%s>`.", config.path(), config.argument),
+			fmt.Sprintf("Find the field paths with `%s get <%s> --output yaml`.", config.path(), config.argument),
 		Example: config.example(
 			"set "+config.quotedName()+" "+setExample,
 			"set "+config.quotedName()+" --set <path>=<value> --dry-run",
 			"set "+config.quotedName()+" --unset <path>",
 		),
 		Args:              config.referenceArgs(),
-		ValidArgsFunction: completion.FirstArg(completion.Resources(config.application, descriptor)),
+		ValidArgsFunction: completion.FirstArg(completion.ResourcesDescribed(config.application, descriptor, config.descriptions)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runSet(cmd, config, cfg, selectorOf(cmd, args))
 		},
@@ -62,6 +59,9 @@ func newSetCommand(config *config) *cobra.Command {
 
 	cmd.Flags().BoolVar(&cfg.dryRun, flagDryRun, false, "show what would change without changing it")
 	config.addPatchFlags(cmd, &cfg.patch, true)
+	addForceFlag(cmd)
+	support.AddYesFlag(cmd)
+	config.addSecretFlags(cmd)
 
 	return cmd
 }
@@ -71,7 +71,7 @@ func runSet(cmd *cobra.Command, config *config, cfg *setConfig, selected selecto
 	if !config.patched(cmd, &cfg.patch) {
 		return humane.New(fmt.Sprintf("`%s set` was given nothing to change.", config.path()),
 			"Pass at least one `--set path=value` or `--unset path`.",
-			fmt.Sprintf("Find the field paths with `%s describe <%s>`.", config.path(), config.argument))
+			fmt.Sprintf("Find the field paths with `%s get <%s> --output yaml`.", config.path(), config.argument))
 	}
 
 	scope, scopeErr := support.Begin(cmd, config.application)
@@ -79,23 +79,16 @@ func runSet(cmd *cobra.Command, config *config, cfg *setConfig, selected selecto
 		return scopeErr
 	}
 
+	defer scope.Working("Looking up the " + config.descriptor.Singular).Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	manifests, listErr := config.list(scope.Context(), session)
-	if listErr != nil {
-		return listErr
-	}
-
-	current, pickErr := config.pick(scope.Context(), session, manifests, selected)
-	if pickErr != nil {
-		return pickErr
-	}
-
-	if guardErr := config.mutable(current); guardErr != nil {
-		return guardErr
+	current, summaries, fetchErr := config.fetchMutable(scope.Context(), session, selected)
+	if fetchErr != nil {
+		return fetchErr
 	}
 
 	spec := config.namedSpec(current)
@@ -103,39 +96,31 @@ func runSet(cmd *cobra.Command, config *config, cfg *setConfig, selected selecto
 		return patchErr
 	}
 
-	config.warnUnknownFields(scope, cfg.patch.sets, manifests, current.Metadata.Name)
+	// --set-stdin goes first: what it supplies may be the very secret the
+	// kind requires.
+	if stdinErr := config.applySetStdin(scope, &cfg.patch, spec, false); stdinErr != nil {
+		return stdinErr
+	}
+
+	if secretErr := config.applySecrets(scope, config.namedSpec(current), spec, false); secretErr != nil {
+		return secretErr
+	}
+
+	// The object itself and the summaries of its kind say which fields
+	// exist; that costs no request beyond the ones made already. Only what
+	// this command sets is checked, not what the object already holds.
+	changed := map[string]any{}
+	for _, change := range manifest.Compare(config.namedSpec(current), spec) {
+		if change.New != nil {
+			_ = manifest.Set(changed, change.Path, change.New)
+		}
+	}
+
+	if fieldErr := config.checkFields(scope, config.label(current.Metadata.Name), changed, append(summaries, current)); fieldErr != nil {
+		return fieldErr
+	}
 
 	return config.revise(scope, session, current, spec, revision{dryRun: cfg.dryRun})
-}
-
-// warnUnknownFields notes every --set whose top-level field no object of
-// the kind has, on this site: for settings that is the union of the fields
-// of every setting key. There is no schema to refuse it by, and the controller may
-// well know the field, so it is sent anyway; but a typo should not pass in
-// silence.
-func (config *config) warnUnknownFields(scope *support.Scope, expressions []string, manifests []api.Manifest, name string) {
-	for _, expression := range expressions {
-		path, _, _ := strings.Cut(expression, "=")
-		field, _, _ := strings.Cut(strings.TrimSpace(path), ".")
-
-		known := slices.ContainsFunc(manifests, func(document api.Manifest) bool {
-			_, present := document.Spec[field]
-			return present
-		})
-		// Secrets are write-only on many controllers: a field that no
-		// object shows may still be perfectly real.
-		if known || field == "" || manifest.IsSecretKey(field, "") {
-			continue
-		}
-
-		problem := fmt.Sprintf("No %s has a field %q; it is sent to the controller anyway.", config.descriptor.Singular, field)
-		if config.descriptor.Singleton {
-			problem = fmt.Sprintf("The %s has no field %q; it is sent to the controller anyway.", config.label(name), field)
-		}
-
-		scope.Note(notice.Warning(scope.Theme, problem,
-			fmt.Sprintf("Check the spelling against `%s describe <%s>`.", config.path(), config.argument)).Render(scope.Width))
-	}
 }
 
 // newSwitchCommand returns `enable <name>` or `disable <name>`.
@@ -154,19 +139,21 @@ func newSwitchCommand(config *config, enabled bool) *cobra.Command {
 			sentenceStart(verb), resource.Indefinite(descriptor.Singular), config.path(), config.argument, config.enablePath, enabled),
 		Example:           config.example(verb + " " + config.quotedName()),
 		Args:              config.referenceArgs(),
-		ValidArgsFunction: completion.FirstArg(completion.Resources(config.application, descriptor)),
+		ValidArgsFunction: completion.FirstArg(completion.ResourcesDescribed(config.application, descriptor, config.descriptions)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, scopeErr := support.Begin(cmd, config.application)
 			if scopeErr != nil {
 				return scopeErr
 			}
 
+			defer scope.Working("Looking up the " + descriptor.Singular).Stop()
+
 			session, sessionErr := scope.Session()
 			if sessionErr != nil {
 				return sessionErr
 			}
 
-			current, fetchErr := config.fetchMutable(scope.Context(), session, selectorOf(cmd, args))
+			current, _, fetchErr := config.fetchMutable(scope.Context(), session, selectorOf(cmd, args))
 			if fetchErr != nil {
 				return fetchErr
 			}
@@ -176,7 +163,17 @@ func newSwitchCommand(config *config, enabled bool) *cobra.Command {
 				return setErr
 			}
 
+			// Switching something off takes it offline for whoever uses
+			// it; that is worth a question. Switching on is not.
+			if wasEnabled, _ := lookupPath(current.Spec, config.enablePath); !enabled && wasEnabled == true {
+				question := fmt.Sprintf("Disable the %s on site %q? What uses it goes offline.", config.label(current.Metadata.Name), session.Site.Name)
+				if confirmErr := scope.Confirm(question); confirmErr != nil {
+					return confirmErr
+				}
+			}
+
 			return config.revise(scope, session, current, spec, revision{
+				action:    verb,
 				done:      fmt.Sprintf("%s the %s.", past, config.label(current.Metadata.Name)),
 				unchanged: fmt.Sprintf("The %s is already %sd.", config.label(current.Metadata.Name), verb),
 			})
@@ -184,12 +181,17 @@ func newSwitchCommand(config *config, enabled bool) *cobra.Command {
 	}
 
 	addIDFlag(cmd)
+	config.addKeyFlags(cmd)
+	support.AddYesFlag(cmd)
 
 	return cmd
 }
 
 // revision tunes how a changed object is stored and reported.
 type revision struct {
+	// action is the verb the result reports; empty means "set".
+	action string
+
 	// dryRun reports the changes without storing them.
 	dryRun bool
 
@@ -265,20 +267,27 @@ func (config *config) revise(scope *support.Scope, session app.Session, current 
 	// Only what is shown is redacted; spec keeps the real secrets it sends.
 	changes := manifest.RedactChanges(manifest.Compare(before, spec))
 
+	action := revision.action
+	if action == "" {
+		action = verbSet
+	}
+
 	if len(changes) == 0 {
 		message := revision.unchanged
 		if message == "" {
 			message = fmt.Sprintf("Nothing to change: the %s already has these values.", config.label(name))
 		}
 
-		return scope.Emit(shown(current), func() string {
-			return notice.Info(scope.Theme, message).Render(scope.Width)
-		})
+		return scope.Acted(config.acted(support.StatusUnchanged, action, current, nil, message))
 	}
 
 	if revision.dryRun {
-		return scope.Emit(changes, func() string {
-			return planview.Pending(scope.Theme, fmt.Sprintf("Would update the %s (dry run):", config.label(name)), changes, scope.Width)
+		// For people the line leads into the list of changes; for programs
+		// it stands alone and ends like a sentence.
+		message := fmt.Sprintf("Would update the %s (dry run)", config.label(name))
+
+		return scope.Emit(config.wouldChange(action, current, changes, message+"."), func() string {
+			return planview.Pending(scope.Theme, message+":", changes, scope.Width)
 		})
 	}
 
@@ -295,7 +304,7 @@ func (config *config) revise(scope *support.Scope, session app.Session, current 
 		headline = fmt.Sprintf("Updated the %s.", config.label(name))
 	}
 
-	return scope.Emit(shown(updated), func() string {
+	return scope.Emit(config.acted(support.StatusOK, action, updated, changes, headline), func() string {
 		return planview.Applied(scope.Theme, headline, changes, scope.Width)
 	})
 }

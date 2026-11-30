@@ -18,7 +18,7 @@ as `5,6,7` or `1-4,NAS`.
 - [`unifi ports cycle`](#unifi-ports-cycle): Power-cycle the PoE device on a port
 - [`unifi ports disable`](#unifi-ports-disable): Turn ports off
 - [`unifi ports enable`](#unifi-ports-enable): Turn ports back on
-- [`unifi ports get`](#unifi-ports-get): Show the ports of every switch, of one device, or one port
+- [`unifi ports get`](#unifi-ports-get): Show the ports of every switch, of one device, or single ports
 - [`unifi ports poe`](#unifi-ports-poe): Turn PoE on or off, or power-cycle what a port powers
 - [`unifi ports rename`](#unifi-ports-rename): Give a port a new name
 - [`unifi ports set`](#unifi-ports-set): Change a port: name, PoE, profile, network, on or off
@@ -64,7 +64,8 @@ unifi ports disable <device> <ports> [flags]
 ```
 
 Disable one or more ports. Whatever is connected to them goes offline,
-so the command asks for confirmation.
+so the command asks for confirmation when a port has link or delivers
+power; ports nothing hangs on are disabled without a question.
 
 Name one port by its name or number, or several at once as a list
 (`5,6,7`), a range (`5-8`) or a mix (`1-4,NAS`).
@@ -108,14 +109,20 @@ unifi ports enable "Garage Switch" "Old Printer"
 unifi ports enable "Core Switch" 20-24
 ```
 
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation |
+
 ## unifi ports get
 
-Show the ports of every switch, of one device, or one port.
+Show the ports of every switch, of one device, or single ports.
 
 **Usage**
 
 ```text
-unifi ports get [device] [port] [flags]
+unifi ports get [device] [ports] [flags]
 ```
 
 **Aliases:** `list`, `ls`
@@ -125,11 +132,22 @@ Show switch ports.
 Without arguments every switch and gateway is drawn as its faceplate,
 with how many ports are up and how much PoE power it delivers. With a
 device the faceplate is followed by a table of its ports. With a device
-and a port, named by its name or its number, that port is shown in full.
+and a port, named by its name or its number, that port is shown in full;
+a list or a range of ports (`5,6,7`, `1-4,NAS`) gives a table of those.
+
+`--poe` without a device is the PoE budget of the site: for every switch
+the power it delivers and what each port draws, the hungriest first.
 
 Narrow the ports with --up, --down and --poe, or with --filter, which
 takes comma-separated terms such as `speedMbps<1000,profile=IoT` or a
-bare word that matches any text field. Fields: connectedTo, connector, enabled, fullDuplex, idx, maxSpeedMbps, name, nativeNetwork, poeActive, poeCapable, poeMode, poeWatts, profile, rxBytes, rxRateBps, speedMbps, txBytes, txRateBps, up, uplink.
+bare word that matches any text field. Fields:
+
+```text
+connectedTo    connector      enabled        fullDuplex     idx
+maxSpeedMbps   name           nativeNetwork  poeActive      poeCapable
+poeMode        poeWatts       profile        rxBytes        rxRateBps
+speedMbps      txBytes        txRateBps      up             uplink
+```
 
 **Examples**
 
@@ -140,6 +158,8 @@ unifi ports get "Core Switch" --poe
 unifi ports get "Core Switch" --down --output wide
 unifi ports get "Core Switch" NAS
 unifi ports get "Core Switch" 17 --output yaml
+unifi ports get "Core Switch" 9-12
+unifi ports get --poe
 unifi ports get --poe --output json
 ```
 
@@ -148,7 +168,7 @@ unifi ports get --poe --output json
 | Flag | Description |
 | --- | --- |
 | `--down` | only ports without link |
-| `-f`, `--filter <string>` | filter expression, such as 'speedMbps\<1000,profile=IoT' |
+| `--filter <string>` | filter expression, such as 'speedMbps\<1000,profile=IoT' |
 | `--poe` | only ports that deliver PoE power |
 | `--up` | only ports with link |
 
@@ -174,7 +194,7 @@ Name one port by its name or number, or several at once as a list
 (`5,6,7`), a range (`5-8`) or a mix (`1-4,NAS`).
 
 Cutting power to a port that is powering something asks for
-confirmation.
+confirmation; a port that already is in the wanted mode is left alone.
 
 **Examples**
 
@@ -215,6 +235,12 @@ reads as another port's number, such as `5` or `port 5`.
 unifi ports rename "Core Switch" 5 Printer
 unifi ports rename "Core Switch" Printer "Printer Hallway"
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi ports set
 
@@ -264,6 +290,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

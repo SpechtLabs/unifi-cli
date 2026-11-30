@@ -3,6 +3,7 @@ package events
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -70,7 +71,7 @@ func newGetCommand(opts *options) *cobra.Command {
 			"back (`30m`, `2h`, `7d`) or a point in time (`2026-03-01T08:00:00Z`,\n" +
 			"`2026-03-01`). --severity keeps events of that severity and above.\n" +
 			"--filter takes comma-separated terms such as `subject=\"Core Switch\"`\n" +
-			"or a bare word that matches any text field. Fields: " + strings.Join(query.EventFields(), ", ") + ".\n\n" +
+			"or a bare word that matches any text field. Fields:\n\n" + support.FieldList(query.EventFields()) + "\n\n" +
 			"With --follow the log is printed oldest first and the command keeps\n" +
 			"running, printing new events as they happen until you press Ctrl-C.\n" +
 			"Ctrl-C is how a follow ends, so the command then exits with status 0;\n" +
@@ -80,9 +81,9 @@ func newGetCommand(opts *options) *cobra.Command {
 			"  unifi events get --since 2h --severity warning\n" +
 			"  unifi events get --category security --limit 10\n" +
 			"  unifi events get --audit --since 7d\n" +
-			"  unifi events get -f 'subject=\"AP Garden\"' --output wide\n" +
+			"  unifi events get --filter 'subject=\"AP Garden\"' --output wide\n" +
 			"  unifi events get --follow\n" +
-			"  unifi events get --follow --category device --output json",
+			"  unifi events get -f --category device --output json",
 		Args:              cobra.NoArgs,
 		ValidArgsFunction: completion.None,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -96,15 +97,15 @@ func newGetCommand(opts *options) *cobra.Command {
 	flags.StringVar(&cfg.since, "since", "", "only events since a duration ago (2h, 7d) or a point in time (RFC 3339)")
 	flags.IntVar(&cfg.limit, "limit", defaultLimit, "show at most this many events")
 	flags.StringVar(&cfg.severity, "severity", "", "only events at least this severe: "+strings.Join(query.EventSeverities(), ", "))
-	flags.StringVarP(&cfg.filter, "filter", "f", "", "filter expression, such as 'subject=\"Core Switch\"'")
-	flags.BoolVar(&cfg.follow, "follow", false, "keep running and print new events as they happen, until Ctrl-C")
+	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'subject=\"Core Switch\"'")
+	flags.BoolVarP(&cfg.follow, "follow", "f", false, "keep running and print new events as they happen, until Ctrl-C")
 	flags.DurationVar(&cfg.interval, "interval", defaultInterval, "how often --follow asks for new events")
 
 	_ = cmd.RegisterFlagCompletionFunc("category", completion.Fixed(query.EventCategories()...))
 	_ = cmd.RegisterFlagCompletionFunc("severity", completion.Fixed(query.EventSeverities()...))
 	_ = cmd.RegisterFlagCompletionFunc("since", completion.Fixed("15m", "1h", "2h", "24h", "7d"))
 	_ = cmd.RegisterFlagCompletionFunc("interval", completion.Fixed("2s", "5s", "10s", "30s"))
-	_ = cmd.RegisterFlagCompletionFunc("filter", completion.None)
+	_ = cmd.RegisterFlagCompletionFunc("filter", completion.Filter(query.EventFields()))
 	_ = cmd.RegisterFlagCompletionFunc("limit", completion.None)
 
 	return cmd
@@ -122,6 +123,8 @@ func runGet(cmd *cobra.Command, cfg *getConfig) error {
 		return selectErr
 	}
 
+	defer scope.Working("Reading the log").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		// A follow that is interrupted has done its job, see follow; that
@@ -136,6 +139,9 @@ func runGet(cmd *cobra.Command, cfg *getConfig) error {
 	viewOptions := eventsview.Options{Wide: scope.Wide(), Audit: selected.audit, Now: cfg.application.Now()}
 
 	if cfg.follow {
+		// A follow waits for as long as it runs: that is not progress.
+		scope.StopProgress()
+
 		return follow(scope, session, selected, cfg.interval, viewOptions)
 	}
 
@@ -145,7 +151,7 @@ func runGet(cmd *cobra.Command, cfg *getConfig) error {
 	}
 
 	return scope.Emit(events, func() string {
-		return eventsview.List(scope.Theme, events, scope.Width, viewOptions)
+		return scope.Table(eventsview.Table(scope.Theme, events, viewOptions))
 	})
 }
 
@@ -195,21 +201,17 @@ func (cfg *getConfig) selection() (selection, humane.Error) {
 	}, nil
 }
 
-// fetch asks the controller for events and narrows them, newest first.
+// fetch asks the controller for events and narrows them, newest first, to
+// at most --limit.
 func (selected selection) fetch(scope *support.Scope, session app.Session) ([]api.Event, humane.Error) {
-	request := selected.query
-	if selected.severity != "" || strings.TrimSpace(selected.filter) != "" {
-		request.Limit = max(scanLimit, selected.limit)
+	limit := selected.limit
+	if selected.narrows() {
+		limit = max(scanLimit, selected.limit)
 	}
 
-	events, eventsErr := session.Client.Events(scope.Context(), session.Site, request)
-	if eventsErr != nil {
-		return nil, eventsErr
-	}
-
-	filtered, filterErr := query.FilterEvents(query.EventsAtLeast(aboutTheirActor(events), selected.severity), selected.filter)
-	if filterErr != nil {
-		return nil, filterErr
+	filtered, _, fetchErr := selected.fetchSince(scope, session, selected.query.Since, limit)
+	if fetchErr != nil {
+		return nil, fetchErr
 	}
 
 	if len(filtered) > selected.limit {
@@ -219,15 +221,119 @@ func (selected selection) fetch(scope *support.Scope, session app.Session) ([]ap
 	return filtered, nil
 }
 
-// aboutTheirActor makes the subject of administrative events the same
-// wherever they are read. The controller's system log names the device or
-// client an administrator acted on as the subject, while its audit log only
-// knows the administrator; the same event would otherwise show two different
-// subjects depending on --audit. What was acted on stays in the message.
-func aboutTheirActor(events []api.Event) []api.Event {
+// narrows reports whether events are narrowed on this side, after the
+// controller's limit was applied.
+func (selected selection) narrows() bool {
+	return selected.severity != "" || strings.TrimSpace(selected.filter) != ""
+}
+
+// fetchSince asks the controller for at most limit events since a point in
+// time and narrows them, newest first. complete reports that the controller
+// had no more than it returned; when it is false, older events inside the
+// window were cut off by the limit.
+func (selected selection) fetchSince(scope *support.Scope, session app.Session, since time.Time, limit int) (events []api.Event, complete bool, _ humane.Error) {
+	request := selected.query
+	request.Since, request.Limit = since, limit
+
+	fetched, objects, eventsErr := selected.load(scope, session, request)
+	if eventsErr != nil {
+		return nil, false, eventsErr
+	}
+
+	complete = len(fetched) < limit
+
+	filtered, filterErr := query.FilterEvents(query.EventsAtLeast(aboutTheirObject(fetched, objects), selected.severity), selected.filter)
+	if filterErr != nil {
+		return nil, false, filterErr
+	}
+
+	return filtered, complete, nil
+}
+
+// load asks the controller for the events of a request. For the audit log
+// it asks for the whole system log of the same window at the same time: the
+// audit log says who did something, but only the system log says to what,
+// and the two requests do not depend on each other. objects maps the ID of
+// an event to what it was about; it is empty when the system log could not
+// be read, which costs the subjects, not the listing.
+func (selected selection) load(scope *support.Scope, session app.Session, request api.EventQuery) (events []api.Event, objects map[string]string, _ humane.Error) {
+	objects = map[string]string{}
+
+	if !selected.audit {
+		fetched, eventsErr := session.Client.Events(scope.Context(), session.Site, request)
+
+		return fetched, objects, eventsErr
+	}
+
+	var (
+		waitGroup sync.WaitGroup
+		mutex     sync.Mutex
+	)
+
+	// The system log is read on the side while this goroutine reads the
+	// audit log itself.
+	waitGroup.Go(func() {
+		acted := actedOn(scope, session, request)
+
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		objects = acted
+	})
+
+	fetched, eventsErr := session.Client.Events(scope.Context(), session.Site, request)
+
+	waitGroup.Wait()
+
+	mutex.Lock()
+	defer mutex.Unlock()
+
+	return fetched, objects, eventsErr
+}
+
+// actedOn reads the whole system log of an audit request's window and
+// returns what each event was about, by event ID.
+func actedOn(scope *support.Scope, session app.Session, request api.EventQuery) map[string]string {
+	objects := map[string]string{}
+
+	request.Category, request.Limit = api.CategoryAll, max(scanLimit, request.Limit)
+
+	fetched, fetchErr := session.Client.Events(scope.Context(), session.Site, request)
+	if fetchErr != nil {
+		scope.App.Logger().Warn("system log could not be read to name what audit events were about", "error", fetchErr.Error())
+
+		return objects
+	}
+
+	for _, event := range fetched {
+		if event.ID != "" && event.Subject != "" && event.Subject != event.Actor {
+			objects[event.ID] = event.Subject
+		}
+	}
+
+	return objects
+}
+
+// aboutTheirObject makes the subject of an administrative event what the
+// administrator acted on, wherever the event is read. The controller's audit
+// log names the administrator as the subject of everything, which repeats
+// the actor and hides the object; objects, from the system log, knows
+// better. An event that has no object, such as a sign-in, has no subject:
+// who did it is the actor.
+func aboutTheirObject(events []api.Event, objects map[string]string) []api.Event {
 	for index, event := range events {
-		if event.Category == api.CategoryAdmin && event.Actor != "" {
-			events[index].Subject = event.Actor
+		if event.Category != api.CategoryAdmin {
+			continue
+		}
+
+		if object, known := objects[event.ID]; known {
+			events[index].Subject = object
+
+			continue
+		}
+
+		if event.Subject == event.Actor {
+			events[index].Subject = ""
 		}
 	}
 

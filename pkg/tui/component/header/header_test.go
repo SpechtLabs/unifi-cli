@@ -37,7 +37,7 @@ func TestRender(t *testing.T) {
 		{name: "narrow", theme: tuitest.Theme(), width: 20, options: full()},
 		{name: "brand-only", theme: tuitest.Theme(), width: 40, options: nil},
 		{name: "custom-brand", theme: tuitest.Theme(), width: 60, options: []header.Option{
-			header.WithProduct("unifi"), header.WithApplication(""), header.WithSite("東京オフィス"), header.WithItems(header.Item{Text: "3 sites"}),
+			header.WithApplication(""), header.WithSite("東京オフィス"), header.WithItems(header.Item{Text: "3 sites"}),
 		}},
 		{name: "ascii", theme: tuitest.ASCIITheme(), width: 80, options: []header.Option{
 			header.WithContext("home"), header.WithSite("Default"), header.WithItems(header.Item{Text: "v9.0.114"}, header.Item{Text: "* Online", Tone: theme.ToneSuccess}),
@@ -51,6 +51,7 @@ func TestRender(t *testing.T) {
 			rendered := header.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			componenttest.AssertHeight(t, rendered, 1)
 			tuitest.Golden(t, tc.name, rendered)
 		})

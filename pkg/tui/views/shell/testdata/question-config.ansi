@@ -11,4 +11,5 @@
   [38;2;71;151;255mquit     [m  [38;2;158;162;171mLeave the shell[m
   [38;2;71;151;255mlogout   [m  [38;2;158;162;171mLeave the shell[m
   [38;2;71;151;255mhelp     [m  [38;2;158;162;171mExplain how the shell works[m
+  [38;2;71;151;255mclear    [m  [38;2;158;162;171mClear the screen[m
   [38;2;71;151;255mdo       [m  [38;2;158;162;171mRun an exec-mode command without leaving this mode[m

@@ -15,12 +15,12 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
 
-// timestampLayout is how absolute times are written.
-const timestampLayout = "2006-01-02 15:04"
-
-// emailWidth is the narrowest terminal on which the table has an e-mail
-// column.
-const emailWidth = 64
+// The widths below which a flexible column is left out instead of being
+// truncated further.
+const (
+	nameWidth  = 16
+	emailWidth = 18
+)
 
 // Options tunes the administrator views.
 type Options struct {
@@ -32,45 +32,53 @@ type Options struct {
 	Now time.Time
 }
 
-// List renders administrators as a table.
-func List(listTheme theme.Theme, admins []api.Admin, width int, options Options) string {
-	withEmail := width <= 0 || width >= emailWidth
+// The priorities of the columns a narrow terminal leaves out, lowest first.
+const (
+	priorityID = iota + 1
+	priorityTimestamp
+	priorityEmail
+)
 
-	columns := []table.Column{{Header: "Name", Flex: true}}
-	if withEmail {
-		columns = append(columns, table.Column{Header: "Email", Flex: true})
+// List renders administrators as a table at a width; see Table.
+func List(listTheme theme.Theme, admins []api.Admin, width int, options Options) string {
+	return Table(listTheme, admins, options).Render(width)
+}
+
+// Table returns the administrator table. Rendered at the width of a terminal
+// it leaves out the columns that do not fit: the ID and the login timestamp
+// of the wide form first, then the e-mail address. Rendered without a width
+// it shows every column in full.
+func Table(listTheme theme.Theme, admins []api.Admin, options Options) table.Table {
+	columns := []table.Column{
+		{Header: "Name", Flex: true, MinWidth: nameWidth},
+		{Header: "Email", Flex: true, MinWidth: emailWidth, Priority: priorityEmail},
+		{Header: "Role"},
+		{Header: "Super admin"},
+		{Header: "Last login", Align: table.Right},
 	}
 
-	columns = append(columns,
-		table.Column{Header: "Role"},
-		table.Column{Header: "Super admin"},
-		table.Column{Header: "Last login", Align: table.Right},
-	)
-
-	// The wide form shows everything in full, however wide that gets.
 	if options.Wide {
-		columns = append(columns, table.Column{Header: "Last login at"}, table.Column{Header: "ID"})
-		width = 0
+		columns = append(columns,
+			table.Column{Header: "Last login at", Priority: priorityTimestamp},
+			table.Column{Header: "ID", Priority: priorityID},
+		)
 	}
 
 	rows := make([][]table.Cell, 0, len(admins))
 
 	for _, admin := range admins {
-		cells := []table.Cell{table.Text(admin.Name)}
-		if withEmail {
-			cells = append(cells, table.Toned(orPlaceholder(admin.Email), theme.ToneMuted))
-		}
-
-		cells = append(cells,
+		cells := []table.Cell{
+			table.Text(admin.Name),
+			table.Toned(format.OrPlaceholder(admin.Email), theme.ToneMuted),
 			table.Toned(RoleLabel(admin.Role), RoleTone(admin)),
 			superAdminCell(admin),
 			table.Toned(format.Since(options.Now, admin.LastLogin), theme.ToneMuted),
-		)
+		}
 
 		if options.Wide {
 			cells = append(cells,
-				table.Toned(timestamp(admin.LastLogin, options.Now), theme.ToneMuted),
-				table.Toned(orPlaceholder(admin.ID), theme.ToneSubtle),
+				table.Toned(format.Timestamp(admin.LastLogin, options.Now.Location()), theme.ToneMuted),
+				table.Toned(format.OrPlaceholder(admin.ID), theme.ToneSubtle),
 			)
 		}
 
@@ -81,7 +89,7 @@ func List(listTheme theme.Theme, admins []api.Admin, width int, options Options)
 		table.WithColumns(columns...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage("No administrators match."),
-	).Render(width)
+	)
 }
 
 // RoleLabel names a role the way the UniFi console does.
@@ -120,22 +128,4 @@ func superAdminCell(admin api.Admin) table.Cell {
 	}
 
 	return table.Toned("no", theme.ToneSubtle)
-}
-
-// timestamp writes an absolute time in the location of now.
-func timestamp(moment, now time.Time) string {
-	if moment.IsZero() {
-		return "never"
-	}
-
-	return moment.In(now.Location()).Format(timestampLayout)
-}
-
-// orPlaceholder returns the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

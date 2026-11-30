@@ -1,4 +1,4 @@
-       TIME  WHEN                 CATEGORY  MESSAGE                                                                                    SUBJECT                ACTOR  KEY
+        AGE  TIME                 CATEGORY  MESSAGE                                                                                    SUBJECT                ACTOR  KEY
 ●  just now  2026-03-14 20:29:57  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air               -      EVT_WU_Connected
 ✗   11m ago  2026-03-14 20:19:00  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max  -      EVT_IPS_IpsAlert
 ●   35m ago  2026-03-14 19:55:00  admin     admin signed in from 192.168.10.20.                                                        admin                  admin  EVT_AD_Login

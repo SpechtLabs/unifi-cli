@@ -48,6 +48,9 @@ const (
 	flagCloudAddress = "cloud-address"
 	flagNoSwitch     = "no-switch"
 	flagNoBrowser    = "no-browser"
+	flagPin          = "pin-certificate"
+	flagNoSession    = "no-store-session"
+	flagReplaceKey   = "replace-key"
 )
 
 // flags holds the values of the command's flags.
@@ -70,6 +73,9 @@ type flags struct {
 	cloudAddress  string
 	noSwitch      bool
 	noBrowser     bool
+	pin           bool
+	noSession     bool
+	replaceKey    bool
 }
 
 // NewCommand returns the `unifi login` command.
@@ -98,15 +104,27 @@ func NewCommand(options ...Option) *cobra.Command {
 			"                   the cloud sign-in. The key is named after this machine and\n" +
 			"                   valid for --key-expiration (one year by default). Sign-in and\n" +
 			"                   key creation both use undocumented endpoints of the UI account\n" +
-			"                   service and may stop working; the password is never stored.\n\n" +
+			"                   service and may stop working. The password is never stored.\n" +
+			"                   The session of the sign-in is stored next to the key, in the\n" +
+			"                   credential store, so that `unifi logout` can revoke the key;\n" +
+			"                   --no-store-session leaves it out, and logout then asks you to\n" +
+			"                   sign in again.\n\n" +
+			"A console with its factory certificate is not trusted by your machine. With\n" +
+			"--local, `unifi login` then shows the certificate's SHA-256 fingerprint and\n" +
+			"offers to pin it: the certificate is saved next to the configuration and\n" +
+			"only that certificate is trusted for this controller from then on, so a\n" +
+			"different one later is an error. Compare the fingerprint with the one the\n" +
+			"console shows. Scripts pass --pin-certificate. Skipping verification with\n" +
+			"--insecure-skip-tls-verify remains possible and is the weaker choice.\n\n" +
 			"Scripts and agents sign in without a terminal by passing everything as flags.\n" +
 			"The API key is read from --api-key-stdin, from the " + credentialenv.Variable + " environment\n" +
-			"variable or from --api-key, in that order of preference: command-line\n" +
-			"arguments are visible to other users of the machine.",
+			"variable or from --api-key, in that order of preference. Avoid --api-key:\n" +
+			"a command-line argument is visible to every user of the machine in the\n" +
+			"process list and is written to your shell history.",
 		Example: "  # Interactive sign-in through unifi.ui.com\n" +
 			"  unifi login\n\n" +
 			"  # A console on the local network with its factory certificate\n" +
-			"  unifi login --local --address https://192.168.1.1 --insecure-skip-tls-verify\n\n" +
+			"  unifi login --local --address https://192.168.1.1 --pin-certificate\n\n" +
 			"  # Non-interactive: key on standard input, console and site as flags\n" +
 			"  unifi login --api-key-stdin --console \"Dream Machine\" --site Default --name home < key.txt\n\n" +
 			"  # One context per console of the account\n" +
@@ -116,7 +134,7 @@ func NewCommand(options ...Option) *cobra.Command {
 			"  # Experimental, non-interactive, with a key that expires after three months\n" +
 			"  unifi login --sso --username me@example.com --password-stdin \\\n" +
 			"    --one-time-code 123456 --key-expiration 3m < password.txt",
-		Args: cobra.NoArgs,
+		Args: noAddress,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return run(cmd, cfg, values)
 		},
@@ -127,10 +145,22 @@ func NewCommand(options ...Option) *cobra.Command {
 	return cmd
 }
 
+// noAddress rejects positional arguments. The one people try is the
+// address of their console, so the error says how that is written.
+func noAddress(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+
+	return humane.New(fmt.Sprintf("`%s` takes no arguments, so %q is not understood.", cmd.CommandPath(), args[0]),
+		fmt.Sprintf("To sign in to the controller at that address, run `unifi login --%s --%s %s`.", flagLocal, flagAddress, args[0]),
+		"To sign in through "+loginview.CloudURL+", run `unifi login` without an address.")
+}
+
 // register declares the flags and their completions.
 func register(cmd *cobra.Command, values *flags) {
 	flagSet := cmd.Flags()
-	flagSet.StringVar(&values.apiKey, flagKey, "", "API key (prefer --api-key-stdin or "+credentialenv.Variable+")")
+	flagSet.StringVar(&values.apiKey, flagKey, "", "API key; it shows in the process list and the shell history, so prefer --api-key-stdin or "+credentialenv.Variable)
 	flagSet.BoolVar(&values.apiKeyStdin, flagKeyStdin, false, "read the API key from standard input")
 	flagSet.StringVar(&values.name, flagName, "", "name of the context to create or replace (default: derived from the console)")
 	flagSet.StringVar(&values.console, flagConsole, "", "console to sign in to, by name or ID")
@@ -149,11 +179,15 @@ func register(cmd *cobra.Command, values *flags) {
 	flagSet.StringVar(&values.cloudAddress, flagCloudAddress, "", "override the URL of the cloud services")
 	flagSet.BoolVar(&values.noSwitch, flagNoSwitch, false, "keep the current context instead of switching to the new one")
 	flagSet.BoolVar(&values.noBrowser, flagNoBrowser, false, "do not offer to open the API keys page in the browser")
+	flagSet.BoolVar(&values.pin, flagPin, false, "trust exactly the certificate the local controller presents now, when it is not trusted otherwise")
+	flagSet.BoolVar(&values.replaceKey, flagReplaceKey, false, "with --sso, delete the account's key of the same name instead of creating a numbered one")
+	flagSet.BoolVar(&values.noSession, flagNoSession, false, "with --sso, do not keep the UI session that lets unifi logout revoke the created key")
 
 	_ = flagSet.MarkHidden(flagCloudAddress)
 
 	cmd.MarkFlagsMutuallyExclusive(flagKey, flagKeyStdin, flagPassStdin)
 	cmd.MarkFlagsMutuallyExclusive(flagLocal, flagSSO)
+	cmd.MarkFlagsMutuallyExclusive(flagPin, flagInsecure, flagCAFile)
 	cmd.MarkFlagsMutuallyExclusive(flagConsole, flagAllConsoles)
 	cmd.MarkFlagsMutuallyExclusive(flagName, flagAllConsoles)
 
@@ -210,6 +244,9 @@ func (values *flags) validate() humane.Error {
 		{flag: flagAddress, given: !values.local && values.address != "", problem: localOnly, advice: localAdvice},
 		{flag: flagInsecure, given: !values.local && values.insecure && values.cloudAddress == "", problem: localOnly, advice: localAdvice},
 		{flag: flagCAFile, given: !values.local && values.caFile != "" && values.cloudAddress == "", problem: localOnly, advice: localAdvice},
+		{flag: flagPin, given: !values.local && values.pin, problem: localOnly, advice: localAdvice},
+		{flag: flagNoSession, given: !values.sso && values.noSession, problem: ssoOnly, advice: ssoAdvice},
+		{flag: flagReplaceKey, given: !values.sso && values.replaceKey, problem: ssoOnly, advice: ssoAdvice},
 	}
 
 	for _, found := range conflicts {
@@ -218,6 +255,11 @@ func (values *flags) validate() humane.Error {
 		}
 	}
 
+	return values.validateValues()
+}
+
+// validateValues rejects flag values that cannot be right.
+func (values *flags) validateValues() humane.Error {
 	if values.sso && !slices.Contains(keyExpirations(), values.keyExpiration) {
 		return humane.New(fmt.Sprintf("%q is not a lifetime an API key can have.", values.keyExpiration),
 			"Pass one of "+strings.Join(keyExpirations(), ", ")+" with `--"+flagKeyExpire+"`; without the flag the key is valid for one year.")

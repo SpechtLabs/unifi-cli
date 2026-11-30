@@ -6,9 +6,11 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
+
+	"github.com/spechtlabs/unifi-cli/pkg/manifest"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // commandTimeout bounds one command.
@@ -47,6 +49,9 @@ type Result struct {
 	// Quit reports whether the shell should close.
 	Quit bool
 
+	// Clear reports whether the front end should clear the screen.
+	Clear bool
+
 	// Err is the error of the command, nil when it succeeded.
 	Err humane.Error
 }
@@ -57,14 +62,35 @@ type outcome struct {
 	data    any
 	err     humane.Error
 	quit    bool
+	clear   bool
 	changed bool
 	confirm *confirmation
+
+	// records are the objects behind the rows of the first table of the
+	// output, one per row. Text filters in front of `| json` select among
+	// them.
+	records []any
+
+	// touched names the parts of the name cache a change made outdated.
+	touched []cacheKey
 }
 
 // confirmation is an action waiting for the user's consent.
 type confirmation struct {
 	question string
 	run      func(ctx context.Context) outcome
+}
+
+// confirmed runs an action that may disrupt something. Like the command
+// line, the shell only asks when there is something to disrupt: a port with
+// link or power, a device or a client that is online. Otherwise the action
+// runs at once.
+func (shell *Shell) confirmed(ctx context.Context, disrupts bool, question string, run func(ctx context.Context) outcome) outcome {
+	if !disrupts {
+		return run(ctx)
+	}
+
+	return outcome{confirm: &confirmation{question: question, run: run}}
 }
 
 // failed returns an outcome that carries an error.
@@ -76,6 +102,7 @@ func failed(err humane.Error) outcome {
 func (first outcome) then(next outcome) outcome {
 	next.blocks = append(append([]Block{}, first.blocks...), next.blocks...)
 	next.changed = next.changed || first.changed
+	next.touched = append(append([]cacheKey{}, first.touched...), next.touched...)
 
 	if next.data == nil {
 		next.data = first.data
@@ -94,6 +121,10 @@ type Shell struct {
 	cache   *cache
 	stack   []mode
 	pending *confirmation
+
+	// line counts the lines Execute ran. Data loaded for the current line
+	// is reused within it.
+	line int
 
 	// script is set while RunScript runs: guidance for a person at the
 	// prompt is then left out of the output.
@@ -131,14 +162,6 @@ func (shell *Shell) Pending() bool {
 	return shell.pending != nil
 }
 
-// Dirty reports whether the current mode holds staged changes that leaving
-// the mode would apply.
-func (shell *Shell) Dirty() bool {
-	top := shell.top()
-
-	return top.edit != nil && top.edit.dirty()
-}
-
 // Prompt returns the prompt of the current mode.
 func (shell *Shell) Prompt() Prompt {
 	if shell.pending != nil {
@@ -169,10 +192,16 @@ func (shell *Shell) push(next mode) {
 // Empty lines and lines starting with "!" or "#" do nothing. While a
 // confirmation is pending, the line is the answer to it.
 func (shell *Shell) Execute(ctx context.Context, line string) Result {
+	if shell.options.renderer == nil {
+		return Result{Err: noRenderer()}
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
 
-	indent := utf8.RuneCountInString(shell.Prompt().String())
+	shell.line++
+
+	indent := format.Width(shell.Prompt().String())
 
 	if shell.pending != nil {
 		return shell.finish(shell.answer(ctx, line), nil, indent)
@@ -183,11 +212,14 @@ func (shell *Shell) Execute(ctx context.Context, line string) Result {
 		return Result{}
 	}
 
-	shell.options.history.Add(trimmed)
-
 	segments := tokenize(line)
+	shell.options.history.Add(historyLine(line, segments[0].tokens))
 	if unterminated := openQuote(line, segments); unterminated != nil {
 		return shell.finish(failed(unterminated), nil, indent)
+	}
+
+	if redirectErr := redirection(segments); redirectErr != nil {
+		return shell.finish(failed(redirectErr), nil, indent)
 	}
 
 	filters, pipeErr := parsePipes(line, segments[1:])
@@ -203,6 +235,34 @@ func (shell *Shell) Execute(ctx context.Context, line string) Result {
 	return shell.finish(result, filters, indent)
 }
 
+// noRenderer is the error of a shell that was built without a renderer.
+func noRenderer() humane.Error {
+	return humane.New("The shell has no renderer, so it cannot print anything.",
+		"Build it with `shell.WithRenderer`: the themed renderer of pkg/tui/views/shell, or `plain.Renderer{}` from pkg/shell/plain.")
+}
+
+// stagingWord is the keyword that stages a field. A value typed after it
+// may be a secret.
+const stagingWord = "set"
+
+// historyLine returns a line the way the history remembers it. A secret
+// typed in `set <path> <value>` is replaced by the redaction marker, in
+// every mode and for every abbreviation of the keyword, so that no
+// passphrase reaches the history file or `show history`.
+func historyLine(line string, tokens []token) string {
+	const valueIndex = 2
+
+	if len(tokens) <= valueIndex || tokens[0].quoted {
+		return strings.TrimSpace(line)
+	}
+
+	if !strings.HasPrefix(stagingWord, strings.ToLower(tokens[0].text)) || !secretPath(tokens[1].text) {
+		return strings.TrimSpace(line)
+	}
+
+	return strings.TrimSpace(line[:tokens[valueIndex].start]) + " " + manifest.Redacted
+}
+
 // canceled explains why a command stopped early.
 func canceled(ctx context.Context) humane.Error {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
@@ -211,6 +271,28 @@ func canceled(ctx context.Context) humane.Error {
 	}
 
 	return humane.New("The command was interrupted.", "Run it again to retry.")
+}
+
+// redirectSign starts a shell redirection, which this shell does not have.
+const redirectSign = ">"
+
+// redirection returns an error when a line tries to redirect its output
+// the way a system shell does: an unquoted word that starts with ">".
+func redirection(segments []segment) humane.Error {
+	for _, current := range segments {
+		for _, word := range current.tokens {
+			if word.quoted || !strings.HasPrefix(word.text, redirectSign) {
+				continue
+			}
+
+			return humane.New("The shell has no output redirection: `>` and `>>` are not understood here.",
+				"Redirect the whole command from your system shell: `unifi shell -c \"show clients\" > clients.txt`.",
+				"For data another program reads, end the command with `| json`.",
+				"To search for text that starts with `>`, put it in quotes.")
+		}
+	}
+
+	return nil
 }
 
 // openQuote returns an error when the line ends inside quotes.
@@ -253,7 +335,7 @@ func (shell *Shell) dispatch(ctx context.Context, line string, tokens []token) o
 	left := outcome{}
 
 	if leave {
-		left = shell.leaveTo(ctx, configDepth)
+		left = shell.leaveTo(configDepth)
 		if left.err != nil {
 			return left
 		}
@@ -283,12 +365,11 @@ func (shell *Shell) finish(result outcome, filters []filter, indent int) Result 
 		Data:    result.data,
 		Changed: result.changed,
 		Quit:    result.quit,
+		Clear:   result.clear,
 		Err:     result.err,
 	}
 
-	if result.changed {
-		shell.cache.invalidate()
-	}
+	shell.cache.invalidate(result.touched...)
 
 	if result.confirm != nil {
 		shell.pending = result.confirm
@@ -300,7 +381,9 @@ func (shell *Shell) finish(result outcome, filters []filter, indent int) Result 
 	}
 
 	if result.err == nil {
-		filtered, filterErr := applyFilters(finished.Output, result.data, filters)
+		filtered, filterErr := applyFilters(piped{
+			rendered: finished.Output, data: result.data, records: result.records, rows: recordRows(result.blocks),
+		}, filters)
 		finished.Output, finished.Err = filtered, filterErr
 	}
 
@@ -337,7 +420,7 @@ func problemBlocks(err humane.Error, indent int) []Block {
 	if syntaxError, isSyntax := AsSyntaxError(err); isSyntax {
 		return []Block{Marker{
 			Indent:   indent,
-			Position: utf8.RuneCountInString(syntaxError.Line[:min(syntaxError.Position, len(syntaxError.Line))]),
+			Position: format.Width(syntaxError.Line[:min(syntaxError.Position, len(syntaxError.Line))]),
 			Message:  syntaxError.Error(),
 			Hints:    syntaxError.Advice(),
 		}}

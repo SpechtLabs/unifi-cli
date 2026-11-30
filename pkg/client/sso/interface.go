@@ -118,21 +118,59 @@ type APIKey struct {
 	ExpiresAt time.Time
 }
 
-// MFARequiredError reports that the account needs a one-time code.
-type MFARequiredError struct{}
+// APIKeyInfo describes an existing Site Manager API key of a UI account.
+// The secret of an existing key cannot be read back.
+type APIKeyInfo struct {
+	// ID identifies the key in the UI account, for deleting it.
+	ID string
 
-// Error implements error.
-func (MFARequiredError) Error() string { return "A one-time code is required to sign in." }
+	// Name is the key's label in the UI account. Names are not unique.
+	Name string
+
+	// CreatedAt is when the key was created; zero when unknown.
+	CreatedAt time.Time
+
+	// ExpiresAt is when the key stops working; zero when it never expires.
+	ExpiresAt time.Time
+
+	// LastUsedAt is when the key was last used; zero when it never was.
+	LastUsedAt time.Time
+}
+
+// MFARequiredError reports that the account needs a one-time code: none was
+// supplied, or the supplied one was rejected.
+type MFARequiredError struct {
+	// Rejected reports that a one-time code was supplied and not accepted,
+	// as opposed to none being supplied.
+	Rejected bool
+}
+
+// Error implements error. The text never contradicts the message of the
+// error it is the cause of: a rejected code is not reported as a missing
+// one.
+func (mfaRequired MFARequiredError) Error() string {
+	if mfaRequired.Rejected {
+		return "The sign-in service did not accept the code and asks for the current one."
+	}
+
+	return "The account is protected by two-factor authentication."
+}
 
 // Client signs in to a UI account.
 type Client interface {
 	// Login signs in. It fails with a cause of MFARequiredError when the
-	// account has two-factor authentication and no code was supplied.
+	// account has two-factor authentication and no code was supplied, or
+	// the supplied code was rejected (MFARequiredError.Rejected).
 	Login(ctx context.Context, credentials Credentials) (Session, humane.Error)
 
 	// CreateAPIKey creates a Site Manager API key for the session, so that
 	// every later call uses the official API.
 	CreateAPIKey(ctx context.Context, session Session, request APIKeyRequest) (APIKey, humane.Error)
+
+	// ListAPIKeys lists the Site Manager API keys of the session's UI
+	// account, so that a caller can reuse or replace a key with the name it
+	// is about to create instead of piling up identically named keys.
+	ListAPIKeys(ctx context.Context, session Session) ([]APIKeyInfo, humane.Error)
 
 	// DeleteAPIKey deletes the Site Manager API key with the given
 	// identifier from the session's UI account.

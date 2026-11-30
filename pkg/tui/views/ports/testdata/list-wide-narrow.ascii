@@ -1,29 +1,29 @@
-╭─ Core Switch ────────────────── 11/18 up · PoE 64.9 W ─╮
-│  1   3   5   7   9  11  13  15      17                 │
-│  ▄   ▂   ▂ϟ  ▂ϟ  ▆ϟ  ▆   ×   □       █↑                │
-│  ▄   □   ▂ϟ  □   ▆ϟ  □   □   □       █                 │
-│  2   4   6   8  10  12  14  16      18                 │
-│                                                        │
-│ █ 10G  ▆ 2.5G  ▄ 1G  ▂ 100M  □ down  × disabled  ϟ PoE │
-│ ↑ uplink                                               │
-╰────────────────────────────────────────────────────────╯
+╭─ Core Switch ────────── 11/18 up · PoE 64.9 W ─╮
+│  1   3   5   7   9  11  13  15      17         │
+│  ▄   ▂   ▂ϟ  ▂ϟ  ▆ϟ  ▆   ×   □       █↑        │
+│  ▄   □   ▂ϟ  □   ▆ϟ  □   □   □       █         │
+│  2   4   6   8  10  12  14  16      18         │
+│                                                │
+│ █ 10 GbE  ▆ 2.5 GbE  ▄ 1 GbE  ▂ 100 FE  □ down │
+│ × disabled  ϟ PoE  ↑ uplink                    │
+╰────────────────────────────────────────────────╯
 
- #  NAME               STATUS      SPEED  POE          PROFILE   NETWORK  CONNECTED TO                DOWN        UP  CONNECTOR  DUPLEX      MAX     SENT  RECEIVED
- 1  Home Assistant     up          1 GbE  auto         All       Default  Home Assistant          1.2 Mbps  310 kbps  RJ45       full      1 GbE  45.1 GB    7.5 GB
- 2  Proxmox Node 1     up          1 GbE  auto         All       Default  Proxmox Node 1          2.4 Mbps  620 kbps  RJ45       full      1 GbE  90.2 GB     15 GB
- 3  Printer            up         100 FE  auto         All       Default  Printer                 3.6 Mbps  930 kbps  RJ45       full      1 GbE   135 GB   22.5 GB
- 4  Port 4             down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
- 5  Camera Front Door  up         100 FE  auto 4.1 W   IoT       IoT      Camera Front Door         6 Mbps  1.6 Mbps  RJ45       full      1 GbE   225 GB   37.6 GB
- 6  Camera Driveway    up         100 FE  auto 5.3 W   IoT       IoT      Camera Driveway         7.2 Mbps  1.9 Mbps  RJ45       full      1 GbE   271 GB   45.1 GB
- 7  Intercom           up         100 FE  auto 2.8 W   All       Default  Intercom                8.4 Mbps  2.2 Mbps  RJ45       full      1 GbE   316 GB   52.6 GB
- 8  Port 8             down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
- 9  AP Living Room     up        2.5 GbE  auto 14.2 W  Trunk     Default  AP Living Room         10.8 Mbps  2.8 Mbps  RJ45       full    2.5 GbE   406 GB   67.6 GB
-10  Office Switch      up        2.5 GbE  auto 38.5 W  Trunk     Default  Office Switch            12 Mbps  3.1 Mbps  RJ45       full    2.5 GbE   451 GB   75.2 GB
-11  Gaming PC          up        2.5 GbE  auto         All       Default  Gaming PC              13.2 Mbps  3.4 Mbps  RJ45       full    2.5 GbE   496 GB   82.7 GB
-12  Port 12            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-13  Spare              disabled        -  auto         Disabled  Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-14  Port 14            down            -  off          All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-15  Port 15            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-16  Port 16            down            -  auto         All       Default  -                              -         -  RJ45       -         1 GbE      0 B       0 B
-17  Uplink UDM         up ↑       10 GbE  -            Trunk     Default  Dream Machine Pro Max  28.2 Mbps  170 Mbps  SFP+       full     10 GbE   2.2 TB    4.4 TB
-18  NAS                up         10 GbE  -            All       Servers  NAS                    38.4 Mbps  4.2 Mbps  SFP+       full     10 GbE   1.8 TB    912 GB
+ #  NAME               STATUS      SPEED  POE
+ 1  Home Assistant     Up          1 GbE  auto
+ 2  Proxmox Node 1     Up          1 GbE  auto
+ 3  Printer            Up         100 FE  auto
+ 4  Port 4             Down            -  auto
+ 5  Camera Front Door  Up         100 FE  auto 4.1 W
+ 6  Camera Driveway    Up         100 FE  auto 5.3 W
+ 7  Intercom           Up         100 FE  auto 2.8 W
+ 8  Port 8             Down            -  auto
+ 9  AP Living Room     Up        2.5 GbE  auto 14.2 W
+10  Office Switch      Up        2.5 GbE  auto 38.5 W
+11  Gaming PC          Up        2.5 GbE  auto
+12  Port 12            Down            -  auto
+13  Spare              Disabled        -  auto
+14  Port 14            Down            -  off
+15  Port 15            Down            -  auto
+16  Port 16            Down            -  auto
+17  Uplink UDM         Up ↑       10 GbE  -
+18  NAS                Up         10 GbE  -

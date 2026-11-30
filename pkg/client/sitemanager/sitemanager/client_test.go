@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 
 	root "github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager/sitemanager"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 const testKey = "test-key"
@@ -192,7 +194,7 @@ func TestStatusErrors(t *testing.T) {
 			}))
 			defer server.Close()
 
-			_, err := sitemanager.New(testKey, sitemanager.WithBaseURL(server.URL)).Consoles(context.Background())
+			_, err := sitemanager.New(testKey, sitemanager.WithBaseURL(server.URL), sitemanager.WithRetryBackoff(time.Millisecond)).Consoles(context.Background())
 			if err == nil {
 				t.Fatal("Consoles() error = nil")
 			}
@@ -336,5 +338,144 @@ func TestConnectorURL(t *testing.T) {
 				t.Errorf("ConnectorURL() = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestRetriesIdempotentReads(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name         string
+		statuses     []int
+		retryAfter   string
+		wantErr      string
+		wantRequests int32
+	}{
+		{name: "rate limited with Retry-After, then answered", statuses: []int{429, 200}, retryAfter: "1", wantRequests: 2},
+		{name: "bad gateway, then answered", statuses: []int{502, 200}, wantRequests: 2},
+		{name: "unavailable twice, then answered", statuses: []int{503, 504, 200}, wantRequests: 3},
+		{name: "gives up after four attempts", statuses: []int{502}, wantErr: "having trouble", wantRequests: 4},
+		{name: "does not sit out a long Retry-After", statuses: []int{429, 200}, retryAfter: "600", wantErr: "Wait 10m0s", wantRequests: 1},
+		{name: "does not retry a rejected key", statuses: []int{401, 200}, wantErr: "rejected the API key", wantRequests: 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			seen := &atomic.Int32{}
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+				status := tc.statuses[min(int(seen.Add(1)), len(tc.statuses))-1]
+
+				if tc.retryAfter != "" {
+					writer.Header().Set("Retry-After", tc.retryAfter)
+				}
+
+				writer.WriteHeader(status)
+				_, _ = writer.Write([]byte(`{"data":[{"id":"host-1"}]}`))
+			}))
+			t.Cleanup(server.Close)
+
+			client := sitemanager.New(testKey, sitemanager.WithBaseURL(server.URL), sitemanager.WithRetryBackoff(time.Millisecond))
+
+			consoles, err := client.Consoles(context.Background())
+			if seen.Load() != tc.wantRequests {
+				t.Errorf("the server saw %d requests, want %d", seen.Load(), tc.wantRequests)
+			}
+
+			if tc.wantErr == "" {
+				if err != nil || len(consoles) != 1 {
+					t.Fatalf("Consoles() = %v, %v", consoles, err)
+				}
+
+				return
+			}
+
+			if err == nil || !strings.Contains(err.Display(), tc.wantErr) {
+				t.Fatalf("Consoles() error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestAPIKeyNeverFollowsARedirectToAnotherOrigin(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		httpClient *http.Client
+	}{
+		{name: "default HTTP client"},
+		{name: "injected HTTP client", httpClient: &http.Client{}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			elsewhere := &atomic.Int32{}
+			leaked := &atomic.Bool{}
+			other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
+				elsewhere.Add(1)
+				leaked.Store(request.Header.Get("X-API-KEY") != "")
+			}))
+			t.Cleanup(other.Close)
+
+			origin := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				http.Redirect(writer, request, other.URL+request.URL.Path, http.StatusFound)
+			}))
+			t.Cleanup(origin.Close)
+
+			client := sitemanager.New(testKey, sitemanager.WithBaseURL(origin.URL), sitemanager.WithHTTPClient(tc.httpClient))
+
+			_, consolesErr := client.Consoles(context.Background())
+			_, metricsErr := client.ISPMetrics(context.Background())
+
+			for _, err := range []humane.Error{consolesErr, metricsErr} {
+				var redirectError *transport.RedirectError
+				if err == nil || !errors.As(err, &redirectError) || redirectError.To != other.URL {
+					t.Fatalf("error = %v, want a refused redirect to %s", err, other.URL)
+				}
+
+				if display := err.Display(); !strings.Contains(display, "The Site Manager API redirected the request to another origin") ||
+					!strings.Contains(display, "only ever sent to the address it was configured for") || strings.Contains(display, testKey) {
+					t.Errorf("Display() = %q", display)
+				}
+			}
+
+			if elsewhere.Load() != 0 || leaked.Load() {
+				t.Errorf("the other origin received %d requests (API key leaked: %v)", elsewhere.Load(), leaked.Load())
+			}
+
+			if tc.httpClient != nil && tc.httpClient.CheckRedirect != nil {
+				t.Errorf("the injected HTTP client was changed")
+			}
+		})
+	}
+}
+
+func TestFollowsRedirectsOnTheSameOrigin(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/moved/v1/hosts" {
+			http.Redirect(writer, request, "/moved"+request.URL.Path, http.StatusTemporaryRedirect)
+
+			return
+		}
+
+		if request.Header.Get("X-API-KEY") != testKey {
+			writer.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
+		_, _ = writer.Write([]byte(`{"data":[{"id":"host-1"}]}`))
+	}))
+	t.Cleanup(server.Close)
+
+	consoles, err := sitemanager.New(testKey, sitemanager.WithBaseURL(server.URL)).Consoles(context.Background())
+	if err != nil || len(consoles) != 1 {
+		t.Fatalf("Consoles() = %v, %v", consoles, err)
 	}
 }

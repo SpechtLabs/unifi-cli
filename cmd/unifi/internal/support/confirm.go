@@ -1,9 +1,7 @@
 package support
 
 import (
-	"bufio"
 	"fmt"
-	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
@@ -13,30 +11,39 @@ import (
 // Confirm asks before a disruptive action. It returns nil when the user
 // agreed or passed --yes. Without a terminal and without --yes it refuses,
 // so scripts never hang on a prompt and never act by accident.
+//
+// On a terminal the question is asked like every other one: a single key
+// answers it, and Ctrl-C or Esc aborts the command at once with the exit
+// code of an interrupted one, instead of waiting for a line to be entered.
 func (scope *Scope) Confirm(question string) humane.Error {
+	return scope.ConfirmWith(nil, question)
+}
+
+// ConfirmWith is Confirm with the questions asked through prompter when it
+// is not nil, which is how commands that were given a Prompter, and tests,
+// confirm.
+func (scope *Scope) ConfirmWith(prompter Prompter, question string) humane.Error {
 	if yes, _ := scope.Cmd.Flags().GetBool(FlagYes); yes {
 		return nil
 	}
 
-	if !scope.Interactive {
+	asker := scope.Prompter(prompter)
+	if asker == nil {
 		return humane.New("This action needs confirmation, and no terminal is attached to ask.",
 			"Pass `--yes` to confirm.")
 	}
 
-	scope.Note(notice.Warning(scope.Theme, question+" [y/N]").Render(scope.Width))
-
-	answer, readErr := bufio.NewReader(scope.Cmd.InOrStdin()).ReadString('\n')
-	if readErr != nil && answer == "" {
-		return humane.Wrap(readErr, "The answer could not be read.", "Pass `--yes` to confirm without a prompt.")
+	confirmed, askErr := asker.Confirm(scope.Context(), ConfirmRequest{Title: question})
+	if askErr != nil {
+		return askErr
 	}
 
-	switch strings.ToLower(strings.TrimSpace(answer)) {
-	case "y", "yes":
-		return nil
+	if !confirmed {
+		return humane.New("The action was not confirmed, so nothing was changed.",
+			"Run the command again and answer `y`, or pass `--yes`.")
 	}
 
-	return humane.New("The action was not confirmed, so nothing was changed.",
-		"Run the command again and answer `y`, or pass `--yes`.")
+	return nil
 }
 
 // Success reports a completed action. Human-readable output gets a notice

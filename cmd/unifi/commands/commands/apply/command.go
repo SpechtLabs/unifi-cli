@@ -25,6 +25,7 @@ type flags struct {
 	manifests support.ManifestFlags
 	prune     bool
 	dryRun    bool
+	force     bool
 }
 
 // siteReport is the structured outcome of applying to one site.
@@ -66,6 +67,9 @@ func NewCommand(options ...Option) *cobra.Command {
 			"sites and controllers, so manifests with references are not portable yet:\n" +
 			"apply refuses, before changing anything, to write a reference to an object\n" +
 			"the target site does not have.\n\n" +
+			"A manifest with a top-level field that no object of its kind on the site\n" +
+			"has is refused before anything changes: that is nearly always a typo, and\n" +
+			"the error suggests the field that was meant. `--force` sends it anyway.\n\n" +
 			"`--output wide` also lists the objects that were left unchanged.",
 		Example: "  unifi apply -f network.yaml\n" +
 			"  unifi apply -f site/ --recursive --dry-run\n" +
@@ -83,6 +87,7 @@ func NewCommand(options ...Option) *cobra.Command {
 	support.AddYesFlag(cmd)
 	cmd.Flags().BoolVar(&applyFlags.prune, "prune", false, "delete objects of the given kinds that no manifest names")
 	cmd.Flags().BoolVar(&applyFlags.dryRun, "dry-run", false, "show what would change without changing it")
+	cmd.Flags().BoolVar(&applyFlags.force, "force", false, "send fields that no object of a kind on the site has, instead of refusing them as typos")
 
 	return cmd
 }
@@ -94,15 +99,19 @@ func run(cmd *cobra.Command, cfg *config, applyFlags *flags) error {
 		return scopeErr
 	}
 
+	defer scope.Working("Comparing with the controller").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	plans, planErr := scope.Plans(session, applyFlags.manifests, manifest.PlanOptions{Prune: applyFlags.prune})
+	plans, planErr := scope.Plans(session, applyFlags.manifests, manifest.PlanOptions{Prune: applyFlags.prune, Force: applyFlags.force})
 	if planErr != nil {
 		return planErr
 	}
+
+	scope.Warn(warningsOf(plans)...)
 
 	total := totalOf(plans)
 	viewOptions := planview.Options{Unchanged: scope.Wide()}
@@ -114,7 +123,9 @@ func run(cmd *cobra.Command, cfg *config, applyFlags *flags) error {
 		})
 	}
 
-	if total.Deleted > 0 {
+	// The plan is shown only where a question follows it: with --yes, and
+	// when nothing is deleted, the results alone tell what happened.
+	if yes, _ := cmd.Flags().GetBool(support.FlagYes); total.Deleted > 0 && !yes {
 		if !scope.Structured() {
 			scope.Note(planview.Render(scope.Theme, plans, scope.Width, viewOptions))
 		}
@@ -200,4 +211,15 @@ func question(plans []manifest.Plan, total manifest.Summary) string {
 	}
 
 	return fmt.Sprintf("Apply this plan and delete %d %s from %s?", total.Deleted, objects, strings.Join(names, ", "))
+}
+
+// warningsOf collects the warnings of every plan.
+func warningsOf(plans []manifest.Plan) []string {
+	warnings := []string{}
+
+	for _, plan := range plans {
+		warnings = append(warnings, plan.Warnings...)
+	}
+
+	return warnings
 }

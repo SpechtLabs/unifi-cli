@@ -51,17 +51,17 @@ func newNewCommand(opts *options) *cobra.Command {
 	cfg := &newConfig{}
 
 	cmd := &cobra.Command{
-		Use:     "new <name>",
-		Aliases: []string{"create"},
+		Use:     "create <name>",
+		Aliases: []string{"new"},
 		Short:   "Scaffold a theme file of your own",
 		Long: "Scaffold <name>.yaml in the themes directory.\n\n" +
 			"The new theme extends an existing one, so it works right away: the file\n" +
 			"lists every token with the inherited value as a comment, ready to be\n" +
 			"uncommented and changed. It starts with a schema reference, so editors\n" +
 			"with a YAML language server complete and validate it.",
-		Example: "  unifi theme new homelab\n" +
-			"  unifi theme new arctic --extends nord\n" +
-			"  unifi theme new homelab && unifi theme preview homelab",
+		Example: "  unifi theme create homelab\n" +
+			"  unifi theme create arctic --extends nord\n" +
+			"  unifi theme create homelab && unifi theme edit homelab",
 		Args: support.ExactArgs("name"),
 		ValidArgsFunction: func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 			return nil, cobra.ShellCompDirectiveNoFileComp

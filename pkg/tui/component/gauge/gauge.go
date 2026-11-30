@@ -12,7 +12,6 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/spechtlabs/unifi-cli/pkg/tui/component/plot"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
@@ -48,7 +47,12 @@ func (gauge Gauge) Tone() theme.Tone {
 		return gauge.options.tone
 	}
 
+	// A value that is not a number is unknown, not healthy.
 	percent := gauge.options.percent
+	if math.IsNaN(percent) {
+		return theme.ToneMuted
+	}
+
 	if gauge.options.lowIsBad {
 		switch {
 		case percent <= gauge.options.dangerAt:
@@ -86,10 +90,7 @@ func (gauge Gauge) Render(width int) string {
 	rendered := gauge.theme.Style(theme.ToneMuted).Render(label)
 
 	if barWidth >= minBarWidth {
-		filled := plot.Cells(plot.Ratio(gauge.options.percent, 0, 100), barWidth)
-		if filled == 0 && gauge.options.percent > 0 {
-			filled = 1
-		}
+		filled := Cells(gauge.options.percent, barWidth)
 
 		rendered += tone.Render(strings.Repeat(gauge.theme.Glyphs.BarFull, filled)) +
 			gauge.theme.Style(theme.ToneSubtle).Render(strings.Repeat(gauge.theme.Glyphs.BarEmpty, barWidth-filled)) + " "

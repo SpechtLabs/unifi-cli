@@ -45,12 +45,12 @@ func newGetCommand(opts *options) *cobra.Command {
 				}
 
 				return scope.Emit(admin, func() string {
-					return usersview.List(scope.Theme, []api.Admin{admin}, scope.Width, viewOptions)
+					return scope.Table(usersview.Table(scope.Theme, []api.Admin{admin}, viewOptions))
 				})
 			}
 
 			return scope.Emit(all, func() string {
-				return usersview.List(scope.Theme, all, scope.Width, viewOptions)
+				return scope.Table(usersview.Table(scope.Theme, all, viewOptions))
 			})
 		},
 	}
@@ -58,6 +58,8 @@ func newGetCommand(opts *options) *cobra.Command {
 
 // load lists the administrators of the selected context's controller.
 func load(scope *support.Scope) ([]api.Admin, humane.Error) {
+	defer scope.Working("Listing administrators").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return nil, sessionErr

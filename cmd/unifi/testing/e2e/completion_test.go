@@ -76,7 +76,7 @@ var _ = Describe("Shell completion", func() {
 		Expect(candidates(cli, "networks", "describe", "")).To(ContainElements("IoT", "Trusted", "Guest"))
 		Expect(candidates(cli, "wifi", "set", "")).To(ContainElement("Nordlicht"))
 		Expect(candidates(cli, "settings", "describe", "")).To(ContainElements("mgmt", "ntp"))
-		Expect(candidates(cli, "export", "")).To(ContainElements("Network", "WifiBroadcast"))
+		Expect(candidates(cli, "export", "")).To(ContainElements("networks", "wifi", "port-profiles"))
 	})
 
 	It("completes the values of the global flags", func() {

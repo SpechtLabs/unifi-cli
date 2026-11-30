@@ -2,6 +2,7 @@ package devices
 
 import (
 	"fmt"
+	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -12,48 +13,46 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/query"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	devicesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
 )
+
+// verbUpgrade is the action name of a firmware update in results.
+const verbUpgrade = "upgrade"
 
 // upgradeConfig holds the flags of `unifi devices upgrade`.
 type upgradeConfig struct {
 	all bool
 }
 
-// Upgrade is the structured form of one started firmware update.
-type Upgrade struct {
-	// Device is the device's name.
-	Device string `json:"device" yaml:"device"`
-
-	// MAC is the device's MAC address.
-	MAC string `json:"mac" yaml:"mac"`
-
-	// From is the firmware version the device ran.
-	From string `json:"from" yaml:"from"`
-
-	// To is the firmware version the update installs.
-	To string `json:"to,omitempty" yaml:"to,omitempty"`
-}
-
 // newUpgradeCommand returns `unifi devices upgrade`.
 func newUpgradeCommand(opts *options) *cobra.Command {
 	cfg := &upgradeConfig{}
 
+	upgradable := completion.DevicesWhere(opts.application, verbUpgrade, func(device api.Device) bool { return device.Upgradable })
+
 	cmd := &cobra.Command{
-		Use:   "upgrade [device]",
-		Short: "Update a device's firmware, or every device's with --all",
-		Long: "Install the firmware update that is available for a device. The device\n" +
-			"restarts while it updates, so everything connected through it goes\n" +
-			"offline for a few minutes.\n\n" +
+		Use:   "upgrade [device]...",
+		Short: "Update the firmware of devices, or of every device with --all",
+		Long: "Install the firmware update that is available for the named devices.\n" +
+			"A device restarts while it updates, so everything connected through it\n" +
+			"goes offline for a few minutes; updating a device that is online asks\n" +
+			"for confirmation.\n\n" +
 			"With --all every device that has an update is updated; the devices are\n" +
 			"listed before you confirm. See what is waiting with\n" +
-			"`unifi devices get --upgradable`.",
+			"`unifi devices get --upgradable`.\n\n" +
+			"Several devices are updated from the edge of the network inwards:\n" +
+			"access points and the switches furthest from the gateway first, the\n" +
+			"gateway last, so that no device loses its uplink in the middle of its\n" +
+			"own update. A device that fails does not stop the others; the command\n" +
+			"reports every device and exits with an error if one failed.",
 		Example: "  unifi devices get --upgradable\n" +
 			"  unifi devices upgrade \"Office Switch\"\n" +
+			"  unifi devices upgrade \"Office Switch\" \"AP Office\" --yes\n" +
 			"  unifi devices upgrade --all\n" +
 			"  unifi devices upgrade --all --yes",
-		Args:              support.RangeArgs(0, "device"),
-		ValidArgsFunction: completion.FirstArg(completion.Devices(opts.application)),
+		Args:              cobra.ArbitraryArgs,
+		ValidArgsFunction: completion.Each(upgradable),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runUpgrade(cmd, opts, cfg, args)
 		},
@@ -65,7 +64,16 @@ func newUpgradeCommand(opts *options) *cobra.Command {
 	return cmd
 }
 
-// runUpgrade updates one device or, with --all, every upgradable one.
+// upgradeStep is one device of an update run.
+type upgradeStep struct {
+	device    api.Device
+	unchanged string
+
+	// impossible says why the device cannot be updated.
+	impossible humane.Error
+}
+
+// runUpgrade updates the named devices or, with --all, every upgradable one.
 func runUpgrade(cmd *cobra.Command, opts *options, cfg *upgradeConfig, args []string) error {
 	scope, scopeErr := support.Begin(cmd, opts.application)
 	if scopeErr != nil {
@@ -74,11 +82,11 @@ func runUpgrade(cmd *cobra.Command, opts *options, cfg *upgradeConfig, args []st
 
 	switch {
 	case cfg.all && len(args) > 0:
-		return humane.New("`--all` and a device name cannot be combined.",
-			"Name one device, or pass `--all` on its own to update every device.")
+		return humane.New("`--all` and device names cannot be combined.",
+			"Name the devices, or pass `--all` on its own to update every device.")
 	case !cfg.all && len(args) == 0:
 		return humane.New("No device was named.",
-			"Name the device to update, as in `unifi devices upgrade \"Office Switch\"`.",
+			"Name the devices to update, as in `unifi devices upgrade \"Office Switch\"`.",
 			"Pass `--all` to update every device that has an update available.")
 	}
 
@@ -87,119 +95,230 @@ func runUpgrade(cmd *cobra.Command, opts *options, cfg *upgradeConfig, args []st
 		return devicesErr
 	}
 
-	targets, question, targetErr := upgradeTargets(devices, cfg, args)
-	if targetErr != nil {
-		return targetErr
+	steps, stepsErr := upgradeSteps(devices, cfg, args)
+	if stepsErr != nil {
+		return stepsErr
 	}
 
-	if len(targets) == 0 {
-		return scope.Emit([]Upgrade{}, func() string {
+	// One named device that cannot be updated is a failed command, with
+	// its advice; among several it is one line of the report.
+	if len(steps) == 1 && steps[0].impossible != nil {
+		return steps[0].impossible
+	}
+
+	pending := pendingUpgrades(steps)
+
+	if len(pending) == 0 && cfg.all {
+		return scope.Emit([]support.ActionResult{}, func() string {
 			return notice.Info(scope.Theme, "Every device runs its latest firmware.").Render(scope.Width)
 		})
 	}
 
-	// Someone who is about to be asked has to see what the question is
-	// about. With --yes nobody is asked, and the table is part of the result
-	// instead: first what was updated, then that it was.
-	confirmed, _ := cmd.Flags().GetBool(support.FlagYes)
-	if cfg.all && !confirmed {
-		scope.Note(devicesview.Upgrades(scope.Theme, targets, scope.Width))
-	}
-
-	if confirmErr := scope.Confirm(question); confirmErr != nil {
+	if confirmErr := confirmUpgrade(scope, pending, cfg.all); confirmErr != nil {
 		return confirmErr
 	}
 
-	started := make([]Upgrade, 0, len(targets))
+	results := make([]support.ActionResult, 0, len(steps))
+	outcomes := make([]devicesview.UpgradeOutcome, 0, len(steps))
 
-	for _, device := range targets {
-		if actionErr := session.Client.DeviceAction(scope.Context(), session.Site, device, api.DeviceActionUpgrade); actionErr != nil {
-			return humane.Wrap(actionErr, fmt.Sprintf("The firmware of device %q could not be updated.", devicesview.DisplayName(device)),
-				append(startedAdvice(started), writeAdvice)...)
+	for _, step := range steps {
+		result, outcome, upgradeErr := step.run(scope, func(device api.Device) humane.Error {
+			return session.Client.DeviceAction(scope.Context(), session.Site, device, api.DeviceActionUpgrade)
+		})
+
+		// One named device that fails is an ordinary error, with its cause.
+		if upgradeErr != nil && len(steps) == 1 && !cfg.all {
+			return upgradeErr
 		}
 
-		started = append(started, Upgrade{
-			Device: devicesview.DisplayName(device), MAC: device.MAC, From: device.Version, To: device.UpgradeVersion,
-		})
+		results = append(results, result)
+		outcomes = append(outcomes, outcome)
 	}
 
-	return scope.Emit(started, func() string {
-		result := notice.Success(scope.Theme, upgradeMessage(started, cfg.all), "Follow the progress with `unifi devices get`.").Render(scope.Width)
-		if !cfg.all {
-			return result
-		}
-
-		return layout.Rows(1, devicesview.Upgrades(scope.Theme, targets, scope.Width), result)
-	})
+	return reportUpgrade(scope, results, outcomes, cfg.all)
 }
 
-// upgradeTargets picks the devices to update and words the confirmation.
-func upgradeTargets(devices []api.Device, cfg *upgradeConfig, args []string) ([]api.Device, string, humane.Error) {
-	if cfg.all {
-		targets := make([]api.Device, 0, len(devices))
+// upgradeSteps picks the devices of the run and orders them leaf-first.
+func upgradeSteps(devices []api.Device, cfg *upgradeConfig, args []string) ([]upgradeStep, humane.Error) {
+	targets := []api.Device{}
 
+	if cfg.all {
+		// --all takes what can be updated right now; a device that is
+		// offline gets its update when it is back.
 		for _, device := range devices {
-			if device.Upgradable {
+			if device.Upgradable && device.State == api.DeviceOnline {
 				targets = append(targets, device)
 			}
 		}
+	}
 
-		if sortErr := query.SortDevices(targets, "", false); sortErr != nil {
-			return nil, "", sortErr
+	seen := map[string]bool{}
+
+	for _, reference := range args {
+		device, findErr := query.FindDevice(devices, reference)
+		if findErr != nil {
+			return nil, findErr
 		}
 
-		return targets, fmt.Sprintf("Update the firmware of %s? Each restarts while it updates.", plural(len(targets))), nil
+		if !seen[device.MAC] {
+			seen[device.MAC] = true
+
+			targets = append(targets, device)
+		}
 	}
 
-	device, findErr := query.FindDevice(devices, args[0])
-	if findErr != nil {
-		return nil, "", findErr
+	query.SortLeafFirst(targets, devices)
+
+	steps := make([]upgradeStep, 0, len(targets))
+
+	for _, device := range targets {
+		name := devicesview.DisplayName(device)
+		step := upgradeStep{device: device}
+
+		switch {
+		case !device.Upgradable:
+			step.unchanged = fmt.Sprintf("%s already runs its latest firmware (%s).", name, device.Version)
+		case device.State != api.DeviceOnline:
+			step.impossible = humane.New(fmt.Sprintf("The device %q is not online, so its firmware cannot be updated.", name),
+				"Bring it back first; `unifi devices describe "+fmt.Sprintf("%q", name)+"` shows its state and its uplink.",
+				"Leave it out, or use `--all`, which only takes devices that can be updated right now.")
+		}
+
+		steps = append(steps, step)
 	}
 
-	name := devicesview.DisplayName(device)
-
-	if !device.Upgradable {
-		return nil, "", humane.New(fmt.Sprintf("The device %q already runs its latest firmware (%s).", name, device.Version),
-			"List the devices that have an update with `unifi devices get --upgradable`.")
-	}
-
-	question := fmt.Sprintf("Update %s from %s to %s? It restarts while it updates.", name, device.Version, device.UpgradeVersion)
-	if device.UpgradeVersion == "" {
-		question = fmt.Sprintf("Update the firmware of %s? It restarts while it updates.", name)
-	}
-
-	return []api.Device{device}, question, nil
+	return steps, nil
 }
 
-// upgradeMessage words the success notice.
-func upgradeMessage(started []Upgrade, all bool) string {
-	// With --all the table above the notice already names every device
-	// and its versions.
-	if all || len(started) != 1 {
-		return fmt.Sprintf("Started the firmware update of %s.", plural(len(started)))
+// pendingUpgrades lists the devices that will actually be updated.
+func pendingUpgrades(steps []upgradeStep) []api.Device {
+	pending := make([]api.Device, 0, len(steps))
+
+	for _, step := range steps {
+		if step.unchanged == "" && step.impossible == nil {
+			pending = append(pending, step.device)
+		}
 	}
 
-	if started[0].To == "" {
-		return fmt.Sprintf("Updating %s.", started[0].Device)
-	}
-
-	return fmt.Sprintf("Updating %s from %s to %s.", started[0].Device, started[0].From, started[0].To)
+	return pending
 }
 
-// startedAdvice tells which updates were already started when one failed.
-func startedAdvice(started []Upgrade) []string {
-	if len(started) == 0 {
+// confirmUpgrade asks before devices that are online restart. Someone who
+// is about to be asked has to see what the question is about, so the list of
+// updates goes to the diagnostics stream first; with --yes nobody is asked
+// and the list is part of the result instead.
+func confirmUpgrade(scope *support.Scope, pending []api.Device, all bool) humane.Error {
+	if len(pending) == 0 {
 		return nil
 	}
 
-	return []string{fmt.Sprintf("The update of %s was already started; run the command again for the rest.", plural(len(started)))}
-}
+	question := fmt.Sprintf("Update the firmware of %s? Each restarts while it updates.", countDevices(len(pending)))
 
-// plural counts devices in words, as in "1 device" or "3 devices".
-func plural(count int) string {
-	if count == 1 {
-		return "1 device"
+	if len(pending) == 1 {
+		device := pending[0]
+		question = fmt.Sprintf("Update %s from %s to %s? It restarts while it updates.",
+			devicesview.DisplayName(device), device.Version, upgradeTarget(device))
 	}
 
-	return fmt.Sprintf("%d devices", count)
+	if confirmed, _ := scope.Cmd.Flags().GetBool(support.FlagYes); !confirmed && (all || len(pending) > 1) {
+		scope.Note(devicesview.Upgrades(scope.Theme, pending, scope.Width))
+	}
+
+	return scope.Confirm(question)
+}
+
+// upgradeTarget names the firmware an update installs.
+func upgradeTarget(device api.Device) string {
+	if device.UpgradeVersion == "" {
+		return "the latest firmware"
+	}
+
+	return device.UpgradeVersion
+}
+
+// run updates one device and reports what happened, for machines and for
+// the result table.
+func (step upgradeStep) run(scope *support.Scope, upgrade func(device api.Device) humane.Error) (support.ActionResult, devicesview.UpgradeOutcome, humane.Error) {
+	device := step.device
+	name := devicesview.DisplayName(device)
+	target := deviceTarget(device)
+
+	if step.impossible != nil {
+		return support.Failed(verbUpgrade, target, step.impossible.Error()),
+			devicesview.UpgradeOutcome{Device: device, Result: "failed", Tone: theme.ToneDanger, Detail: "not online"}, step.impossible
+	}
+
+	if step.unchanged != "" {
+		return support.Unchanged(verbUpgrade, target, step.unchanged),
+			devicesview.UpgradeOutcome{Device: device, Result: "up to date", Tone: theme.ToneMuted}, nil
+	}
+
+	if upgradeErr := upgrade(device); upgradeErr != nil {
+		scope.App.Logger().Error("firmware update failed", "device", name, "error", upgradeErr.Error())
+
+		message := fmt.Sprintf("The firmware of %s could not be updated.", name)
+		failed := support.FailedBecause(verbUpgrade, target, message, upgradeErr)
+
+		return failed,
+			devicesview.UpgradeOutcome{Device: device, Result: "failed", Tone: theme.ToneDanger, Detail: strings.TrimPrefix(failed.Message, message+" ")},
+			humane.Wrap(upgradeErr, message, support.WriteAdvice(upgradeErr)...)
+	}
+
+	return support.Changed(verbUpgrade, target, fmt.Sprintf("Updating %s from %s to %s.", name, device.Version, upgradeTarget(device))),
+		devicesview.UpgradeOutcome{Device: device, Result: "started", Tone: theme.ToneSuccess}, nil
+}
+
+// reportUpgrade prints the outcome of the run: for one named device a
+// notice, for several and for --all a table of every device followed by the
+// tally. A failed device
+// makes the command exit with an error after everything was reported.
+func reportUpgrade(scope *support.Scope, results []support.ActionResult, outcomes []devicesview.UpgradeOutcome, all bool) error {
+	if len(results) == 1 && !all {
+		hints := []string{}
+		if results[0].Status == support.StatusOK {
+			hints = append(hints, "Follow the progress with `unifi devices get`.")
+		}
+
+		if emitErr := scope.ActedOnAll(results, hints...); emitErr != nil {
+			return emitErr
+		}
+
+		return nil
+	}
+
+	started, failed := 0, 0
+
+	for _, result := range results {
+		switch result.Status {
+		case support.StatusOK:
+			started++
+		case support.StatusFailed:
+			failed++
+		}
+	}
+
+	emitErr := scope.Emit(results, func() string {
+		summary := notice.Success(scope.Theme, fmt.Sprintf("Started the firmware update of %s.", countDevices(started)),
+			"Follow the progress with `unifi devices get`.")
+
+		switch {
+		case failed > 0:
+			summary = notice.Error(scope.Theme,
+				fmt.Sprintf("The firmware update failed for %s and was started for %d.", countDevices(failed), started),
+				[]string{"Run the command again for the failed devices once the cause in the table is resolved."}, nil)
+		case started == 0:
+			summary = notice.Info(scope.Theme, "Every named device already runs its latest firmware.")
+		}
+
+		return layout.Rows(1, devicesview.UpgradeResults(scope.Theme, outcomes, scope.Width), summary.Render(scope.Width))
+	})
+	if emitErr != nil {
+		return emitErr
+	}
+
+	if failed > 0 {
+		return support.ExitCodeError{Code: support.ExitError}
+	}
+
+	return nil
 }

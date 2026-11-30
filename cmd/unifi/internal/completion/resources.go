@@ -7,7 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/internal/app"
+	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 )
 
@@ -20,8 +22,11 @@ func ResourceArgs(application *app.App, descriptor resource.Descriptor) Func {
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		candidates, directive := names(cmd, args, toComplete)
 
+		// A candidate may carry a description after a tab.
 		remaining := slices.DeleteFunc(candidates, func(candidate string) bool {
-			return slices.ContainsFunc(args, func(given string) bool { return strings.EqualFold(given, candidate) })
+			name, _, _ := strings.Cut(candidate, "\t")
+
+			return slices.ContainsFunc(args, func(given string) bool { return strings.EqualFold(given, name) })
 		})
 
 		return remaining, directive
@@ -29,22 +34,24 @@ func ResourceArgs(application *app.App, descriptor resource.Descriptor) Func {
 }
 
 // SpecPaths completes the dotted field paths of a configuration kind, as
-// `--unset` takes them. The paths come from the kind's existing objects.
+// `--unset` takes them. When the object is already named on the command
+// line, as in `settings set ntp --unset <Tab>`, only that object's fields
+// are offered; otherwise the fields of every object of the kind.
 func SpecPaths(application *app.App, descriptor resource.Descriptor) Func {
-	return func(cmd *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
-		return specPaths(cmd, application, descriptor), cobra.ShellCompDirectiveNoFileComp
+	return func(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+		return specPaths(cmd, application, descriptor, args), cobra.ShellCompDirectiveNoFileComp
 	}
 }
 
 // SpecAssignments completes the `path=` part of a `--set path=value`
 // assignment and leaves the cursor after the equals sign.
 func SpecAssignments(application *app.App, descriptor resource.Descriptor) Func {
-	return func(cmd *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		if strings.Contains(toComplete, "=") {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 
-		paths := specPaths(cmd, application, descriptor)
+		paths := specPaths(cmd, application, descriptor, args)
 		for index, path := range paths {
 			paths[index] = path + "="
 		}
@@ -53,49 +60,53 @@ func SpecAssignments(application *app.App, descriptor resource.Descriptor) Func 
 	}
 }
 
-// specPaths collects the field paths the objects of a kind use, sorted.
-func specPaths(cmd *cobra.Command, application *app.App, descriptor resource.Descriptor) []string {
-	ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
-	defer cancel()
-
-	session, sessionErr := application.Session(ctx, selection(cmd))
-	if sessionErr != nil {
-		return nil
+// specPaths collects the field paths of the object named by the first
+// argument, or, when none is named or known, of every object of the kind.
+// They are sorted.
+func specPaths(cmd *cobra.Command, application *app.App, descriptor resource.Descriptor, args []string) []string {
+	named := ""
+	if len(args) > 0 {
+		named = strings.ToLower(args[0])
 	}
 
-	manifests, listErr := session.Client.ListResources(ctx, session.Site, descriptor)
-	if listErr != nil {
-		return nil
-	}
+	kind := "paths\x00" + string(descriptor.Kind) + "\x00" + named
 
-	seen := map[string]bool{}
-	for _, manifest := range manifests {
-		collectPaths("", manifest.Spec, seen)
-	}
+	return siteCandidates(cmd, application, kind, func(ctx context.Context, session app.Session) ([]string, bool) {
+		manifests, listErr := session.Client.ListResources(ctx, session.Site, descriptor)
+		if listErr != nil {
+			return nil, false
+		}
 
-	paths := make([]string, 0, len(seen))
-	for path := range seen {
-		paths = append(paths, path)
-	}
+		selected := slices.DeleteFunc(slices.Clone(manifests), func(object api.Manifest) bool {
+			return !strings.EqualFold(object.Metadata.Name, named)
+		})
+		if len(selected) == 0 {
+			selected = manifests
+		}
 
-	slices.Sort(paths)
+		paths := []string{}
+		for _, object := range selected {
+			paths = append(paths, manifest.Paths(object.Spec)...)
+		}
 
-	return paths
+		slices.Sort(paths)
+
+		return slices.Compact(paths), true
+	})
 }
 
-// collectPaths records the path of every leaf below a spec tree.
-func collectPaths(prefix string, tree map[string]any, seen map[string]bool) {
-	for key, value := range tree {
-		path := key
-		if prefix != "" {
-			path = prefix + "." + key
+// KindNames completes the configuration kinds by the name users know them
+// under: the command that manages them, with dashes for spaces, as
+// `unifi export` and `unifi resources get` accept it.
+func KindNames(application *app.App) Func {
+	return func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+		descriptors := application.Registry().All()
+		names := make([]string, 0, len(descriptors))
+
+		for _, descriptor := range descriptors {
+			names = append(names, describe(descriptor.Slug(), descriptor.Description))
 		}
 
-		if object, isObject := value.(map[string]any); isObject && len(object) > 0 {
-			collectPaths(path, object, seen)
-			continue
-		}
-
-		seen[path] = true
+		return names, cobra.ShellCompDirectiveNoFileComp
 	}
 }

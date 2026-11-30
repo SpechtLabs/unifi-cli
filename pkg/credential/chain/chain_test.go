@@ -7,11 +7,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	"github.com/spechtlabs/unifi-cli/pkg/credential"
 	"github.com/spechtlabs/unifi-cli/pkg/credential/chain"
+	"github.com/spechtlabs/unifi-cli/pkg/credential/env"
 	"github.com/spechtlabs/unifi-cli/pkg/credential/mocks"
 )
 
@@ -358,5 +360,185 @@ func TestLoggerNeverSeesSecrets(t *testing.T) {
 		if !strings.Contains(logged, want) {
 			t.Errorf("log lacks %q: %s", want, logged)
 		}
+	}
+}
+
+// The instants the stamp tests use.
+var (
+	earlier = time.Date(2026, time.March, 14, 10, 0, 0, 0, time.UTC)
+	later   = time.Date(2026, time.March, 14, 11, 0, 0, 0, time.UTC)
+)
+
+// environment returns the real read-only store, holding key when it is not
+// empty.
+func environment(key string) credential.Store {
+	return env.New(env.WithLookup(func(string) (string, bool) { return key, key != "" }))
+}
+
+// stamped returns a healthy store that holds key for "home", stored at the
+// given instant; an empty key leaves the store empty.
+func stamped(name string, key string, storedAt time.Time) *mocks.Store {
+	store := mocks.NewStore(name)
+	if key != "" {
+		store.Seed("home", credential.Secret{APIKey: key, UpdatedAt: storedAt})
+	}
+
+	return store
+}
+
+func TestLocatePrefersTheSecretStoredLast(t *testing.T) {
+	t.Parallel()
+
+	brokenFile := backend("file", broken, false)
+
+	cases := []struct {
+		name        string
+		stores      []credential.Store
+		wantKey     string
+		wantBackend string
+	}{
+		{name: "stale keychain copy loses to the newer file", stores: []credential.Store{stamped("keyring", "old", earlier), stamped("file", "new", later)}, wantKey: "new", wantBackend: "file"},
+		{name: "newer keychain copy wins", stores: []credential.Store{stamped("keyring", "new", later), stamped("file", "old", earlier)}, wantKey: "new", wantBackend: "keyring"},
+		{name: "same stamp goes to the higher priority", stores: []credential.Store{stamped("keyring", "first", later), stamped("file", "second", later)}, wantKey: "first", wantBackend: "keyring"},
+		{name: "no stamps go to the higher priority", stores: []credential.Store{stamped("keyring", "first", time.Time{}), stamped("file", "second", time.Time{})}, wantKey: "first", wantBackend: "keyring"},
+		{name: "a stamp beats a secret from before stamps", stores: []credential.Store{stamped("keyring", "legacy", time.Time{}), stamped("file", "new", earlier)}, wantKey: "new", wantBackend: "file"},
+		{name: "the environment wins over any stamp", stores: []credential.Store{environment("from-env"), stamped("keyring", "old", earlier), stamped("file", "new", later)}, wantKey: "from-env", wantBackend: "env"},
+		{name: "an empty environment passes on", stores: []credential.Store{environment(""), stamped("keyring", "old", earlier), stamped("file", "new", later)}, wantKey: "new", wantBackend: "file"},
+		{name: "a broken lower store does not mask an answer", stores: []credential.Store{stamped("keyring", "kept", earlier), brokenFile}, wantKey: "kept", wantBackend: "keyring"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Asking twice shows that the answer does not depend on luck.
+			for range 2 {
+				secret, name, locateErr := chain.New(tc.stores).Locate(context.Background(), "home")
+				if locateErr != nil || secret.APIKey != tc.wantKey || name != tc.wantBackend {
+					t.Fatalf("Locate = %q from %q, %v; want %q from %q", secret.APIKey, name, locateErr, tc.wantKey, tc.wantBackend)
+				}
+			}
+		})
+	}
+}
+
+func TestPutRemovesStaleCopies(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name        string
+		keyring     *mocks.Store
+		file        *mocks.Store
+		wantBackend string
+		wantKeyring string
+		wantFile    string
+		wantWarning bool
+	}{
+		{name: "the file copy goes when the keychain takes the secret", keyring: stamped("keyring", "", earlier), file: stamped("file", "old", earlier), wantBackend: "keyring", wantKeyring: "new"},
+		{name: "nothing to clean", keyring: stamped("keyring", "old", earlier), file: stamped("file", "", earlier), wantBackend: "keyring", wantKeyring: "new"},
+		{name: "a locked keychain keeps its copy and is logged", keyring: locked("old"), file: stamped("file", "", earlier), wantBackend: "file", wantKeyring: "old", wantFile: "new", wantWarning: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			logs := &bytes.Buffer{}
+			store := chain.New([]credential.Store{environment(""), tc.keyring, tc.file},
+				chain.WithLogger(slog.New(slog.NewTextHandler(logs, nil))), chain.WithClock(func() time.Time { return later }))
+
+			name, putErr := store.Put(context.Background(), "home", credential.Secret{APIKey: "new", UpdatedAt: earlier.Add(-time.Hour)})
+			if putErr != nil || name != tc.wantBackend {
+				t.Fatalf("Put = %q, %v; want %q", name, putErr, tc.wantBackend)
+			}
+
+			if got := held(tc.keyring); got.APIKey != tc.wantKeyring {
+				t.Errorf("keyring holds %q, want %q", got.APIKey, tc.wantKeyring)
+			}
+
+			if got := held(tc.file); got.APIKey != tc.wantFile {
+				t.Errorf("file holds %q, want %q", got.APIKey, tc.wantFile)
+			}
+
+			if strings.Contains(logs.String(), "could not be removed") != tc.wantWarning {
+				t.Errorf("warning logged = %v, want %v:\n%s", !tc.wantWarning, tc.wantWarning, logs.String())
+			}
+
+			for _, secret := range []string{"=new", "=old", "new-key", "old-key"} {
+				if strings.Contains(logs.String(), secret) {
+					t.Errorf("log leaks a secret:\n%s", logs.String())
+				}
+			}
+		})
+	}
+}
+
+// locked returns a keychain that holds key for "home" but refuses every
+// call until unlock is called on it.
+func locked(key string) *mocks.Store {
+	store := stamped("keyring", key, earlier)
+	failure := humane.Wrap(credential.UnavailableError{Store: "keyring"}, "Keychain locked.", "Unlock it.")
+
+	store.GetFunc = func(context.Context, string) (credential.Secret, humane.Error) { return credential.Secret{}, failure }
+	store.SetFunc = func(context.Context, string, credential.Secret) humane.Error { return failure }
+	store.DeleteFunc = func(context.Context, string) humane.Error { return failure }
+
+	return store
+}
+
+// unlock makes a locked keychain answer from its contents again.
+func unlock(store *mocks.Store) {
+	store.GetFunc, store.SetFunc, store.DeleteFunc = nil, nil, nil
+}
+
+// held returns what a store holds for "home", whatever its overrides say.
+func held(store *mocks.Store) credential.Secret {
+	getFunc, setFunc, deleteFunc := store.GetFunc, store.SetFunc, store.DeleteFunc
+
+	unlock(store)
+
+	secret, _ := store.Get(context.Background(), "home")
+
+	store.GetFunc, store.SetFunc, store.DeleteFunc = getFunc, setFunc, deleteFunc
+
+	return secret
+}
+
+// TestSecretSavedWhileTheKeychainWasLockedWins replays the reviewed bug: a
+// key saved to the file while the keychain was locked must not lose to the
+// old keychain entry once the keychain is unlocked again.
+func TestSecretSavedWhileTheKeychainWasLockedWins(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	keychain := locked("old-key")
+	file := mocks.NewStore("file")
+	now := later
+	store := chain.New([]credential.Store{environment(""), keychain, file}, chain.WithClock(func() time.Time { return now }))
+
+	if name, putErr := store.Put(ctx, "home", credential.Secret{APIKey: "new-key"}); putErr != nil || name != "file" {
+		t.Fatalf("Put while locked = %q, %v; want the file", name, putErr)
+	}
+
+	unlock(keychain)
+
+	secret, name, locateErr := store.Locate(ctx, "home")
+	if locateErr != nil || secret.APIKey != "new-key" || name != "file" || !secret.UpdatedAt.Equal(later) {
+		t.Fatalf("Locate after unlock = %+v from %q, %v; want the new key from the file", secret.APIKey, name, locateErr)
+	}
+
+	// The next sign-in reaches the keychain again and leaves one copy only.
+	now = later.Add(time.Hour)
+
+	if name, putErr := store.Put(ctx, "home", credential.Secret{APIKey: "newest-key"}); putErr != nil || name != "keyring" {
+		t.Fatalf("Put after unlock = %q, %v; want the keychain", name, putErr)
+	}
+
+	if _, getErr := file.Get(ctx, "home"); !credential.IsNotFound(getErr) {
+		t.Errorf("the file still holds a copy: %v", getErr)
+	}
+
+	if secret, _ := store.Get(ctx, "home"); secret.APIKey != "newest-key" {
+		t.Errorf("Get = %q, want the newest key", secret.APIKey)
 	}
 }

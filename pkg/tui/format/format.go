@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Placeholder is the text shown instead of a value that is unknown.
@@ -254,4 +256,65 @@ func lower(char byte) byte {
 	}
 
 	return char
+}
+
+// timestampLayout is how Timestamp writes a point in time.
+const timestampLayout = "2006-01-02 15:04:05"
+
+// OrPlaceholder returns the value, or the placeholder for an empty one.
+func OrPlaceholder(value string) string {
+	if value == "" {
+		return Placeholder
+	}
+
+	return value
+}
+
+// Plural counts things in words, as in "1 device" or "3 devices". English
+// plurals are irregular, so the caller supplies both forms:
+// Plural(2, "policy", "policies").
+func Plural(count int, singular, plural string) string {
+	if count == 1 || count == -1 {
+		return strconv.Itoa(count) + " " + singular
+	}
+
+	return strconv.Itoa(count) + " " + plural
+}
+
+// Sentence upper-cases the first letter of a text and leaves the rest as it
+// is, so that a phrase such as `port 5 "NAS"` can start a sentence.
+func Sentence(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	if size == 0 || first == utf8.RuneError {
+		return text
+	}
+
+	return string(unicode.ToUpper(first)) + text[size:]
+}
+
+// Timestamp writes a point in time as "2006-01-02 15:04:05" in the given
+// location; a nil location keeps the time's own. The zero time formats as
+// the placeholder.
+func Timestamp(moment time.Time, location *time.Location) string {
+	if moment.IsZero() {
+		return Placeholder
+	}
+
+	if location != nil {
+		moment = moment.In(location)
+	}
+
+	return moment.Format(timestampLayout)
+}
+
+// List joins names for a sentence: "A", "A and B", "A, B and C".
+func List(names []string) string {
+	switch len(names) {
+	case 0:
+		return ""
+	case 1:
+		return names[0]
+	}
+
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }

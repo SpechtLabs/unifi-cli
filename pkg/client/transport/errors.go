@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strings"
 	"syscall"
+	"unicode"
+	"unicode/utf8"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 )
@@ -34,14 +36,68 @@ type StatusError struct {
 	Message string
 }
 
-// Error implements error.
+// Error implements error. The text is what a person reads below the
+// problem, so it gives the controller's own explanation in plain words and
+// leaves method, path and status code to the log and to the fields.
 func (statusError *StatusError) Error() string {
-	text := fmt.Sprintf("%s %s returned HTTP %d", statusError.Method, statusError.Path, statusError.StatusCode)
-	if statusError.Message != "" {
-		text += ": " + statusError.Message
+	if explanation := PlainMessage(statusError.Message); explanation != "" {
+		return "the controller says: " + explanation
 	}
 
-	return text
+	return fmt.Sprintf("the controller answered with status %d (%s) and no explanation", statusError.StatusCode, http.StatusText(statusError.StatusCode))
+}
+
+// legacyCodePrefix starts the error codes of the controller's internal API.
+const legacyCodePrefix = "api.err."
+
+// plainCodes maps error codes of the controller's internal API to sentences.
+var plainCodes = map[string]string{
+	"NoPermission":        "this API key is read-only or may not do this",
+	"LoginRequired":       "the API key or session is not accepted",
+	"Invalid":             "the request is not valid",
+	"InvalidObject":       "the object is not valid",
+	"InvalidPayload":      "the request is not valid",
+	"InvalidArgs":         "the request is not valid",
+	"NotFound":            "the object does not exist",
+	"ObjectNotFound":      "the object does not exist",
+	"IdInvalid":           "the object does not exist",
+	"NameDuplicated":      "the name is already in use",
+	"NoSiteContext":       "the site does not exist or is not accessible",
+	"InvalidSite":         "the site does not exist or is not accessible",
+	"UnknownDevice":       "the device is not known",
+	"UnknownUser":         "the client is not known",
+	"UnknownStation":      "the client is not known",
+	"InvalidPortIdx":      "the device has no such port",
+	"PortPoeNotSupported": "the port does not supply PoE",
+	"ObjectReferredBy":    "the object is still in use by another object",
+	"CannotDeleteObject":  "the object is built in and cannot be deleted",
+}
+
+// PlainMessage turns a server message into words a person can read: an
+// error code of the internal API such as "api.err.NoPermission" becomes a
+// sentence, an unknown code is spelled out, and any other message is kept.
+func PlainMessage(message string) string {
+	code, isCode := strings.CutPrefix(strings.TrimSpace(message), legacyCodePrefix)
+	if !isCode {
+		return strings.TrimSpace(message)
+	}
+
+	if sentence, known := plainCodes[code]; known {
+		return sentence
+	}
+
+	// "SomethingNew" reads as "something new".
+	var words strings.Builder
+
+	for index, letter := range code {
+		if unicode.IsUpper(letter) && index > 0 {
+			words.WriteByte(' ')
+		}
+
+		words.WriteRune(unicode.ToLower(letter))
+	}
+
+	return words.String()
 }
 
 // IsStatus reports whether err carries a StatusError with the given code.
@@ -103,16 +159,59 @@ func nestedErrorMessage(raw json.RawMessage) string {
 	return ""
 }
 
+// truncate shortens a server message to maxMessageLength bytes without
+// cutting a character in half, and drops HTML pages altogether.
 func truncate(text string) string {
 	if strings.HasPrefix(text, "<") {
 		return ""
 	}
 
-	if len(text) > maxMessageLength {
-		return text[:maxMessageLength] + "…"
+	if len(text) <= maxMessageLength {
+		return text
 	}
 
-	return text
+	cut := maxMessageLength
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+
+	return text[:cut] + "…"
+}
+
+// RedirectError is a redirect that was not followed, because it leads to
+// another origin (and would carry the credentials there) or because the
+// server keeps redirecting.
+type RedirectError struct {
+	// From is the origin the request was sent to, as scheme://host:port.
+	From string
+
+	// To is the origin the server redirected to.
+	To string
+
+	// Loop reports that the redirect stayed on the origin but was one of
+	// too many in a row.
+	Loop bool
+}
+
+// Error implements error.
+func (redirectError *RedirectError) Error() string {
+	if redirectError.Loop {
+		return "too many redirects on " + redirectError.From
+	}
+
+	return "refused the redirect from " + redirectError.From + " to another origin, " + redirectError.To
+}
+
+// TooLargeError is a response that exceeds what the client is willing to
+// read into memory.
+type TooLargeError struct {
+	// Limit is the largest accepted response body in bytes.
+	Limit int64
+}
+
+// Error implements error.
+func (tooLarge *TooLargeError) Error() string {
+	return fmt.Sprintf("the response is larger than %d MiB", tooLarge.Limit>>20)
 }
 
 // problem maps the failed response to a humane error.
@@ -127,7 +226,7 @@ func (statusError *StatusError) problem() humane.Error {
 			"Use an API key that belongs to an administrator with write access; keys of view-only administrators can only read.",
 			"Run `unifi login` to switch to a different API key.")
 	case statusError.StatusCode == http.StatusNotFound:
-		return humane.Wrap(statusError, fmt.Sprintf("The controller does not know %q.", statusError.Path),
+		return humane.Wrap(statusError, "The controller does not know the requested object or endpoint.",
 			"Check that the object still exists; it may have been deleted in the meantime.",
 			"Update the UniFi Network application: the official API needs Network 9.0 or newer, and newer endpoints need newer versions.",
 			"Run `unifi ctx get` to check that the context points at the Network application of the right controller.")
@@ -136,12 +235,12 @@ func (statusError *StatusError) problem() humane.Error {
 			"Wait a minute and try again.",
 			"Reduce how often scripts call the CLI against this controller.")
 	case statusError.StatusCode >= http.StatusInternalServerError:
-		return humane.Wrap(statusError, fmt.Sprintf("The controller failed to handle the request (HTTP %d).", statusError.StatusCode),
+		return humane.Wrap(statusError, "The controller failed to handle the request.",
 			"Try again in a moment; the Network application may be restarting or updating.",
 			"Check the controller's health in its web interface, and its server log if the problem persists.")
 	default:
-		return humane.Wrap(statusError, fmt.Sprintf("The controller rejected the request (HTTP %d).", statusError.StatusCode),
-			"Read the controller's message above and correct the values you sent.",
+		return humane.Wrap(statusError, "The controller rejected the request.",
+			"Correct the values the controller did not accept and run the command again.",
 			"Run the command with `--help` to check the expected arguments.")
 	}
 }
@@ -150,7 +249,17 @@ func (statusError *StatusError) problem() humane.Error {
 func transportProblem(err error, baseURL string) humane.Error {
 	var dnsError *net.DNSError
 
+	var redirectError *RedirectError
+
 	switch {
+	case errors.As(err, &redirectError) && redirectError.Loop:
+		return humane.Wrap(redirectError, fmt.Sprintf("The server at %q keeps redirecting.", redirectError.From),
+			"Check the controller address with `unifi ctx get`; it may point at a login page instead of the API.")
+	case errors.As(err, &redirectError):
+		return humane.Wrap(redirectError, fmt.Sprintf("The server redirected the request to %q, and the API key is not sent to another address.", redirectError.To),
+			"Check the controller address with `unifi ctx get`; if the controller moved, set the new address (scheme, host and port must match).",
+			"If you are on a guest or hotel network, sign in to its captive portal first.",
+			"If a proxy sits between you and the controller, check that it forwards to the controller instead of redirecting.")
 	case errors.Is(err, context.Canceled):
 		return humane.Wrap(err, "The request was canceled.",
 			"Run the command again if you did not mean to interrupt it.")

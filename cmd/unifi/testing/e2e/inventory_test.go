@@ -367,12 +367,13 @@ var _ = Describe("Devices", func() {
 		Expect(off.stdout).To(ContainSubstring("stopped blinking"))
 	})
 
-	It("refuses to update a device that is up to date", func() {
+	It("says so, without failing, when a device is already up to date", func() {
 		upgrade := cli.run("devices", "upgrade", "AP Office", "--yes")
 
-		Expect(upgrade).To(exitWith(1))
-		Expect(upgrade.stderr).To(ContainSubstring("already runs its latest firmware"))
-		Expect(upgrade.stderr).To(ContainSubstring("--upgradable"))
+		Expect(upgrade).To(succeed())
+		Expect(upgrade.stdout).To(ContainSubstring("AP Office already runs its latest firmware"))
+		Expect(upgrade.stdout).NotTo(ContainSubstring("✓"), "nothing was started")
+		Expect(upgrade.stderr).To(BeEmpty())
 	})
 })
 

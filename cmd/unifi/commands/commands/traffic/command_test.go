@@ -29,7 +29,7 @@ func TestTraffic(t *testing.T) {
 				{Args: []string{"traffic", "rules", "get"}, WantStdout: []string{"DESCRIPTION", "ACTION", "MATCHING", "Kids bedtime"}},
 				{Args: []string{"traffic", "rules", "create", "Block games at night", "--action", "BLOCK", "--matching", "INTERNET", "--enabled=true", "--set", "schedule={mode: ALWAYS}"}, WantStdout: []string{`Created the traffic rule "Block games at night".`}},
 				{Args: []string{"traffic", "rules", "get", "Block games at night", "--output", "json"}, WantStdout: []string{`"kind": "TrafficRule"`, `"action": "BLOCK"`, `"matching_target": "INTERNET"`, `"mode": "ALWAYS"`}},
-				{Args: []string{"traffic", "rules", "disable", "Block games at night"}, WantStdout: []string{`Disabled the traffic rule "Block games at night".`}},
+				{Args: []string{"traffic", "rules", "disable", "Block games at night", "--yes"}, WantStdout: []string{`Disabled the traffic rule "Block games at night".`}},
 				{Args: []string{"traffic", "rules", "set", "Block games at night", "--action", "ALLOW"}, WantStdout: []string{"action: BLOCK", "ALLOW"}},
 				{Args: []string{"traffic", "rules", "get", "--filter", "enabled=false"}, WantStdout: []string{"Block games at night", "Kids bedtime"}, NotStdout: []string{"Limit guest bandwidth"}},
 				{Args: []string{"traffic", "rules", "delete", "Block games at night", "--yes"}, WantStdout: []string{`Deleted the traffic rule "Block games at night".`}},
@@ -39,8 +39,8 @@ func TestTraffic(t *testing.T) {
 		{
 			name: "routes and lists are separate subjects",
 			steps: []resourcetest.Step{
-				{Args: []string{"traffic", "routes", "get"}, WantStdout: []string{"Streaming via Privacy VPN", "DOMAIN", "INTERFACE", "Privacy VPN  ", "Nordlicht Fiber"}},
-				{Args: []string{"traffic", "lists", "get"}, WantStdout: []string{"Web Ports", "PORTS", "80, 443, 8080-8090"}},
+				{Args: []string{"traffic", "routes", "get"}, WantStdout: []string{"Streaming via Privacy VPN", "Domain", "INTERFACE", "Privacy VPN  ", "Nordlicht Fiber"}},
+				{Args: []string{"traffic", "lists", "get"}, WantStdout: []string{"Web Ports", "Ports", "80, 443, 8080-8090"}},
 				{Args: []string{"traffic", "lists", "set", "Web Ports", "--set", "items=[{type: PORT_NUMBER, value: 8443}]"}, WantStdout: []string{`Updated the traffic matching list "Web Ports".`}},
 				{Args: []string{"traffic", "lists", "get", "Web Ports"}, WantStdout: []string{"8443"}, NotStdout: []string{"8080-8090"}},
 			},

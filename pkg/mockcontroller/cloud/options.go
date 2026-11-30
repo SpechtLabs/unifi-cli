@@ -13,6 +13,22 @@ type options struct {
 	logger *slog.Logger
 
 	maxKeys int
+
+	credentials    Credentials
+	signInDisabled bool
+}
+
+// Credentials is what the fake UI account signs in with.
+type Credentials struct {
+	// Username is the e-mail address of the account.
+	Username string
+
+	// Password is the account's password.
+	Password string
+
+	// OneTimeCode is the one-time code the account accepts as its second
+	// factor.
+	OneTimeCode string
 }
 
 // Option configures a Server.
@@ -41,6 +57,23 @@ func WithMaxAPIKeys(maxKeys int) Option {
 	return func(options *options) { options.maxKeys = maxKeys }
 }
 
+// WithDemoCredentials replaces the credentials of the demo account. Empty
+// values keep DemoUsername, DemoPassword and DemoOneTimeCode, which are
+// public: anyone who can reach a server that accepts them can sign in and
+// create API keys.
+func WithDemoCredentials(username, password, oneTimeCode string) Option {
+	return func(options *options) {
+		options.credentials = Credentials{Username: username, Password: password, OneTimeCode: oneTimeCode}
+	}
+}
+
+// WithSignInDisabled makes the server refuse every sign-in. Use it for a
+// server that is reachable from other machines and has only the public demo
+// credentials; API keys keep working.
+func WithSignInDisabled() Option {
+	return func(options *options) { options.signInDisabled = true }
+}
+
 // resolveOptions applies the option functions and fills defaults.
 func resolveOptions(optionFunctions []Option) options {
 	resolved := options{}
@@ -57,6 +90,18 @@ func resolveOptions(optionFunctions []Option) options {
 
 	if resolved.clock == nil {
 		resolved.clock = time.Now
+	}
+
+	if resolved.credentials.Username == "" {
+		resolved.credentials.Username = DemoUsername
+	}
+
+	if resolved.credentials.Password == "" {
+		resolved.credentials.Password = DemoPassword
+	}
+
+	if resolved.credentials.OneTimeCode == "" {
+		resolved.credentials.OneTimeCode = DemoOneTimeCode
 	}
 
 	if resolved.maxKeys <= 0 {

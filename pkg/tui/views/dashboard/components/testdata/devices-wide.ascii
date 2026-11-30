@@ -1,0 +1,10 @@
+DEVICE                   MODEL                IP              UPTIME  CLIENTS  CPU         MEMORY
+● Dream Machine Pro Max  UDM Pro Max          192.168.1.1     41d 5h        0  █░░░░  14%  ███░░  62%
+● Core Switch            USW Pro Max 24 PoE   192.168.99.2    41d 4h       14  █░░░░ 9.6%  ██░░░  38%
+● Garage Switch          USW Lite 8 PoE       192.168.99.4    41d 4h        3  █░░░░ 4.3%  █░░░░  30%
+● Office Switch          USW Flex 2.5G 8 PoE  192.168.99.3    19d 7h        5  █░░░░ 6.1%  ██░░░  44%
+▲ USW Flex Mini          USW Flex Mini        192.168.1.47   pending        -  -           -
+✗ AP Garden              U7 Outdoor           192.168.99.14  offline        -  -           -
+● AP Hallway Mesh        U6 Mesh              192.168.99.13   6d 11h        9  █░░░░  17%  ███░░  53%
+● AP Living Room         U7 Pro               192.168.99.11   23d 2h       11  █░░░░  12%  ██░░░  47%
+● AP Office              U7 Pro Max           192.168.99.12   19d 7h        4  █░░░░ 8.4%  ██░░░  45%

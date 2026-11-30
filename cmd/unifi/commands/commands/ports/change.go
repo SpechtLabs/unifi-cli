@@ -14,26 +14,8 @@ import (
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/query"
-	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
-
-// writeAdvice is the advice for a change the controller refused.
-const writeAdvice = "Check that your API key may change the network; read-only keys cannot."
-
-// Change is the structured form of a completed port change.
-type Change struct {
-	// Status is "ok".
-	Status string `json:"status" yaml:"status"`
-
-	// Device is the name of the device the ports belong to.
-	Device string `json:"device" yaml:"device"`
-
-	// Ports lists the numbers of the changed ports.
-	Ports []int `json:"ports" yaml:"ports"`
-
-	// Changes describes what was done, one sentence per change.
-	Changes []string `json:"changes" yaml:"changes"`
-}
 
 // target is what a port verb acts on: ports of one device.
 type target struct {
@@ -77,33 +59,64 @@ func resolveTargets(scope *support.Scope, deviceReference, spec string) (target,
 func (target target) apply(scope *support.Scope, patch api.PortPatch) humane.Error {
 	for _, port := range target.ports {
 		if setErr := target.session.Client.SetPort(scope.Context(), target.session.Site, target.device, port.Idx, patch); setErr != nil {
-			return humane.Wrap(setErr, fmt.Sprintf("%s of %q could not be changed.", capitalize(portLabel(port)), target.device.Name),
-				writeAdvice,
-				fmt.Sprintf("Check the port with `unifi ports get %q %d`.", target.device.Name, port.Idx))
+			return humane.Wrap(setErr, fmt.Sprintf("%s of %q could not be changed.", format.Sentence(portLabel(port)), target.device.Name),
+				append(support.WriteAdvice(setErr),
+					fmt.Sprintf("Check the port with `unifi ports get %q %d`.", target.device.Name, port.Idx))...)
 		}
 	}
 
 	return nil
 }
 
-// report prints what was done: the first change as the headline, further
-// ones below it.
-func (target target) report(scope *support.Scope, changes []string, hints ...string) humane.Error {
+// result names the target in an action result.
+func (target target) result() support.ActionTarget {
 	numbers := make([]int, 0, len(target.ports))
 	for _, port := range target.ports {
 		numbers = append(numbers, port.Idx)
 	}
 
-	result := Change{Status: "ok", Device: target.device.Name, Ports: numbers, Changes: changes}
+	return support.ActionTarget{
+		Kind: support.TargetPort, Name: target.device.Name, ID: target.device.ID, MAC: target.device.MAC, Ports: numbers,
+	}
+}
 
-	return scope.Emit(result, func() string {
-		return notice.New(scope.Theme,
-			notice.WithKind(notice.KindSuccess),
-			notice.WithMessage(changes[0]),
-			notice.WithDetails(changes[1:]...),
-			notice.WithHints(hints...),
-		).Render(scope.Width)
-	})
+// report prints what was done: the first change as the headline, further
+// ones below it.
+func (target target) report(scope *support.Scope, verb string, changes []string, hints ...string) humane.Error {
+	return scope.Acted(support.Changed(verb, target.result(), changes...), hints...)
+}
+
+// unchanged reports that the ports already are the way the verb leaves them.
+func (target target) unchanged(scope *support.Scope, verb, message string) humane.Error {
+	return scope.Acted(support.Unchanged(verb, target.result(), message))
+}
+
+// only returns the target narrowed to the ports a change still has to be
+// made to.
+func (target target) only(needsChange func(port api.Port) bool) target {
+	narrowed := target
+	narrowed.ports = make([]api.Port, 0, len(target.ports))
+
+	for _, port := range target.ports {
+		if needsChange(port) {
+			narrowed.ports = append(narrowed.ports, port)
+		}
+	}
+
+	return narrowed
+}
+
+// live reports whether any port of the target carries something right now:
+// it has link, or it delivers power. Only taking such a port down is worth
+// a question; a port nothing hangs on can be changed without one.
+func (target target) live() bool {
+	for _, port := range target.ports {
+		if port.Up || port.PoEActive {
+			return true
+		}
+	}
+
+	return false
 }
 
 // requireNotUplink refuses to cut the port a device reaches the network
@@ -120,7 +133,7 @@ func (target target) requireNotUplink(force bool, verb string) humane.Error {
 
 		return humane.New(
 			fmt.Sprintf("%s is the uplink of %q, so the command would cut the device off from the network.",
-				capitalize(portLabel(port)), target.device.Name),
+				format.Sentence(portLabel(port)), target.device.Name),
 			fmt.Sprintf("Once the uplink is down the controller cannot reach %q to turn it back on; someone has to do that on site.", target.device.Name),
 			fmt.Sprintf("Pass `--force` if you really want to %s the uplink.", verb))
 	}
@@ -148,7 +161,7 @@ func (target target) requirePoE() humane.Error {
 	}
 
 	return humane.New(
-		fmt.Sprintf("%s of %q %s not supply PoE.", capitalize(strings.Join(incapable, ", ")), target.device.Name, verb),
+		fmt.Sprintf("%s of %q %s not supply PoE.", format.Sentence(strings.Join(incapable, ", ")), target.device.Name, verb),
 		poeAdvice(target.device),
 		fmt.Sprintf("See what every port delivers with `unifi ports get %q`.", target.device.Name))
 }
@@ -219,19 +232,10 @@ func (target target) portsLabel() string {
 	return "ports " + ranges(numbers)
 }
 
-// capitalize upper-cases the first letter of a sentence.
-func capitalize(sentence string) string {
-	if sentence == "" {
-		return sentence
-	}
-
-	return strings.ToUpper(sentence[:1]) + sentence[1:]
-}
-
 // devicePortsThen completes `<device> <port>` and then a fixed set of values
 // for the third argument.
 func devicePortsThen(application *app.App, values ...string) completion.Func {
-	devicePorts := completion.DevicePorts(application)
+	devicePorts := completion.SwitchPorts(application)
 
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		if len(args) == 2 {

@@ -49,7 +49,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi port-forwards create Minecraft --protocol tcp_udp --port 25565 --to 192.168.40.30 --to-port 25565
-unifi port-forwards create Minecraft -f port-forwards.yaml
+unifi port-forwards create Minecraft --filename port-forwards.yaml
 unifi port-forwards create Minecraft -f - < spec.yaml
 ```
 
@@ -57,14 +57,17 @@ unifi port-forwards create Minecraft -f - < spec.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--enabled` | whether the rule is active |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--enabled` | whether the rule is active; turn it off with --enabled=false |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--port <string>` | WAN port or port range |
 | `--protocol <string>` | protocol to forward: tcp, udp, tcp\_udp |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--source <string>` | allowed source address, or any |
 | `--to <string>` | address of the device that receives the traffic |
 | `--to-port <string>` | port on the receiving device |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi port-forwards delete
 
@@ -110,8 +113,10 @@ unifi port-forwards describe <name> [flags]
 
 Show every field of one port forward.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi port-forwards set <name> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi port-forwards set <name> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -156,6 +161,7 @@ unifi port-forwards disable Minecraft
 | Flag | Description |
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi port-forwards edit
 
@@ -190,7 +196,9 @@ unifi port-forwards edit Minecraft   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi port-forwards enable
 
@@ -216,6 +224,7 @@ unifi port-forwards enable Minecraft
 | Flag | Description |
 | --- | --- |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi port-forwards get
 
@@ -240,7 +249,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, protocol, wan-port, forward-to, port, enabled,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, protocol, wan-port, forward-to, port, enabled,
 or any field path.
 
 **Examples**
@@ -257,7 +266,7 @@ unifi port-forwards get --output yaml > port-forwards.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -280,7 +289,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi port-forwards describe <name>`.
+Find the field paths with `unifi port-forwards get <name> --output yaml`.
 
 **Examples**
 
@@ -295,15 +304,18 @@ unifi port-forwards set Minecraft --unset <path>
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
-| `--enabled` | whether the rule is active |
+| `--enabled` | whether the rule is active; turn it off with --enabled=false |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--port <string>` | WAN port or port range |
 | `--protocol <string>` | protocol to forward: tcp, udp, tcp\_udp |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--source <string>` | allowed source address, or any |
 | `--to <string>` | address of the device that receives the traffic |
 | `--to-port <string>` | port on the receiving device |
 | `--unset <path>` | clear a field by its path, repeatable: the controller's internal API keeps the key and stores an empty value |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
 
@@ -313,6 +325,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

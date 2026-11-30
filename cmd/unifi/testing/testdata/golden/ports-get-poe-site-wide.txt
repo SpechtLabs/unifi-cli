@@ -1,0 +1,22 @@
+$ unifi ports get --poe
+exit: 0
+--- stdout ---
+Core Switch  68.9 W in use across 6 ports
+ #  NAME               DRAW                  MODE  CONNECTED TO
+18  Office Switch      ████████████  38.5 W  auto  Office Switch
+17  AP Living Room     ████░░░░░░░░  14.2 W  auto  AP Living Room
+10  Camera Driveway    ██░░░░░░░░░░   5.3 W  auto  Camera Driveway
+ 9  Camera Front Door  █░░░░░░░░░░░   4.1 W  auto  Camera Front Door
+11  Camera Backyard    █░░░░░░░░░░░   3.9 W  auto  Camera Backyard
+12  Intercom           █░░░░░░░░░░░   2.8 W  auto  Intercom
+
+Garage Switch  4.4 W in use across 1 port
+#  NAME           DRAW                 MODE  CONNECTED TO
+2  Camera Garage  █░░░░░░░░░░░  4.4 W  auto  Camera Garage
+
+Office Switch  26.2 W in use across 3 ports
+#  NAME              DRAW                  MODE  CONNECTED TO
+2  AP Office         ██████░░░░░░  17.8 W  auto  AP Office
+6  Raspberry Pi Lab  ██░░░░░░░░░░   4.9 W  auto  Raspberry Pi Lab
+5  Desk Phone        █░░░░░░░░░░░   3.4 W  auto  Desk Phone
+--- stderr ---

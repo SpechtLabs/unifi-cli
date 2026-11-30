@@ -13,7 +13,8 @@ exit: 0
   "account": "local",
   "type": "local",
   "controller": "udm",
-  "site": "Default"
+  "site": "Default",
+  "target": "http://controller.test"
 }
 --- stderr ---
 

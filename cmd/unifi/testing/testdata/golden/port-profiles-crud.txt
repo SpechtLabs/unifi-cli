@@ -16,12 +16,12 @@ $ unifi port-profiles get
 exit: 0
 --- stdout ---
 NAME      FORWARD   POE
-All       all       auto
-Cameras   native    off
-Disabled  disabled  off
-IoT       native    auto
-Trunk     all       auto
-Trusted   native    auto
+All       All       auto
+Cameras   Native    off
+Disabled  Disabled  off
+IoT       Native    auto
+Trunk     All       auto
+Trusted   Native    auto
 --- stderr ---
 
 $ unifi port-profiles delete Cameras --yes

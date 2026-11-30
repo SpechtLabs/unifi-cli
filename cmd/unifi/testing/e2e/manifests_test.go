@@ -3,6 +3,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,7 +68,8 @@ var _ = Describe("Configuration as code", func() {
 			export := ordered.run("export", "networks", "port-profiles", "--dir", directory)
 
 			Expect(export).To(succeed())
-			Expect(export.stdout).To(ContainSubstring("Exported 11 objects into 11 files"))
+			Expect(export.stdout).To(BeEmpty(), "standard output is for manifests only")
+			Expect(export.stderr).To(ContainSubstring("Exported 11 objects into 11 files"))
 			Expect(iotFile).To(BeARegularFile())
 			Expect(filepath.Join(directory, "default", "port-profiles", "trunk.yaml")).To(BeARegularFile())
 
@@ -207,7 +209,7 @@ var _ = Describe("Configuration as code", func() {
 
 		toFile := cli.run("export", "networks", "--file", file)
 		Expect(toFile).To(succeed())
-		Expect(toFile.stdout).To(ContainSubstring("Exported 6 objects"))
+		Expect(toFile.stderr).To(ContainSubstring("Exported 6 objects"))
 		Expect(readFile(file)).To(ContainSubstring("kind: Network"))
 		Expect(cli.run("diff", "-f", file)).To(succeed())
 
@@ -228,6 +230,15 @@ var _ = Describe("Configuration as code", func() {
 		Expect(diff.stderr).To(ContainSubstring("zoneId"))
 		Expect(diff.stderr).To(ContainSubstring(`site "Lake House" does not have`))
 
+		By("refusing the apply as well, before it changes anything")
+		lakeBefore := cli.run("networks", "get", "--site", siteLake)
+
+		apply := cli.runWithInput(export.stdout, "apply", "-f", "-", "--site", siteLake)
+		Expect(apply).To(exitWith(1))
+		Expect(apply.stderr).To(ContainSubstring("zoneId"))
+		Expect(apply.stdout).NotTo(ContainSubstring("✓"))
+		Expect(cli.run("networks", "get", "--site", siteLake).stdout).To(Equal(lakeBefore.stdout))
+
 		By("applying a manifest without references to the other site instead")
 		DeferCleanup(func() { cli.run("networks", "delete", "E2E Portable", "--yes", "--site", siteLake) })
 
@@ -239,6 +250,46 @@ var _ = Describe("Configuration as code", func() {
 		Expect(cli.runWithInput(portable, "apply", "-f", "-", "--site", siteLake)).To(succeed())
 		Expect(cli.run("networks", "get", "E2E Portable", "--site", siteLake)).To(succeed())
 		Expect(cli.run("networks", "get", "E2E Portable")).To(exitWith(1), "the default site is untouched")
+	})
+
+	It("gives objects that share a name files of their own in an exported directory", func() {
+		directory := filepath.Join(cli.home, "dns")
+
+		export := cli.run("export", "dns", "--dir", directory)
+		Expect(export).To(succeed())
+
+		By("writing both records of nas.home.arpa")
+		Expect(filepath.Join(directory, "default", "dns", "nas-home-arpa.yaml")).To(BeARegularFile())
+		Expect(filepath.Join(directory, "default", "dns", "nas-home-arpa-2.yaml")).To(BeARegularFile())
+
+		first := readFile(filepath.Join(directory, "default", "dns", "nas-home-arpa.yaml"))
+		second := readFile(filepath.Join(directory, "default", "dns", "nas-home-arpa-2.yaml"))
+		Expect(first).NotTo(Equal(second))
+		Expect(first + second).To(ContainSubstring("A_RECORD"))
+		Expect(first + second).To(ContainSubstring("AAAA_RECORD"))
+
+		By("writing as many files as it reports objects")
+		entries, readErr := os.ReadDir(filepath.Join(directory, "default", "dns"))
+		Expect(readErr).NotTo(HaveOccurred())
+		Expect(export.stderr).To(ContainSubstring(fmt.Sprintf("Exported %d objects into %d files", len(entries), len(entries))))
+
+		By("telling the two apart again when the directory is compared with the site")
+		Expect(cli.run("diff", "-f", directory, "--recursive")).To(succeed())
+
+		By("naming the same files on a second export, so that the directory diffs cleanly")
+		Expect(cli.run("export", "dns", "--dir", directory)).To(succeed())
+		Expect(readFile(filepath.Join(directory, "default", "dns", "nas-home-arpa.yaml"))).To(Equal(first))
+		Expect(readFile(filepath.Join(directory, "default", "dns", "nas-home-arpa-2.yaml"))).To(Equal(second))
+	})
+
+	It("rejects a manifest that names its kind the way the commands do", func() {
+		plural := strings.Replace(networkManifest("E2E Plural", "248"), "kind: Network", "kind: networks", 1)
+
+		apply := cli.runWithInput(plural, "apply", "-f", "-")
+
+		Expect(apply).To(exitWith(1))
+		Expect(apply.stderr).To(ContainSubstring("kind: Network"), "the error names the spelling that works")
+		Expect(cli.run("networks", "get", "E2E Plural")).To(exitWith(1))
 	})
 
 	It("explains manifests it cannot use", func() {
@@ -282,8 +333,8 @@ var _ = Describe("Configuration as code", func() {
 		resources := cli.run("resources", "get")
 
 		Expect(resources).To(succeed())
-		Expect(resources.stdout).To(MatchRegexp(`Network\s+unifi networks\s+official`))
-		Expect(resources.stdout).To(MatchRegexp(`Setting\s+unifi settings\s+internal`))
+		Expect(resources.stdout).To(MatchRegexp(`unifi networks\s+Network\s+networks\s+official`))
+		Expect(resources.stdout).To(MatchRegexp(`unifi settings\s+Setting\s+settings\s+internal`))
 	})
 
 	It("rejects a manifest whose field has the wrong type", func() {

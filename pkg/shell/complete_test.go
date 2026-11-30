@@ -1,13 +1,19 @@
 package shell_test
 
 import (
+	"context"
 	"reflect"
 	"testing"
 	"time"
 
+	humane "github.com/sierrasoftworks/humane-errors-go"
+
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
 	"github.com/spechtlabs/unifi-cli/pkg/shell/mocks"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/plain"
 )
 
 // texts returns the texts of candidates.
@@ -30,7 +36,7 @@ func TestComplete(t *testing.T) {
 		want   []string
 		from   int
 	}{
-		{name: "empty line lists the commands", line: "", cursor: -1, want: []string{"show", "configure", "site", "reload", "locate", "upgrade", "block", "unblock", "kick", "exit", "end", "quit", "logout", "help"}, from: 0},
+		{name: "empty line lists the commands", line: "", cursor: -1, want: []string{"show", "configure", "site", "reload", "locate", "upgrade", "block", "unblock", "kick", "exit", "end", "quit", "logout", "help", "clear"}, from: 0},
 		{name: "first keyword", line: "sh", cursor: -1, want: []string{"show"}, from: 0},
 		{name: "several keywords", line: "s", cursor: -1, want: []string{"show", "site"}, from: 0},
 		{name: "upper case prefix", line: "SH", cursor: -1, want: []string{"show"}, from: 0},
@@ -132,7 +138,7 @@ func TestCompleteNeverTouchesTheNetwork(t *testing.T) {
 func TestCacheRefresh(t *testing.T) {
 	now := unifimocks.ReferenceTime()
 	backend := mocks.NewBackend()
-	engine := shell.New(backend, shell.WithClock(func() time.Time { return now }))
+	engine := shell.New(backend, shell.WithRenderer(plain.Renderer{}), shell.WithClock(func() time.Time { return now }))
 
 	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil {
 		t.Fatalf("refresh: %v", refreshErr)
@@ -211,5 +217,145 @@ func TestRefreshReportsFailuresButKeepsWorking(t *testing.T) {
 
 	if candidates, _ := engine.Complete("reload c", 8); len(candidates) != 1 {
 		t.Errorf("completion after recovery offers %q", texts(candidates))
+	}
+}
+
+// A refresh that is still in flight when the site is switched must not
+// fill the cache with the names of the site the shell has left.
+func TestRefreshOfAnOlderSiteIsDropped(t *testing.T) {
+	engine, backend := newShell(t)
+
+	switched := false
+
+	backend.Controller.DevicesFunc = func(_ context.Context, site api.Site) ([]api.Device, humane.Error) {
+		if !switched {
+			// The user switches sites while the list request is under way.
+			switched = true
+
+			if result := engine.Execute(t.Context(), "site Lake House"); result.Err != nil {
+				t.Errorf("site switch: %v", result.Err)
+			}
+		}
+
+		return []api.Device{{Name: "Device of " + site.Name, MAC: "02:00:00:00:00:01"}}, nil
+	}
+
+	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil {
+		t.Fatalf("refresh: %v", refreshErr)
+	}
+
+	if candidates, _ := engine.Complete("reload ", 7); len(candidates) != 0 {
+		t.Errorf("names of the old site are offered after the switch: %q", texts(candidates))
+	}
+
+	if !engine.Stale() {
+		t.Errorf("the cache counts as fresh although the refresh belonged to the old site")
+	}
+
+	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil {
+		t.Fatalf("refresh: %v", refreshErr)
+	}
+
+	candidates, _ := engine.Complete("reload ", 7)
+	if got := texts(candidates); !reflect.DeepEqual(got, []string{`"Device of Lake House"`}) {
+		t.Errorf("after refreshing on the new site, completion offers %q", got)
+	}
+}
+
+// count returns how often the controller was asked for something.
+func count(backend *mocks.Backend, method string) int {
+	return len(calls(backend, method))
+}
+
+// Name lookups fetch only what they need, and a line never fetches the
+// same list twice.
+func TestLookupsFetchOnlyWhatALineNeeds(t *testing.T) {
+	cases := []struct {
+		name      string
+		setup     []string
+		line      string
+		devices   int
+		clients   int
+		sites     int
+		summaries int
+		full      int
+	}{
+		{name: "unquoted device name", line: "show interfaces Core Switch", devices: 1},
+		{name: "quoted device name", line: `show interfaces "Core Switch"`, devices: 1},
+		{name: "unquoted device and port", line: "show interfaces Core Switch Office Desk", devices: 1},
+		{name: "devices", line: "show devices", devices: 1},
+		{name: "unquoted client name", line: "block Pixel 9", clients: 1},
+		{name: "topology", line: "show topology", devices: 1, clients: 1},
+		{name: "a kind", line: "show port-profiles", summaries: 1},
+		{name: "a kind whose table needs a field summaries lack", line: "show networks", summaries: 1, full: 1},
+		{name: "a kind with a reference", line: "show wifi", summaries: 2},
+		{name: "site by unquoted name", line: "site Lake House", sites: 2},
+		{name: "entering an interface", setup: []string{"conf t"}, line: "interface Core Switch NAS", devices: 1},
+		{name: "a port command", setup: []string{"conf t", "interface Core Switch NAS"}, line: "poe auto"},
+		{name: "a profile by name", setup: []string{"conf t", "interface Core Switch NAS"}, line: "profile All", summaries: 1},
+		{name: "no command at all", line: "show version"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, backend := newShell(t)
+			run(t, engine, tc.setup...)
+			backend.Controller.ResetCalls()
+
+			run(t, engine, tc.line)
+
+			got := []int{
+				count(backend, unifimocks.MethodDevices), count(backend, unifimocks.MethodClients), count(backend, unifimocks.MethodSites),
+				count(backend, unifimocks.MethodListSummaries), count(backend, unifimocks.MethodListResources),
+			}
+			want := []int{tc.devices, tc.clients, tc.sites, tc.summaries, tc.full}
+
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%q made [devices clients sites summaries full] = %v requests, want %v", tc.line, got, want)
+			}
+		})
+	}
+}
+
+// A change outdates only the names it touched.
+func TestChangesInvalidateSelectively(t *testing.T) {
+	engine, backend := newShell(t)
+
+	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil {
+		t.Fatalf("refresh: %v", refreshErr)
+	}
+
+	run(t, engine, "conf t", "interface Core Switch NAS")
+	backend.Controller.ResetCalls()
+
+	run(t, engine, "description Storage")
+
+	if !engine.Stale() {
+		t.Fatalf("a port rename left the device names fresh")
+	}
+
+	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil {
+		t.Fatalf("refresh: %v", refreshErr)
+	}
+
+	if got := count(backend, unifimocks.MethodDevices); got != 1 {
+		t.Errorf("the refresh after a port change listed devices %d times, want 1", got)
+	}
+
+	for _, method := range []string{unifimocks.MethodClients, unifimocks.MethodSites, unifimocks.MethodListSummaries, unifimocks.MethodListResources} {
+		if got := count(backend, method); got != 0 {
+			t.Errorf("the refresh after a port change called %s %d times; nothing of that was touched", method, got)
+		}
+	}
+
+	if engine.Stale() {
+		t.Errorf("still stale after the refresh")
+	}
+
+	// A fresh cache costs nothing to refresh.
+	backend.Controller.ResetCalls()
+
+	if refreshErr := engine.Refresh(t.Context()); refreshErr != nil || len(backend.Controller.Calls()) != 0 {
+		t.Errorf("refreshing a fresh cache made %d requests (%v)", len(backend.Controller.Calls()), refreshErr)
 	}
 }

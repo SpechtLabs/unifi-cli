@@ -1,0 +1,81 @@
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht Shed
+spec:
+  type: STANDARD
+  enabled: true
+  network:
+    type: NATIVE
+  securityConfiguration:
+    type: WPA2_PERSONAL
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The new WiFi network "Nordlicht Shed" uses WPA2_PERSONAL but has no WiFi passphrase.
+
+  Advice:
+    • Set "securityConfiguration.passphrase" in the manifest.
+    • For an object the controller already has, "<redacted>" keeps its current value.
+
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht Shed
+spec:
+  type: STANDARD
+  enabled: true
+  network:
+    type: NATIVE
+  securityConfiguration:
+    type: WPA2_PERSONAL
+    passphrase: correct-horse-battery
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  ✓ created  WifiBroadcast "Nordlicht Shed"
+
+1 created
+--- stderr ---
+
+$ unifi wifi get 'Nordlicht Shed' -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht Shed
+  site: Default
+  id: 03fb628a-110c-4fc5-afd7-a9c17f731182
+spec:
+  enabled: true
+  name: Nordlicht Shed
+  network:
+    type: NATIVE
+  securityConfiguration:
+    passphrase: <redacted>
+    type: WPA2_PERSONAL
+  type: STANDARD
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+--- stderr ---
+
+$ unifi wifi create 'Nordlicht Typed' --security WPA2_PERSONAL --set securityConfiguration.passphrase=on-the-command-line
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi wifi create` does not take the secret "securityConfiguration.passphrase" from the command
+  line.
+
+  Advice:
+    • Command lines are visible to other users of the machine and are kept in shell history.
+    • Pipe it in and pass `--passphrase-stdin`.
+    • Pipe it in and pass `--set-stdin securityConfiguration.passphrase`; on a terminal that flag
+      asks for it, masked.
+    • Or set it in your editor with `unifi wifi edit`, or in a manifest with `unifi apply`.

@@ -39,10 +39,10 @@ func TestExport(t *testing.T) {
 				{
 					Args: []string{"export", "networks"},
 					WantStdout: []string{
-						"# unifi-cli export\n# Site:       Default\n# Controller: udm (UniFi Network ", "# Exported:   2026-", "# Objects:    6\n",
+						"# unifi-cli export\n# Site:       Default\n# Controller: udm (UniFi Network ", "# Objects:    6\n",
 						"---\napiVersion: network.unifi.specht-labs.de/v1alpha1\nkind: Network\nmetadata:\n  name: Default\nspec:\n", "vlanId: 20",
 					},
-					NotStdout: []string{"WifiBroadcast", "  id:", "  site:", "\n  name: IoT\n  "},
+					NotStdout: []string{"WifiBroadcast", "  id:", "  site:", "\n  name: IoT\n  ", "Exported:"},
 				},
 			},
 		},
@@ -50,7 +50,17 @@ func TestExport(t *testing.T) {
 			name: "accepts kinds by kind, plural and singular",
 			steps: []resourcetest.Step{
 				{Args: []string{"export", "Network", "wifi-broadcasts", "firewall zone"}, WantStdout: []string{"kind: Network", "kind: WifiBroadcast", "kind: FirewallZone"}, NotStdout: []string{"kind: FirewallPolicy", "kind: Setting"}},
-				{Args: []string{"export", "bogus"}, WantCode: support.ExitError, WantStderr: []string{`"bogus" is not a known kind.`, "Use one of: Network"}},
+				{Args: []string{"export", "bogus"}, WantCode: support.ExitError, WantStderr: []string{`"bogus" is not a known kind.`, "Use one of: networks, wifi"}},
+			},
+		},
+		{
+			name: "accepts a kind by its command, too",
+			steps: []resourcetest.Step{
+				{Args: []string{"export", "wifi", "firewall policies", "traffic-lists", "WIFIBROADCAST"}, WantStdout: []string{"kind: WifiBroadcast", "kind: FirewallPolicy", "kind: TrafficMatchingList"}, NotStdout: []string{"kind: Network"}},
+				{Args: []string{"export", "port forwards", "Port-Profiles", "vpn site-to-site", "known clients"}, WantStdout: []string{"kind: PortForward", "kind: PortProfile", "kind: SiteToSiteVPN", "kind: KnownClient"}},
+				{Args: []string{"export", "wan", "ssids", "pf", "vlans", "fw policy", "vpn-s2s"}, WantStdout: []string{"kind: Internet", "kind: WifiBroadcast", "kind: PortForward", "kind: Network", "kind: FirewallPolicy", "kind: SiteToSiteVPN"}},
+				{Args: []string{"export", "port forward rules"}, WantCode: support.ExitError, WantStderr: []string{`"port forward rules" is not a known kind.`, "port-forwards", "firewall-policies", "wifi"}},
+				{Args: []string{"export", "--help"}, WantStdout: []string{"not portable to another site"}, NotStdout: []string{"Lake House"}},
 			},
 		},
 		{
@@ -117,7 +127,8 @@ func TestExportToFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "backup", "site.yaml")
 
 	result := env.RunCommands(t, build, "export", "networks", "--file", path)
-	if result.Code != support.ExitOK || !strings.Contains(result.Stdout, "Exported 6 objects to "+path) {
+	// The notice is a diagnostic: stdout stays empty for whoever pipes it.
+	if result.Code != support.ExitOK || !strings.Contains(result.Stderr, "Exported 6 objects to "+path) || result.Stdout != "" {
 		t.Fatalf("exit code %d\nstdout: %s\nstderr: %s", result.Code, result.Stdout, result.Stderr)
 	}
 
@@ -164,14 +175,14 @@ func TestExportToDirectory(t *testing.T) {
 	}
 
 	result := env.RunCommands(t, build, "export", "networks", "wifi-broadcasts", "settings", "--dir", directory, "--all-sites")
-	if result.Code != support.ExitOK || !strings.Contains(result.Stdout, "files below "+directory) {
+	if result.Code != support.ExitOK || !strings.Contains(result.Stderr, "files below "+directory) || result.Stdout != "" {
 		t.Fatalf("exit code %d\nstdout: %s\nstderr: %s", result.Code, result.Stdout, result.Stderr)
 	}
 
 	first := tree()
 
 	for _, want := range []string{
-		"default/networks/iot.yaml", "default/wifi-broadcasts/nordlicht-guest.yaml", "default/settings/mgmt.yaml",
+		"default/networks/iot.yaml", "default/wifi/nordlicht-guest.yaml", "default/settings/mgmt.yaml",
 		"default/settings/super-mgmt.yaml", "lake-house/networks/default.yaml",
 	} {
 		if _, written := first[want]; !written {
@@ -231,5 +242,56 @@ func TestExportSkipsUnavailableKinds(t *testing.T) {
 
 	if strings.Contains(skipped.Stdout, "Skipped") || strings.Contains(skipped.Stdout, "kind: TrafficRule") || !strings.Contains(skipped.Stdout, "kind: Network") {
 		t.Errorf("stdout is not the clean export of the remaining kinds")
+	}
+}
+
+func TestExportKeepsStdoutForDocuments(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{name: "json to a file", args: []string{"export", "networks", "--output", "json", "--file"}},
+		{name: "yaml to a file with secrets", args: []string{"export", "radius-profiles", "--show-secrets", "--file"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "my export.out")
+
+			// A file that others could read before must not stay that way.
+			if writeErr := os.WriteFile(path, []byte("old"), 0o644); writeErr != nil {
+				t.Fatal(writeErr)
+			}
+
+			result := clitest.New(t).RunCommands(t, build, append(tc.args, path)...)
+			if result.Code != support.ExitOK || result.Stdout != "" {
+				t.Fatalf("exit code %d, stdout %q, stderr %s", result.Code, result.Stdout, result.Stderr)
+			}
+
+			if !strings.Contains(result.Stderr, "Exported") || !strings.Contains(result.Stderr, "unifi diff -f '"+path+"'") {
+				t.Errorf("stderr lacks the notice with a quoted path:\n%s", result.Stderr)
+			}
+
+			info, _ := os.Stat(path)
+			if info.Mode().Perm() != 0o600 {
+				t.Errorf("the export has the mode %v, want 0600", info.Mode().Perm())
+			}
+		})
+	}
+}
+
+func TestExportSkipsOneKindInTheSingular(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	env.Controller.InjectFailure("/v2/api/site/default/trafficroutes", 404)
+
+	result := env.RunCommands(t, build, "export", "--skip-unavailable")
+	if result.Code != support.ExitOK || !strings.Contains(result.Stderr, "Skipped 1 kind the controller could not list: TrafficRoute.") {
+		t.Errorf("exit code %d, stderr: %s", result.Code, result.Stderr)
 	}
 }

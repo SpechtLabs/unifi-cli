@@ -203,10 +203,8 @@ func (renderer Renderer) objects(block shell.Objects, width int) string {
 		return muted.Render(shell.ObjectsEmpty(block))
 	}
 
-	rendered := resources.List(renderer.theme, block.Descriptor, block.Manifests, width,
+	return resources.List(renderer.theme, block.Descriptor, block.Manifests, width,
 		resources.Options{References: block.References})
-
-	return rendered + "\n" + muted.Render(shell.ObjectsFooter(block))
 }
 
 // pairs renders a description list with the keyvalue component.
@@ -304,7 +302,8 @@ func (renderer Renderer) diff(block shell.Diff, width int) string {
 		before, after := shell.DiffValues(change)
 
 		signTone := theme.ToneWarning
-		values := muted.Render(before) + " " + muted.Render(renderer.theme.Glyphs.ArrowRight) + " " + renderer.theme.Style(theme.ToneText).Render(after)
+		values := muted.Render(before) + " " + muted.Render(renderer.theme.Glyphs.ArrowRight) + " " +
+			renderer.theme.Style(theme.ToneText).Render(after) + muted.Render(shell.DiffNote(change))
 
 		switch sign {
 		case "+":

@@ -6,7 +6,7 @@ exit: 0
 │ ● Internet  Seeblick DSL             │ │ ISP         Seeblick DSL            │ │ 55 ms                               │
 │ ● WAN       1 gateway · 6 clients    │ │ Public IP   198.51.100.23           │ │                                     │
 │ ● LAN       1 switch · 3 clients     │ │ Latency     17 ms · 0% loss         │ │                                     │
-│ ● WiFi      1 AP · 3 clients         │ │ Speed test  ↓ 96.4 Mbps  ↑ 37.8 Mb… │ │       ⣀⣀⣀⣀⣀⣀⣸⣸⣀⣇⣸⣸⡀⣸⣀⣀⣀⢀⣀⣀⣸⣀⣀⣇⣀⣸⢀⣀⣀ │
+│ ● WiFi      1 AP · 3 clients         │ │ Speed test  ↓ 96.4 Mbps ↑ 37.8 Mbps │ │       ⣀⣀⣀⣀⣀⣀⣸⣸⣀⣇⣸⣸⡀⣸⣀⣀⣀⢀⣀⣀⣸⣀⣀⣇⣀⣸⢀⣀⣀ │
 │ ● VPN       healthy                  │ │ Throughput  ↓ 32 kbps  ↑ 2.1 Mbps   │ │  7 ms ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
 │                                      │ │ Avail.      ████████████████ 99.72% │ │ avg 20 ms  max 55 ms  loss 0%       │
 ╰──────────────────────────────────────╯ ╰─────────────────────────────── WAN ─╯ ╰─ local account: gateway probe only ─╯
@@ -31,9 +31,9 @@ exit: 0
 ╰──────────────────────────────────────╯ ╰──────────────────── 1 access point ─╯ ╰────────── busiest: channel 1 at 9% ─╯
 ╭─ Devices ──────────────────────────────────────────────── 3 devices ─╮ ╭─ Events ─────────────────────── 2 warnings ─╮
 │ DEVICE                UPTIME  CLIENTS  CPU         MEMORY            │ │ ●   4h ago  Speed test on WAN completed: 9… │
-│ ● Lake House Gateway     87d        0  ░░░░░ 7.3%  ███░░  54%        │ │ ●   1d ago  TV connected to port 5 of Lake… │
-│ ● Lake House Switch      87d        3  ░░░░░ 3.8%  █░░░░  27%        │ │ ▲   3d ago  Detected ET SCAN Potential SSH… │
-│ ● AP Lake House          87d        3  ░░░░░ 5.2%  ██░░░  42%        │ │ ▲   6d ago  Internet on WAN (Seeblick DSL)… │
+│ ● Lake House Gateway     87d        0  █░░░░ 7.3%  ███░░  54%        │ │ ●   1d ago  TV connected to port 5 of Lake… │
+│ ● Lake House Switch      87d        3  █░░░░ 3.8%  █░░░░  27%        │ │ ▲   3d ago  Detected ET SCAN Potential SSH… │
+│ ● AP Lake House          87d        3  █░░░░ 5.2%  ██░░░  42%        │ │ ▲   6d ago  Internet on WAN (Seeblick DSL)… │
 │                                                                      │ │ ●  19d ago  AP Lake House was updated from… │
 │                                                                      │ │ ●  40d ago  admin updated rest/networkconf… │
 ╰──────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────╯

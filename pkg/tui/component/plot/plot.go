@@ -20,15 +20,15 @@ func Resample(values []float64, count int) []float64 {
 		end := max((index+1)*len(values)/count, start+1)
 		end = min(end, len(values))
 
-		resampled[index] = mean(values[start:end])
+		resampled[index] = Mean(values[start:end])
 	}
 
 	return resampled
 }
 
-// mean returns the average of the finite values, or zero when there are
+// Mean returns the average of the finite values, or zero when there are
 // none.
-func mean(values []float64) float64 {
+func Mean(values []float64) float64 {
 	sum, count := 0.0, 0
 
 	for _, value := range values {

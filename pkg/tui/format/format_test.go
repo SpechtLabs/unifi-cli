@@ -365,6 +365,8 @@ func TestWrapWords(t *testing.T) {
 		{name: "an unclosed backtick is an ordinary word", text: "the ` mark is odd here", width: 10, want: []string{"the ` mark", "is odd", "here"}},
 		{name: "wide characters without spaces may break anywhere", text: "東京オフィスのスイッチ", width: 8, want: []string{"東京オフ", "ィスのス", "イッチ"}},
 		{name: "paragraphs are kept", text: "one two\nthree", width: 5, want: []string{"one", "two", "three"}},
+		{name: "a line that fits keeps its spacing", text: "unifi ctx get    list contexts", width: 40, want: []string{"unifi ctx get    list contexts"}},
+		{name: "only the paragraph that is too long is rewrapped", text: "a   b\none   two   three", width: 9, want: []string{"a   b", "one two", "three"}},
 		{name: "an empty text is one empty line", text: "", width: 5, want: []string{""}},
 		{name: "unlimited", text: "one\ntwo", width: 0, want: []string{"one", "two"}},
 	}
@@ -377,5 +379,144 @@ func TestWrapWords(t *testing.T) {
 				t.Errorf("WrapWords(%q, %d) = %q, want %q", tc.text, tc.width, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestOrPlaceholder(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{name: "empty", value: "", want: "-"},
+		{name: "value", value: "NAS", want: "NAS"},
+		{name: "blank is a value", value: " ", want: " "},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := format.OrPlaceholder(tc.value); got != tc.want {
+				t.Errorf("OrPlaceholder(%q) = %q, want %q", tc.value, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPlural(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		count int
+		want  string
+	}{
+		{name: "none", count: 0, want: "0 policies"},
+		{name: "one", count: 1, want: "1 policy"},
+		{name: "two", count: 2, want: "2 policies"},
+		{name: "many", count: 1200, want: "1200 policies"},
+		{name: "minus one", count: -1, want: "-1 policy"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := format.Plural(tc.count, "policy", "policies"); got != tc.want {
+				t.Errorf("Plural(%d) = %q, want %q", tc.count, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSentence(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		text string
+		want string
+	}{
+		{name: "empty", text: "", want: ""},
+		{name: "lower case", text: `port 5 "NAS" is down`, want: `Port 5 "NAS" is down`},
+		{name: "already a sentence", text: "Port 5", want: "Port 5"},
+		{name: "the rest is kept", text: "iPad Air connected", want: "IPad Air connected"},
+		{name: "non-ASCII letter", text: "über-switch", want: "Über-switch"},
+		{name: "digit", text: "5 ports", want: "5 ports"},
+		{name: "invalid UTF-8", text: "\xffabc", want: "\xffabc"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := format.Sentence(tc.text); got != tc.want {
+				t.Errorf("Sentence(%q) = %q, want %q", tc.text, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestTimestamp(t *testing.T) {
+	t.Parallel()
+
+	moment := time.Date(2026, time.March, 14, 19, 55, 7, 0, time.UTC)
+
+	cases := []struct {
+		name     string
+		moment   time.Time
+		location *time.Location
+		want     string
+	}{
+		{name: "its own location", moment: moment, want: "2026-03-14 19:55:07"},
+		{name: "another location", moment: moment, location: time.FixedZone("CET", 3600), want: "2026-03-14 20:55:07"},
+		{name: "zero time", moment: time.Time{}, location: time.UTC, want: "-"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := format.Timestamp(tc.moment, tc.location); got != tc.want {
+				t.Errorf("Timestamp() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestList(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		names []string
+		want  string
+	}{
+		{name: "none", names: nil, want: ""},
+		{name: "one", names: []string{"AP Office"}, want: "AP Office"},
+		{name: "two", names: []string{"AP Office", "Core Switch"}, want: "AP Office and Core Switch"},
+		{name: "three", names: []string{"A", "B", "C"}, want: "A, B and C"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := format.List(tc.names); got != tc.want {
+				t.Errorf("List(%q) = %q, want %q", tc.names, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPlain(t *testing.T) {
+	t.Parallel()
+
+	painted := "\x1b[48;2;11;12;14m  name   \x1b[0m\n\x1b[1mvalue\x1b[0m  \n\n   "
+	if got := format.Plain(painted); got != "  name\nvalue\n\n" {
+		t.Errorf("Plain = %q", got)
 	}
 }

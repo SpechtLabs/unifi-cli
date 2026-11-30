@@ -265,7 +265,7 @@ func (application *application) health(site *site) []any {
 	wanHealth["tx_bytes-r"] = upRate
 	wanHealth["rx_bytes-r"] = downRate
 	wanHealth["uptime_stats"] = uptimeStats
-	wanHealth["gw_system-stats"] = object{"cpu": decimal(gateway.cpu), "mem": decimal(gateway.mem), "uptime": strconv.FormatInt(gateway.uptime, 10)}
+	wanHealth["gw_system-stats"] = object{"cpu": decimal(gateway.cpu), "mem": decimal(gateway.mem), "uptime": strconv.FormatInt(gateway.uptimeAt(now), 10)}
 
 	www := object{
 		"subsystem":         "www",
@@ -273,7 +273,7 @@ func (application *application) health(site *site) []any {
 		"tx_bytes-r":        upRate,
 		"rx_bytes-r":        downRate,
 		"latency":           primary.latencyMs,
-		"uptime":            gateway.uptime,
+		"uptime":            gateway.uptimeAt(now),
 		"drops":             2,
 		"xput_down":         primary.downMbps,
 		"xput_up":           primary.upMbps,

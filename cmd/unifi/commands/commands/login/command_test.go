@@ -596,7 +596,7 @@ func (harness *harness) cloudKeys(t *testing.T, create int) []map[string]any {
 
 	call := func(method string, body string) map[string]any {
 		request, _ := http.NewRequestWithContext(t.Context(), method, harness.env.URL+"/cloud/v1/keys", strings.NewReader(body))
-		request.AddCookie(&http.Cookie{Name: cloud.SessionCookieName, Value: cloud.DemoSessionToken})
+		request.AddCookie(&http.Cookie{Name: cloud.SessionCookieName, Value: cloud.SessionToken(cloud.DefaultAPIKey)})
 
 		response, callErr := http.DefaultClient.Do(request)
 		if callErr != nil {
@@ -755,12 +755,14 @@ func TestLoginDoesNotAdviseToLogIn(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name string
-		args []string
+		name         string
+		args         []string
+		wantHeadline string
+		wantContext  string
 	}{
-		{name: "a rejected cloud key", args: []string{"--cloud-address", "CLOUD", "--api-key", "wrong-key"}},
-		{name: "a rejected local key", args: []string{"--local", "--address", "LOCAL", "--api-key", "wrong-key"}},
-		{name: "a controller that is not there", args: []string{"--local", "--address", "http://127.0.0.1:1", "--api-key", "any"}},
+		{name: "a rejected cloud key", args: []string{"--cloud-address", "CLOUD", "--api-key", "wrong-key"}, wantHeadline: "✗ The Site Manager API rejected the API key.", wantContext: "could not be verified"},
+		{name: "a rejected local key", args: []string{"--local", "--address", "LOCAL", "--api-key", "wrong-key"}, wantHeadline: "API key", wantContext: "The sign-in to the controller at"},
+		{name: "a controller that is not there", args: []string{"--local", "--address", "http://127.0.0.1:1", "--api-key", "any"}, wantHeadline: "127.0.0.1:1", wantContext: `The sign-in to the controller at "http://127.0.0.1:1" failed.`},
 	}
 
 	for _, tc := range cases {
@@ -779,8 +781,10 @@ func TestLoginDoesNotAdviseToLogIn(t *testing.T) {
 				}
 			}
 
-			if !strings.Contains(flat, "Caused by:") {
-				t.Errorf("the cause is no longer shown:\n%s", result.Stderr)
+			// What went wrong leads, what was attempted follows, and there is
+			// advice of the sign-in's own.
+			if !strings.Contains(flat, "Advice:") || !strings.Contains(flat, tc.wantHeadline) || !strings.Contains(flat, tc.wantContext) {
+				t.Errorf("want the headline %q, the context %q and advice:\n%s", tc.wantHeadline, tc.wantContext, result.Stderr)
 			}
 		})
 	}

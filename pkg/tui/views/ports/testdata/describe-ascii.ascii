@@ -1,7 +1,7 @@
-Office Switch  port 10 of Core Switch  * up
+Office Switch  port 10 of Core Switch  * Up
 
 Port                                        Link
-Number          10                          Status     up
+Number          10                          Status     Up
 Connector       RJ45                        Enabled    yes
 Profile         Trunk                       Speed      2.5 GbE
 Native network  Default                     Max speed  2.5 GbE

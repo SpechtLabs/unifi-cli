@@ -11,5 +11,5 @@ exit: 1
 ✗ No client matches "Dishwasher".
 
   Advice:
-    • List them with `unifi clients get`.
-    • Refer to it by name, MAC address, IP address or ID.
+    • List the clients with `unifi clients get`.
+    • Refer to it by name, hostname, MAC address, IP address or ID.

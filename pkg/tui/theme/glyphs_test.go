@@ -131,3 +131,36 @@ func TestGlyphSetsAgreeOnShape(t *testing.T) {
 		t.Errorf("Spark has %d levels, want 8", len(spark))
 	}
 }
+
+func TestWithGlyphSetKeepsTheThemeConsistent(t *testing.T) {
+	t.Parallel()
+
+	rounded := theme.Default(theme.Dark)
+
+	ascii := rounded.WithGlyphSet(theme.GlyphsASCII)
+	if ascii.Glyphs.Set != theme.GlyphsASCII {
+		t.Fatalf("the glyph set is %q", ascii.Glyphs.Set)
+	}
+
+	border := ascii.Border
+	for _, piece := range []string{border.Top, border.Bottom, border.Left, border.Right, border.TopLeft, border.TopRight, border.BottomLeft, border.BottomRight} {
+		for _, char := range piece {
+			if char > 127 {
+				t.Errorf("the ASCII glyph set kept the border piece %q", piece)
+			}
+		}
+	}
+
+	unicode := rounded.WithGlyphSet(theme.GlyphsUnicode)
+	if unicode.Border != rounded.Border || unicode.Glyphs.Set != theme.GlyphsUnicode {
+		t.Error("the unicode glyph set must keep the theme's own border")
+	}
+
+	if ascii.Glyphs.Dots() != "..." || ascii.Glyphs.Between() != ", " {
+		t.Errorf("ASCII dots %q and joiner %q", ascii.Glyphs.Dots(), ascii.Glyphs.Between())
+	}
+
+	if unicode.Glyphs.Dots() != "…" || unicode.Glyphs.Between() != " · " {
+		t.Errorf("unicode dots %q and joiner %q", unicode.Glyphs.Dots(), unicode.Glyphs.Between())
+	}
+}

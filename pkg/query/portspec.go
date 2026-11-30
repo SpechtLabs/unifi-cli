@@ -68,25 +68,47 @@ func portsOf(device api.Device, item string) ([]api.Port, humane.Error) {
 
 	if first > last {
 		return nil, humane.New(fmt.Sprintf("The port range %q runs backwards.", strings.TrimSpace(item)),
-			fmt.Sprintf("Write the lower port first, as in `%d-%d`.", last, first))
+			fmt.Sprintf("Write the lower port first, as in `%d-%d`.", last, first),
+			fmt.Sprintf("The ports of %q are numbered %s.", device.Name, portNumbers(device)))
 	}
 
-	ports := make([]api.Port, 0, last-first+1)
-
+	// The bounds come straight from the command line; look the ports up
+	// by number instead of sizing anything by the distance between them.
+	byNumber := make(map[int]api.Port, len(device.Ports))
 	for _, port := range device.Ports {
-		if port.Idx >= first && port.Idx <= last {
-			ports = append(ports, port)
-		}
+		byNumber[port.Idx] = port
 	}
 
-	if len(ports) != last-first+1 {
-		return nil, humane.New(
-			fmt.Sprintf("The device %q does not have all ports of the range %d-%d; its ports are numbered 1 to %d.",
-				device.Name, first, last, len(device.Ports)),
-			fmt.Sprintf("List the ports with `unifi ports get %q`.", device.Name))
+	_, hasFirst := byNumber[first]
+	_, hasLast := byNumber[last]
+
+	if !hasFirst || !hasLast {
+		return nil, outOfRange(device, item)
+	}
+
+	// Both ends exist, so the range spans at most as many numbers as the
+	// device's highest port number.
+	ports := make([]api.Port, 0, len(device.Ports))
+
+	for idx := first; idx <= last; idx++ {
+		port, exists := byNumber[idx]
+		if !exists {
+			return nil, outOfRange(device, item)
+		}
+
+		ports = append(ports, port)
 	}
 
 	return ports, nil
+}
+
+// outOfRange explains that a range names ports the device does not have.
+func outOfRange(device api.Device, item string) humane.Error {
+	return humane.New(
+		fmt.Sprintf("The device %q does not have all ports of the range %s; its ports are numbered %s.",
+			device.Name, strings.TrimSpace(item), portNumbers(device)),
+		fmt.Sprintf("List the ports with `unifi ports get %q`.", device.Name),
+		"Name ports that have a gap between them as a list, as in `1-8,17`.")
 }
 
 // portNamed returns the port whose configured name is exactly the reference.

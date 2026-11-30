@@ -233,7 +233,7 @@ func TestMatchHandBuiltRecord(t *testing.T) {
 		{expression: "ratio<1", want: true},
 		{expression: "elapsed>1h", want: true},
 		{expression: "elapsed>5m", want: true},
-		{expression: "elapsed>5M", want: true},
+		{expression: "elapsed>5M", want: false},
 		{expression: "usage>90%", want: true},
 		{expression: "usage>=96", want: false},
 		{expression: "size>=10mb", want: true},

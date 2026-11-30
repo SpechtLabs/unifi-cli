@@ -1,28 +1,28 @@
-+- Core Switch ---------------------------- 11/18 up | PoE 64.9 W -+
-|  1   3   5   7   9  11  13  15      17                           |
-|  +   :   :z  :z  =z  =   x   -       #^                          |
-|  +   -   :z  -   =z  -   -   -       #                           |
-|  2   4   6   8  10  12  14  16      18                           |
-|                                                                  |
-| # 10G  = 2.5G  + 1G  : 100M  - down  x disabled  z PoE  ^ uplink |
-+------------------------------------------------------------------+
++- Core Switch --------------------------------------- 11/18 up | PoE 64.9 W -+
+|  1   3   5   7   9  11  13  15      17                                      |
+|  +   -   -p  -p  =p  =   x   .       #^                                     |
+|  +   .   -p  .   =p  .   .   .       #                                      |
+|  2   4   6   8  10  12  14  16      18                                      |
+|                                                                             |
+| # 10 GbE  = 2.5 GbE  + 1 GbE  - 100 FE  . down  x disabled  p PoE  ^ uplink |
++-----------------------------------------------------------------------------+
 
  #  NAME               STATUS      SPEED  POE          PROFILE   NETWORK  CONNECTED TO                DOWN        UP
- 1  Home Assistant     up          1 GbE  auto         All       Default  Home Assistant          1.2 Mbps  310 kbps
- 2  Proxmox Node 1     up          1 GbE  auto         All       Default  Proxmox Node 1          2.4 Mbps  620 kbps
- 3  Printer            up         100 FE  auto         All       Default  Printer                 3.6 Mbps  930 kbps
- 4  Port 4             down            -  auto         All       Default  -                              -         -
- 5  Camera Front Door  up         100 FE  auto 4.1 W   IoT       IoT      Camera Front Door         6 Mbps  1.6 Mbps
- 6  Camera Driveway    up         100 FE  auto 5.3 W   IoT       IoT      Camera Driveway         7.2 Mbps  1.9 Mbps
- 7  Intercom           up         100 FE  auto 2.8 W   All       Default  Intercom                8.4 Mbps  2.2 Mbps
- 8  Port 8             down            -  auto         All       Default  -                              -         -
- 9  AP Living Room     up        2.5 GbE  auto 14.2 W  Trunk     Default  AP Living Room         10.8 Mbps  2.8 Mbps
-10  Office Switch      up        2.5 GbE  auto 38.5 W  Trunk     Default  Office Switch            12 Mbps  3.1 Mbps
-11  Gaming PC          up        2.5 GbE  auto         All       Default  Gaming PC              13.2 Mbps  3.4 Mbps
-12  Port 12            down            -  auto         All       Default  -                              -         -
-13  Spare              disabled        -  auto         Disabled  Default  -                              -         -
-14  Port 14            down            -  off          All       Default  -                              -         -
-15  Port 15            down            -  auto         All       Default  -                              -         -
-16  Port 16            down            -  auto         All       Default  -                              -         -
-17  Uplink UDM         up ^       10 GbE  -            Trunk     Default  Dream Machine Pro Max  28.2 Mbps  170 Mbps
-18  NAS                up         10 GbE  -            All       Servers  NAS                    38.4 Mbps  4.2 Mbps
+ 1  Home Assistant     Up          1 GbE  auto         All       Default  Home Assistant          1.2 Mbps  310 kbps
+ 2  Proxmox Node 1     Up          1 GbE  auto         All       Default  Proxmox Node 1          2.4 Mbps  620 kbps
+ 3  Printer            Up         100 FE  auto         All       Default  Printer                 3.6 Mbps  930 kbps
+ 4  Port 4             Down            -  auto         All       Default  -                              -         -
+ 5  Camera Front Door  Up         100 FE  auto 4.1 W   IoT       IoT      Camera Front Door         6 Mbps  1.6 Mbps
+ 6  Camera Driveway    Up         100 FE  auto 5.3 W   IoT       IoT      Camera Driveway         7.2 Mbps  1.9 Mbps
+ 7  Intercom           Up         100 FE  auto 2.8 W   All       Default  Intercom                8.4 Mbps  2.2 Mbps
+ 8  Port 8             Down            -  auto         All       Default  -                              -         -
+ 9  AP Living Room     Up        2.5 GbE  auto 14.2 W  Trunk     Default  AP Living Room         10.8 Mbps  2.8 Mbps
+10  Office Switch      Up        2.5 GbE  auto 38.5 W  Trunk     Default  Office Switch            12 Mbps  3.1 Mbps
+11  Gaming PC          Up        2.5 GbE  auto         All       Default  Gaming PC              13.2 Mbps  3.4 Mbps
+12  Port 12            Down            -  auto         All       Default  -                              -         -
+13  Spare              Disabled        -  auto         Disabled  Default  -                              -         -
+14  Port 14            Down            -  off          All       Default  -                              -         -
+15  Port 15            Down            -  auto         All       Default  -                              -         -
+16  Port 16            Down            -  auto         All       Default  -                              -         -
+17  Uplink UDM         Up ^       10 GbE  -            Trunk     Default  Dream Machine Pro Max  28.2 Mbps  170 Mbps
+18  NAS                Up         10 GbE  -            All       Servers  NAS                    38.4 Mbps  4.2 Mbps

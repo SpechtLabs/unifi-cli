@@ -18,6 +18,7 @@ const (
 	labelTabs    = "tabs"
 	labelRefresh = "refresh"
 	labelTheme   = "theme"
+	labelScroll  = "scroll"
 	labelQuit    = "quit"
 	labelHelp    = "help"
 )
@@ -33,13 +34,14 @@ type keyHelp struct {
 var helpKeys = []keyHelp{ //nolint:gochecknoglobals // immutable lookup table
 	{keys: "1 2 3", action: "switch to Overview, Topology, Events"},
 	{keys: "tab / shift+tab", action: "focus the next / previous widget"},
-	{keys: "arrows", action: "move the focus; scroll the topology"},
-	{keys: "pgup / pgdn", action: "scroll the overview or the topology"},
+	{keys: "arrows", action: "move the focus; scroll the topology or the events"},
+	{keys: "pgup / pgdn", action: "scroll a page"},
 	{keys: "enter", action: "zoom the focused widget, and back"},
 	{keys: "r", action: "refresh now"},
 	{keys: "s", action: "switch site"},
 	{keys: "t", action: "next theme"},
 	{keys: "c", action: "toggle dark / light"},
+	{keys: "a", action: "events: relative or absolute times"},
 	{keys: "v", action: "topology: show or hide clients"},
 	{keys: "l", action: "topology: cycle the layout"},
 	{keys: "?", action: "this help"},
@@ -51,40 +53,58 @@ var helpKeys = []keyHelp{ //nolint:gochecknoglobals // immutable lookup table
 // important first.
 func (model Model) bindings() []footer.Binding {
 	switch {
+	case model.fatal != nil:
+		return []footer.Binding{{Key: "r", Label: "retry"}, {Key: "q", Label: labelQuit}}
 	case model.help || model.siteMenu:
 		return []footer.Binding{{Key: keyEscape, Label: "close"}, {Key: "q", Label: labelQuit}}
 	case model.tab == TabTopology:
 		return []footer.Binding{
-			{Key: "q", Label: labelQuit}, {Key: keyTabs, Label: labelTabs}, {Key: "v", Label: "clients"}, {Key: "l", Label: "layout"},
-			{Key: "↑/↓", Label: "scroll"}, {Key: "r", Label: labelRefresh}, {Key: "t", Label: labelTheme}, {Key: "?", Label: labelHelp},
+			{Key: "q", Label: labelQuit}, {Key: "?", Label: labelHelp}, {Key: keyTabs, Label: labelTabs},
+			{Key: "v", Label: "clients"}, {Key: "l", Label: "layout"}, {Key: scrollKeys(model.Theme().Glyphs), Label: labelScroll},
+			{Key: "r", Label: labelRefresh}, {Key: "t", Label: labelTheme},
 		}
 	case model.tab == TabEvents:
 		return []footer.Binding{
-			{Key: "q", Label: labelQuit}, {Key: keyTabs, Label: labelTabs}, {Key: "r", Label: labelRefresh},
-			{Key: "s", Label: "site"}, {Key: "t", Label: labelTheme}, {Key: "c", Label: "dark/light"}, {Key: "?", Label: labelHelp},
+			{Key: "q", Label: labelQuit}, {Key: "?", Label: labelHelp}, {Key: keyTabs, Label: labelTabs},
+			{Key: scrollKeys(model.Theme().Glyphs), Label: labelScroll}, {Key: "a", Label: model.timeLabel()},
+			{Key: "r", Label: labelRefresh}, {Key: "s", Label: "site"}, {Key: "t", Label: labelTheme}, {Key: "c", Label: "dark/light"},
 		}
 	case model.zoom:
-		return []footer.Binding{{Key: keyEnter, Label: "back"}, {Key: keyTab, Label: "next widget"}, {Key: "q", Label: labelQuit}, {Key: "?", Label: labelHelp}}
+		return []footer.Binding{{Key: keyEnter, Label: "back"}, {Key: "?", Label: labelHelp}, {Key: keyTab, Label: "next widget"}, {Key: "q", Label: labelQuit}}
 	}
 
-	bindings := []footer.Binding{{Key: "q", Label: labelQuit}, {Key: keyTabs, Label: labelTabs}}
+	// Help comes second: a narrow footer drops hints from the end, and the
+	// one that explains all the others must be the last to go.
+	bindings := []footer.Binding{{Key: "q", Label: labelQuit}, {Key: "?", Label: labelHelp}, {Key: keyTabs, Label: labelTabs}}
 	if model.paged() {
-		bindings = append(bindings, footer.Binding{Key: "pgup/pgdn", Label: "scroll"})
+		bindings = append(bindings, footer.Binding{Key: "pgup/pgdn", Label: labelScroll})
 	}
 
 	return append(bindings,
 		footer.Binding{Key: keyTab, Label: "focus"}, footer.Binding{Key: keyEnter, Label: "zoom"},
 		footer.Binding{Key: "r", Label: labelRefresh}, footer.Binding{Key: "s", Label: "site"},
 		footer.Binding{Key: "t", Label: labelTheme}, footer.Binding{Key: "c", Label: "dark/light"},
-		footer.Binding{Key: "?", Label: labelHelp},
 	)
+}
+
+// timeLabel names what `a` switches the times of the Events tab to.
+func (model Model) timeLabel() string {
+	if model.eventsAbsolute {
+		return "relative time"
+	}
+
+	return "absolute time"
 }
 
 // key handles a key press: overlays first, then the keys every tab shares,
 // then the active tab's own.
-func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
+func (model Model) key(pressed string) (Model, tea.Cmd) {
 	if pressed == "ctrl+c" || pressed == "q" {
 		return model, tea.Quit
+	}
+
+	if model.fatal != nil {
+		return model.failedKey(pressed)
 	}
 
 	if model.siteMenu {
@@ -107,6 +127,29 @@ func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
 
 	if model.tab == TabOverview {
 		return model.overviewKey(pressed), nil
+	}
+
+	if model.tab == TabEvents {
+		return model.eventsKey(pressed), nil
+	}
+
+	return model, nil
+}
+
+// failedKey handles a key on the error screen of a failed connection: r
+// connects again, esc quits.
+func (model Model) failedKey(pressed string) (Model, tea.Cmd) {
+	switch pressed {
+	case keyEscape:
+		return model, tea.Quit
+	case "r":
+		if model.options.connect == nil {
+			return model, nil
+		}
+
+		model.fatal, model.connecting, model.loading = nil, true, true
+
+		return model, model.options.connect()
 	}
 
 	return model, nil
@@ -140,12 +183,21 @@ func (model Model) globalKey(pressed string) (bool, Model, tea.Cmd) {
 	case "s":
 		model = model.openSiteMenu()
 	case "1", "2", "3":
-		model.tab, model.zoom, model.scroll = Tab(pressed[0]-'1'), false, 0
+		model.tab, model.zoom = Tab(pressed[0]-'1'), false
 	default:
 		return false, model, nil
 	}
 
 	return true, model, nil
+}
+
+// scrollKeys names the keys that scroll vertically, in the glyph set.
+func scrollKeys(glyphs theme.Glyphs) string {
+	if glyphs.Set == theme.GlyphsASCII {
+		return "up/down"
+	}
+
+	return glyphs.ArrowUp + "/" + glyphs.ArrowDown
 }
 
 // otherScheme returns the opposite color scheme.
@@ -182,27 +234,42 @@ func (model Model) overviewKey(pressed string) Model {
 }
 
 // topologyKey handles the keys of the Topology tab: what is drawn, and
-// scrolling.
+// scrolling, which the canvas bounds to the drawing.
 func (model Model) topologyKey(pressed string) Model {
 	switch pressed {
 	case "v":
-		model.topologyClients, model.scroll = !model.topologyClients, 0
+		model.topologyClients = !model.topologyClients
 	case "l":
-		model.topologyLayout, model.scroll = nextLayout(model.topologyLayout), 0
-	case keyDown, "j":
-		model.scroll++
-	case "up", "k":
-		model.scroll = max(0, model.scroll-1)
-	case "pgdown", "space":
-		model.scroll += scrollPage
-	case "pgup":
-		model.scroll = max(0, model.scroll-scrollPage)
-	case "home":
-		model.scroll = 0
+		model.topologyLayout = nextLayout(model.topologyLayout)
+	default:
+		model.canvas, _ = model.canvas.Scrolled(pressed)
 	}
 
-	limit := max(0, len(splitLines(model.topology(model.Theme(), max(1, model.width))))-1)
-	model.scroll = min(model.scroll, limit)
+	return model
+}
+
+// eventsKey handles the keys of the Events tab: scrolling through the
+// events and switching between relative and absolute times.
+func (model Model) eventsKey(pressed string) Model {
+	_, height := model.bodySize()
+	page := max(1, height-frameLines)
+
+	switch pressed {
+	case "a":
+		model.eventsAbsolute = !model.eventsAbsolute
+	case keyDown, "j":
+		model.eventsOffset++
+	case "up", "k":
+		model.eventsOffset--
+	case "pgdown", "space":
+		model.eventsOffset += page
+	case "pgup":
+		model.eventsOffset -= page
+	case "home", "g":
+		model.eventsOffset = 0
+	case "end", "G":
+		model.eventsOffset = len(model.snapshot.Events)
+	}
 
 	return model
 }

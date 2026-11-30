@@ -4,7 +4,6 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
 # Objects:    126
 #
 # Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
@@ -245,6 +244,7 @@ spec:
     type: SPECIFIC
   securityConfiguration:
     fastRoamingEnabled: false
+    passphrase: <redacted>
     pmfMode: OPTIONAL
     type: WPA2_PERSONAL
   type: STANDARD
@@ -1565,7 +1565,7 @@ kind: Setting
 metadata:
   name: snmp
 spec:
-  community: public
+  community: <redacted>
   enabled: false
   enabledV3: false
 ---

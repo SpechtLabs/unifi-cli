@@ -62,15 +62,15 @@ $ unifi settings management set --led=false --ssh=true --dry-run
 exit: 0
 --- stdout ---
 ● Would update device management (dry run):
-  ~ mgmt.led_enabled: true → false
+  ~ Status LEDs: true → false
 --- stderr ---
 
 $ unifi settings management set --led=false --ssh-username ops
 exit: 0
 --- stdout ---
 ✓ Updated device management.
-  ~ mgmt.led_enabled: true → false
-  ~ mgmt.x_ssh_username: ubnt → ops
+  ~ Status LEDs: true → false
+  ~ SSH user: ubnt → ops
 --- stderr ---
 
 $ unifi settings management set

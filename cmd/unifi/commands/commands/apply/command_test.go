@@ -62,7 +62,7 @@ func TestApply(t *testing.T) {
 				{Args: []string{"networks", "get", "IoT", "--output", "json"}, WantStdout: []string{`"vlanId": 21`, `"leaseTimeSeconds": 3600`, `"domainName": "iot.home.arpa"`}},
 				{
 					Args: []string{"apply", "-f", "-"}, Stdin: documents(cameras, iot, guest),
-					WantStdout: []string{"nothing to change", "Nothing to change: 3 objects unchanged."},
+					WantStdout: []string{"Nothing to change: 3 objects unchanged."}, NotStdout: []string{"Site Default"},
 				},
 				{
 					Args: []string{"apply", "-f", "-", "--output", "wide"}, Stdin: documents(cameras, iot, guest),
@@ -94,6 +94,7 @@ func TestApply(t *testing.T) {
 					Args: []string{"apply", "-f", "-", "--prune", "--yes"}, Stdin: documents(iot, guest),
 					WantStdout: []string{`updated  Network "IoT"`, `deleted  Network "Servers"`, "1 updated, 3 deleted, 1 unchanged"},
 				},
+				{Args: []string{"apply", "-f", "-", "--prune", "--yes"}, Stdin: documents(iot, guest), WantStdout: []string{"Nothing to change: 2 objects unchanged."}, NotStdout: []string{"Site Default"}},
 				{Args: []string{"networks", "get"}, WantStdout: []string{"IoT", "Guest", "Default"}, NotStdout: []string{"Servers", "Trusted", "Management"}},
 			},
 		},
@@ -160,6 +161,35 @@ func TestApply(t *testing.T) {
 				},
 				{Args: []string{"apply", "-f", "-"}, Stdin: strings.Replace(cameras, "enabled: true", "enabled: \"yes\"", 1), WantCode: support.ExitError, WantStderr: []string{`"enabled"`, "true or false"}},
 				{Args: []string{"networks", "get", "Cameras"}, WantCode: support.ExitError},
+			},
+		},
+		{
+			name: "a personal WiFi security mode needs a passphrase",
+			steps: []resourcetest.Step{
+				{
+					Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Workshop", "WPA2_PERSONAL", ""), WantCode: support.ExitError,
+					WantStderr: []string{`The new WiFi network "Workshop" uses WPA2_PERSONAL but has no WiFi passphrase.`, `"securityConfiguration.passphrase"`},
+				},
+				{
+					Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Workshop", "WPA2_PERSONAL", "short"), WantCode: support.ExitError,
+					WantStderr: []string{"has 5 characters; it needs 8 to 63."},
+				},
+				{Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Workshop", "WPA2_PERSONAL", "correct horse battery"), WantStdout: []string{`created  WifiBroadcast "Workshop"`}, NotStdout: []string{"correct horse"}},
+				{Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Workshop", "WPA3_PERSONAL", "<redacted>"), WantStdout: []string{`updated  WifiBroadcast "Workshop"`}},
+				{Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Nordlicht Guest", "WPA2_PERSONAL", ""), WantCode: support.ExitError, WantStderr: []string{`The WiFi network "Nordlicht Guest" uses WPA2_PERSONAL but has no WiFi passphrase.`}},
+				{Args: []string{"apply", "-f", "-"}, Stdin: wifiManifest("Open Air", "OPEN", ""), WantStdout: []string{`created  WifiBroadcast "Open Air"`}},
+			},
+		},
+		{
+			name: "real fields are not refused for want of an object that uses them",
+			steps: []resourcetest.Step{
+				// No network on the site uses ipv6Configuration or dhcpGuarding;
+				// the kind's own table knows them.
+				{Args: []string{"apply", "-f", "-", "--dry-run"}, Stdin: cameras + "  dhcpGuarding:\n    trustedDhcpServerIpAddresses: []\n", WantStdout: []string{`+ create  Network "Cameras"`}},
+				// A kind the site has no object of cannot be checked at all.
+				{Args: []string{"apply", "-f", "-", "--site", "Lake House", "--dry-run"}, Stdin: header + "kind: StaticRoute\nmetadata:\n  name: First\nspec:\n  anythingGoes: true\n", WantStdout: []string{`+ create  StaticRoute "First"`}},
+				// A typo is still refused, and the error says how to insist.
+				{Args: []string{"apply", "-f", "-"}, Stdin: cameras + "  dhcpGaurding: {}\n", WantCode: support.ExitError, WantStderr: []string{`Did you mean "dhcpGuarding" instead of "dhcpGaurding"?`, "Pass `--force` to send the field anyway"}},
 			},
 		},
 		{
@@ -409,4 +439,16 @@ func TestApplyRefusesReferencesToAnotherSite(t *testing.T) {
 	if after := env.RunCommands(t, build, "networks", "get", "--site", "Lake House", "--output", "json").Stdout; after != before {
 		t.Errorf("the refused apply changed the other site")
 	}
+}
+
+// wifiManifest returns the manifest of a WiFi network with a security mode
+// and, when not empty, a passphrase.
+func wifiManifest(name, security, passphrase string) string {
+	text := header + "kind: WifiBroadcast\nmetadata:\n  name: " + name + "\nspec:\n  type: STANDARD\n  enabled: true\n" +
+		"  network:\n    type: NATIVE\n  securityConfiguration:\n    type: " + security + "\n"
+	if passphrase != "" {
+		text += "    passphrase: \"" + passphrase + "\"\n"
+	}
+
+	return text
 }

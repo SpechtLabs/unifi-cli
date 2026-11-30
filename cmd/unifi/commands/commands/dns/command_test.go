@@ -26,7 +26,7 @@ func TestDNS(t *testing.T) {
 		{
 			name: "objects are named by their domain and show their value whatever the type",
 			steps: []resourcetest.Step{
-				{Args: []string{"dns", "get"}, WantStdout: []string{"DOMAIN", "VALUE", "nas.home.arpa", "192.168.40.10", "photos.home.arpa", "CNAME_RECORD", "lake.home.arpa", "192.168.50.1"}},
+				{Args: []string{"dns", "get"}, WantStdout: []string{"DOMAIN", "VALUE", "nas.home.arpa", "192.168.40.10", "photos.home.arpa", "CNAME", "lake.home.arpa", "192.168.50.1"}},
 			},
 		},
 		{
@@ -39,7 +39,7 @@ func TestDNS(t *testing.T) {
 				{Args: []string{"dns", "create", "corp.example", "--type", "FORWARD_DOMAIN", "--value", "10.0.0.53"}},
 				{Args: []string{"dns", "get", "corp.example", "--output", "json"}, WantStdout: []string{`"ipAddress": "10.0.0.53"`}},
 				{Args: []string{"dns", "set", "photos.home.arpa", "--value", "pve1.home.arpa"}, WantStdout: []string{"targetDomain: nas.home.arpa", "pve1.home.arpa"}},
-				{Args: []string{"dns", "disable", "tv.home.arpa"}, WantStdout: []string{`Disabled the DNS policy "tv.home.arpa".`}},
+				{Args: []string{"dns", "disable", "tv.home.arpa", "--yes"}, WantStdout: []string{`Disabled the DNS policy "tv.home.arpa".`}},
 				{Args: []string{"dns-policies", "delete", "tv.home.arpa", "media.home.arpa", "--yes"}, WantStdout: []string{"Deleted 2 DNS policies"}},
 			},
 		},

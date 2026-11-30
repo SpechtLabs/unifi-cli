@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 )
@@ -86,10 +86,13 @@ func (store *Store) Save(ctx context.Context, file config.File) humane.Error {
 
 	body.WriteString(header)
 
-	encoder := yaml.NewEncoder(&body)
-	encoder.SetIndent(2)
+	// The line width is unlimited so that a long value is never folded.
+	encoder, encoderErr := yaml.NewDumper(&body, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+	if encoderErr != nil {
+		return humane.Wrap(encoderErr, "The configuration could not be encoded.", "Report this as a unifi-cli bug.")
+	}
 
-	if encodeErr := encoder.Encode(file.WithDefaults()); encodeErr != nil {
+	if encodeErr := encoder.Dump(file.WithDefaults()); encodeErr != nil {
 		return humane.Wrap(encodeErr, "The configuration could not be encoded.", "Report this as a unifi-cli bug.")
 	}
 

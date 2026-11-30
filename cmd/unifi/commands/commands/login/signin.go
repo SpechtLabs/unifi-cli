@@ -41,6 +41,8 @@ const (
 	questionSite        = "Which site should commands use by default?"
 	questionAddress     = "Controller address"
 	questionInsecure    = "Continue without verifying the certificate?"
+	questionCertificate = "The controller's certificate is not trusted. What do you want to do?"
+	questionName        = "Name of the context"
 	questionUsername    = support.QuestionUsername
 	questionPass        = support.QuestionPass
 	questionOneTimeCode = support.QuestionOneTimeCode
@@ -66,6 +68,10 @@ type signIn struct {
 	values   *flags
 	prompter support.Prompter
 	welcomed bool
+
+	// pinned is the file of a certificate that was pinned during this
+	// sign-in and is not yet part of a saved controller.
+	pinned string
 }
 
 // run signs in and reports the contexts that were created.
@@ -80,6 +86,14 @@ func run(cmd *cobra.Command, cfg *config, values *flags) error {
 	}
 
 	session := &signIn{scope: scope, cfg: cfg, values: values, prompter: scope.Prompter(cfg.prompter)}
+
+	// A person who typed the key on the command line can still change the
+	// habit; a script cannot read the caution and gets none.
+	if strings.TrimSpace(values.apiKey) != "" && session.interactive() {
+		scope.Note(notice.Warning(scope.Theme,
+			"The API key was passed on the command line, where the shell history and the process list show it.",
+			"Next time pipe it in with `--"+flagKeyStdin+"` or set "+credentialenv.Variable+".").Render(scope.Width))
+	}
 
 	ctx, cancel := context.WithCancel(scope.Context())
 	defer cancel()
@@ -157,7 +171,7 @@ func (session *signIn) apiKey(ctx context.Context, mode loginview.Mode) (string,
 			"`unifi login` needs an API key, and no terminal is attached to ask for it.",
 			"Pass the key on standard input with `--"+flagKeyStdin+"`, for example `unifi login --"+flagKeyStdin+" < key.txt`.",
 			"Or set the "+credentialenv.Variable+" environment variable.",
-			"Or pass `--"+flagKey+" <key>`; note that other users of this machine can see command-line arguments.",
+			"`--"+flagKey+" <key>` works too, but shows the key in the process list and the shell history.",
 			"Run `unifi login` on a terminal for the guided sign-in.")
 	}
 
@@ -176,9 +190,9 @@ func (session *signIn) askAPIKey(ctx context.Context, mode loginview.Mode) (stri
 		}
 	}
 
-	description := "Paste the Site Manager API key. It is stored in your OS keychain, never in the configuration file."
+	description := "Paste the Site Manager API key. It is stored in " + session.keyHome() + ", never in the configuration file."
 	if mode == loginview.ModeLocal {
-		description = "Paste the API key created on the console. It is stored in your OS keychain, never in the configuration file."
+		description = "Paste the API key created on the console. It is stored in " + session.keyHome() + ", never in the configuration file."
 	}
 
 	return session.prompter.Input(ctx, support.InputRequest{
@@ -186,6 +200,23 @@ func (session *signIn) askAPIKey(ctx context.Context, mode loginview.Mode) (stri
 		Description: []string{description},
 		Secret:      true,
 	})
+}
+
+// keyHome names where the key is about to be stored, as far as that is
+// known before storing it: the credentials file when it was chosen, the
+// keychain when it was chosen, and otherwise the keychain with the file as
+// the fallback on machines without one.
+func (session *signIn) keyHome() string {
+	application := session.cfg.application
+
+	switch backend, _ := application.LookupEnv(app.EnvCredentialStore); backend {
+	case app.CredentialStoreFile:
+		return "the credentials file " + application.Paths().CredentialsFile
+	case app.CredentialStoreKeyring:
+		return "your OS keychain"
+	}
+
+	return "your OS keychain (or, on a machine without one, the credentials file)"
 }
 
 // offerBrowser offers to open the API keys page. Failing to open it is not a
@@ -260,6 +291,39 @@ func (session *signIn) pickSite(ctx context.Context, sites []api.Site, target st
 	}
 
 	return sites[chosen], nil
+}
+
+// contextName asks what to call the context of a local controller. A
+// controller on the local network has no name of its own to offer: left to
+// itself the context, its account and its controller would all be called
+// after the host, "192.168.1.1". On the wizard the user names it, with the
+// host as the suggestion; with --name, or without a terminal, nothing is
+// asked.
+func (session *signIn) contextName(ctx context.Context, suggestion string) (string, humane.Error) {
+	if session.values.name != "" || !session.interactive() {
+		return suggestion, nil
+	}
+
+	file, loadErr := session.cfg.application.Config(ctx)
+	if loadErr != nil {
+		return "", loadErr
+	}
+
+	return session.prompter.Input(ctx, support.InputRequest{
+		Title:       questionName,
+		Description: []string{"Commands select this controller by it, as in `unifi clients get --context <name>`. The account and the controller are named after it."},
+		Initial:     suggestion,
+		Validate: func(answer string) string {
+			switch _, taken := file.Context(answer); {
+			case strings.ContainsAny(answer, " \t/"):
+				return "A context name cannot contain spaces or slashes."
+			case taken:
+				return fmt.Sprintf("A context named %q exists already. Choose another name.", answer)
+			}
+
+			return ""
+		},
+	})
 }
 
 // rejected reports whether a failure means that the API key was not

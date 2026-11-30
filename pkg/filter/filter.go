@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"net/netip"
 	"slices"
 	"strings"
 )
@@ -40,12 +41,23 @@ type term struct {
 	// lowered is value in lowercase, for case-insensitive matching.
 	lowered string
 
-	// number is value as a number when numeric is true.
-	number float64
+	// written holds the segments of field as the user typed them; a record
+	// key spelled the same way is found without comparing every key.
+	written []string
+
+	// quantity is value as a number with its unit when numeric is true.
+	quantity quantity
 
 	// numeric reports whether value is a number, a size, a rate or a
 	// duration.
 	numeric bool
+
+	// address is value as an IP address when isAddress is true.
+	address netip.Addr
+
+	// isAddress reports whether value is an IP address, which ordering
+	// operators compare numerically.
+	isAddress bool
 
 	// quoted reports whether the value was written in quotes, which is
 	// how an empty value is asked for on purpose.
@@ -86,6 +98,13 @@ func (filter Filter) Fields() []string {
 	return fields
 }
 
+// FreeText reports whether the filter has a free-text term, which matches
+// against every text field of a record. Callers that can choose between a
+// summary and the full record need the full one for such a filter.
+func (filter Filter) FreeText() bool {
+	return slices.ContainsFunc(filter.terms, func(term term) bool { return term.operator == opFreeText })
+}
+
 // Empty reports whether the filter has no terms and so matches every record.
 func (filter Filter) Empty() bool {
 	return len(filter.terms) == 0
@@ -102,31 +121,61 @@ func (term term) match(record map[string]any) bool {
 		return containsText(record, term.lowered)
 	}
 
-	leaves := lookup(record, term.path)
-	if len(leaves) == 0 {
-		leaves = []any{nil}
-	}
+	// The negated operators match when no value satisfies their positive
+	// counterpart.
+	positive, negated := term.operator, false
 
 	switch term.operator {
 	case opNotEqual:
-		return !term.matchAny(leaves, opEqual)
+		positive, negated = opEqual, true
 	case opNotContains:
-		return !term.matchAny(leaves, opContains)
+		positive, negated = opContains, true
+	case opFreeText, opEqual, opContains, opHasPrefix, opLess, opLessOrEqual, opGreater, opGreaterOrEqual:
 	}
 
-	return term.matchAny(leaves, term.operator)
+	matched, found := term.matchAt(record, 0, positive)
+	if !found {
+		// A field the record does not have behaves like an empty text.
+		matched = term.matchLeaf(nil, positive)
+	}
+
+	return matched != negated
 }
 
-// matchAny reports whether at least one of the values satisfies the
-// operator.
-func (term term) matchAny(leaves []any, operator operator) bool {
-	for _, leaf := range leaves {
-		if term.matchLeaf(leaf, operator) {
-			return true
+// matchAt walks the record along the term's path from a depth on and
+// reports whether at least one value at its end satisfies the operator, and
+// whether there was any value at all. Lists on the way are searched element
+// by element. It visits the values in place instead of collecting them, so
+// matching allocates nothing.
+func (term term) matchAt(value any, depth int, operator operator) (matched bool, found bool) {
+	if list, isList := value.([]any); isList {
+		for _, element := range list {
+			elementMatched, elementFound := term.matchAt(element, depth, operator)
+			if elementMatched {
+				return true, true
+			}
+
+			found = found || elementFound
 		}
+
+		return false, found
 	}
 
-	return false
+	if depth == len(term.path) {
+		return term.matchLeaf(value, operator), true
+	}
+
+	object, isObject := value.(map[string]any)
+	if !isObject {
+		return false, false
+	}
+
+	next, exists := child(object, term.written[depth], term.path[depth])
+	if !exists {
+		return false, false
+	}
+
+	return term.matchAt(next, depth+1, operator)
 }
 
 // matchLeaf applies a positive operator to one value of the record.
@@ -135,41 +184,88 @@ func (term term) matchLeaf(leaf any, operator operator) bool {
 	case opEqual:
 		return term.equals(leaf)
 	case opContains:
-		return strings.Contains(strings.ToLower(textOf(leaf)), term.lowered)
+		return containsFold(textOf(leaf), term.lowered)
 	case opHasPrefix:
-		return strings.HasPrefix(strings.ToLower(textOf(leaf)), term.lowered)
+		return hasPrefixFold(textOf(leaf), term.lowered)
+	case opFreeText, opNotEqual, opNotContains, opLess, opLessOrEqual, opGreater, opGreaterOrEqual:
 	}
 
 	return term.compares(leaf, operator)
 }
 
 // equals reports whether the value equals the term's value: numerically when
-// both are numbers, else as case-insensitive text.
+// both are numbers whose units measure the same thing, else as
+// case-insensitive text.
 func (term term) equals(leaf any) bool {
-	if number, numeric := numberOf(leaf); numeric && term.numeric {
-		return number == term.number
+	if term.numeric {
+		if number, numeric := quantityOf(leaf); numeric {
+			if left, right, compatible := comparable(number, term.quantity); compatible {
+				return left == right
+			}
+		}
 	}
 
 	return strings.EqualFold(textOf(leaf), term.value)
 }
 
-// compares applies an ordering operator to one value of the record.
+// compares applies an ordering operator to one value of the record: IP
+// addresses in address order, numbers numerically, everything else as
+// case-insensitive text. A number never orders against text, and a size
+// never against a duration.
 func (term term) compares(leaf any, operator operator) bool {
 	if leaf == nil {
 		return false
 	}
 
-	number, numeric := numberOf(leaf)
+	if address, isAddress := term.addressOf(leaf); isAddress {
+		return ordered(address.Compare(term.address), operator)
+	}
+
+	number, numeric := quantityOf(leaf)
 	if numeric != term.numeric {
 		return false
 	}
 
-	order := strings.Compare(strings.ToLower(textOf(leaf)), term.lowered)
-	if numeric {
-		order = compareNumbers(number, term.number)
+	if !numeric {
+		return ordered(compareFold(textOf(leaf), term.lowered), operator)
 	}
 
-	return ordered(order, operator)
+	left, right, compatible := comparable(number, term.quantity)
+
+	return compatible && ordered(compareNumbers(left, right), operator)
+}
+
+// addressOf returns a record value as an IP address when the term's value
+// is one too.
+func (term term) addressOf(leaf any) (netip.Addr, bool) {
+	text, isText := leaf.(string)
+	if !term.isAddress || !isText {
+		return netip.Addr{}, false
+	}
+
+	return parseAddress(text)
+}
+
+// parseAddress reads an IPv4 or IPv6 address. IPv4-mapped IPv6 addresses
+// are unmapped so that both spellings of an address compare equal.
+func parseAddress(text string) (netip.Addr, bool) {
+	// Rule out what cannot be an address before the parser allocates an
+	// error for it.
+	if text == "" || (text[0] != ':' && !isHexDigit(text[0])) {
+		return netip.Addr{}, false
+	}
+
+	address, parseErr := netip.ParseAddr(text)
+	if parseErr != nil {
+		return netip.Addr{}, false
+	}
+
+	return address.Unmap(), true
+}
+
+// isHexDigit reports whether a byte is a hexadecimal digit.
+func isHexDigit(character byte) bool {
+	return isDigit(character) || (lowerByte(character) >= 'a' && lowerByte(character) <= 'f')
 }
 
 // compareNumbers orders two numbers like strings.Compare orders text.

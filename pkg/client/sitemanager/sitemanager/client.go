@@ -9,16 +9,14 @@ package sitemanager
 
 import (
 	"context"
-	"log/slog"
-	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 const (
@@ -46,13 +44,10 @@ var _ sitemanager.Client = (*Client)(nil)
 
 // Client talks to the Site Manager API with one API key.
 type Client struct {
-	apiKey     string
-	baseURL    string
-	httpClient *http.Client
-	logger     *slog.Logger
-	userAgent  string
-	pageSize   int
-	clock      func() time.Time
+	apiKey    string
+	baseURL   string
+	exchanger *transport.Exchanger
+	pageSize  int
 }
 
 // New returns a client that authenticates with apiKey. An empty key is
@@ -61,13 +56,10 @@ func New(apiKey string, optionFunctions ...Option) *Client {
 	resolved := resolveOptions(optionFunctions)
 
 	return &Client{
-		apiKey:     strings.TrimSpace(apiKey),
-		baseURL:    resolved.baseURL,
-		httpClient: resolved.httpClient,
-		logger:     resolved.logger,
-		userAgent:  resolved.userAgent,
-		pageSize:   resolved.pageSize,
-		clock:      resolved.clock,
+		apiKey:    strings.TrimSpace(apiKey),
+		baseURL:   resolved.baseURL,
+		exchanger: resolved.exchanger(),
+		pageSize:  resolved.pageSize,
 	}
 }
 

@@ -1,8 +1,8 @@
 $ unifi ctx get -o wide
 exit: 0
 --- stdout ---
-   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
-   cloud  demo     cloud  udm-cloud   Default
-→  home   local    local  udm         Default
-   lake   local    local  udm         Lake House
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE        ADDRESS OR CONSOLE
+   cloud  demo     cloud  udm-cloud   Default     demo-console-home
+→  home   local    local  udm         Default     http://controller.test
+   lake   local    local  udm         Lake House  http://controller.test
 --- stderr ---

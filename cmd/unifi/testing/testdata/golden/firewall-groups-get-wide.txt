@@ -2,7 +2,7 @@ $ unifi firewall groups get -o wide
 exit: 0
 --- stdout ---
 NAME       TYPE           MEMBERS                                         ID
-Cameras    address-group  192.168.20.31, 192.168.20.32, 192.168.20.33 +1  2b66f0165b0b76d441d9429b
-RFC1918    address-group  10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16       f4937654cd23a9ef79f785d9
-Web Ports  port-group     80, 443                                         7f3e92ddcecf25b7904304af
+Cameras    Address group  192.168.20.31, 192.168.20.32, 192.168.20.33 +1  2b66f0165b0b76d441d9429b
+RFC1918    Address group  10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16       f4937654cd23a9ef79f785d9
+Web Ports  Port group     80, 443                                         7f3e92ddcecf25b7904304af
 --- stderr ---

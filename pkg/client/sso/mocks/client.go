@@ -34,6 +34,7 @@ const (
 	MethodLogin        = "Login"
 	MethodCreateAPIKey = "CreateAPIKey"
 	MethodDeleteAPIKey = "DeleteAPIKey"
+	MethodListAPIKeys  = "ListAPIKeys"
 )
 
 var _ sso.Client = (*Client)(nil)
@@ -65,6 +66,9 @@ type Client struct {
 
 	// CreateAPIKeyFunc overrides CreateAPIKey.
 	CreateAPIKeyFunc func(ctx context.Context, session sso.Session, request sso.APIKeyRequest) (sso.APIKey, humane.Error)
+
+	// ListAPIKeysFunc overrides ListAPIKeys.
+	ListAPIKeysFunc func(ctx context.Context, session sso.Session) ([]sso.APIKeyInfo, humane.Error)
 
 	// DeleteAPIKeyFunc overrides DeleteAPIKey.
 	DeleteAPIKeyFunc func(ctx context.Context, session sso.Session, id string) humane.Error
@@ -110,6 +114,18 @@ func (client *Client) CreateAPIKey(ctx context.Context, session sso.Session, req
 	}
 
 	return sso.APIKey{ID: DefaultKeyID, Name: name, Key: DefaultAPIKey}, nil
+}
+
+// ListAPIKeys records the call and answers with ListAPIKeysFunc or an
+// account without keys.
+func (client *Client) ListAPIKeys(ctx context.Context, session sso.Session) ([]sso.APIKeyInfo, humane.Error) {
+	client.record(Call{Method: MethodListAPIKeys, Session: session})
+
+	if client.ListAPIKeysFunc != nil {
+		return client.ListAPIKeysFunc(ctx, session)
+	}
+
+	return []sso.APIKeyInfo{}, nil
 }
 
 // DeleteAPIKey records the call and answers with DeleteAPIKeyFunc or nil.

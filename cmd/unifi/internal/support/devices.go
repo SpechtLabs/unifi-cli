@@ -11,6 +11,11 @@ import (
 // Devices connects the selected context and lists the devices of its site.
 // The devices and ports subjects both start here.
 func (scope *Scope) Devices() (app.Session, []api.Device, humane.Error) {
+	// A command that says what it is doing keeps its own line.
+	if !scope.working() {
+		defer scope.Working("Listing devices").Stop()
+	}
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return app.Session{}, nil, sessionErr

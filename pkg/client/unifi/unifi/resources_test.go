@@ -527,7 +527,7 @@ func TestListResourcesFetchesDetails(t *testing.T) {
 			name := fmt.Sprintf("bulk-%02d", index)
 			want = append(want, name)
 
-			manifest := api.Manifest{Metadata: api.Metadata{Name: name}, Spec: map[string]any{"vlanId": int64(100 + index), "detailOnly": name}}
+			manifest := api.Manifest{Metadata: api.Metadata{Name: name}, Spec: map[string]any{"management": "GATEWAY", "enabled": true, "vlanId": int64(100 + index), "detailOnly": name}}
 			if _, err := fixture.client.CreateResource(t.Context(), fixture.site, networks(t), manifest); err != nil {
 				t.Fatalf("CreateResource() error = %v", err)
 			}
@@ -561,25 +561,53 @@ func TestListResourcesFetchesDetails(t *testing.T) {
 	}
 
 	for _, tc := range failures {
-		t.Run("summaries are kept when the item endpoint answers "+tc.name, func(t *testing.T) {
+		t.Run("a failing item endpoint is an error, not a summary: "+tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			fixture := newFixture(t)
 			fixture.mock.InjectFailure("/integration/v1/sites/"+fixture.site.ID+"/networks/", tc.status)
 
 			manifests, err := fixture.client.ListResources(t.Context(), fixture.site, networks(t))
-			if err != nil || len(manifests) != 6 {
-				t.Fatalf("got %d manifests, %v", len(manifests), err)
+			requireAdvice(t, err, "Only 0 of 6 objects could be read completely.", "Run the command again")
+
+			var partial *unifi.PartialResultError
+			if !errors.As(err, &partial) || partial.Kind != resource.KindNetwork || partial.Total != 6 || len(partial.FailedIDs) != 6 || !slices.IsSorted(partial.FailedIDs) {
+				t.Errorf("error = %v, want a PartialResultError naming 6 IDs", err)
 			}
 
-			trusted := manifests[1]
-			if trusted.Metadata.Name != "Trusted" || trusted.Spec["vlanId"] != int64(10) || trusted.Spec["ipv4Configuration"] != nil {
-				t.Errorf("manifest = %+v", trusted)
+			if manifests != nil {
+				t.Errorf("summaries were returned next to the error: %d manifests", len(manifests))
+			}
+
+			summaries, summaryErr := fixture.client.ListResourceSummaries(t.Context(), fixture.site, networks(t))
+			if summaryErr != nil || len(summaries) != 6 {
+				t.Errorf("summaries need no item endpoint: %d, %v", len(summaries), summaryErr)
 			}
 		})
 	}
 
-	t.Run("a canceled context ends the listing", func(t *testing.T) {
+	t.Run("one failing item fails the listing and is named", func(t *testing.T) {
+		t.Parallel()
+
+		fixture := newFixture(t)
+
+		summaries, err := fixture.client.ListResourceSummaries(t.Context(), fixture.site, networks(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		broken := summaries[3].Metadata.ID
+		fixture.mock.InjectFailure("/integration/v1/sites/"+fixture.site.ID+"/networks/"+broken, http.StatusInternalServerError)
+
+		_, listErr := fixture.client.ListResources(t.Context(), fixture.site, networks(t))
+
+		var partial *unifi.PartialResultError
+		if !errors.As(listErr, &partial) || !slices.Equal(partial.FailedIDs, []string{broken}) {
+			t.Errorf("error = %v, want a PartialResultError naming %s", listErr, broken)
+		}
+	})
+
+	t.Run("a canceled context is an error, not a shorter listing", func(t *testing.T) {
 		t.Parallel()
 
 		fixture := newFixture(t, mockcontroller.WithLatency(30*time.Millisecond))
@@ -587,18 +615,15 @@ func TestListResourcesFetchesDetails(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 		defer cancel()
 
-		finished := make(chan struct{})
+		started := time.Now()
+		manifests, err := fixture.client.ListResources(ctx, fixture.site, descriptor(t, resource.KindFirewallPolicy))
 
-		go func() {
-			defer close(finished)
+		if err == nil || manifests != nil {
+			t.Errorf("got %d manifests and error %v after the context ended", len(manifests), err)
+		}
 
-			_, _ = fixture.client.ListResources(ctx, fixture.site, descriptor(t, resource.KindFirewallPolicy))
-		}()
-
-		select {
-		case <-finished:
-		case <-time.After(10 * time.Second):
-			t.Fatal("ListResources() did not return after its context ended")
+		if elapsed := time.Since(started); elapsed > 5*time.Second {
+			t.Errorf("ListResources() took %s to notice its context ended", elapsed)
 		}
 	})
 
@@ -636,6 +661,19 @@ func TestListResourcesFetchesDetails(t *testing.T) {
 	})
 }
 
+// lifecycleSpec is a body the mock accepts for a kind, plus fields of each
+// number type to follow through the round trip.
+func lifecycleSpec(descriptor resource.Descriptor) map[string]any {
+	spec := map[string]any{}
+	if descriptor.Family == resource.FamilyIntegration {
+		spec = mockcontroller.SampleSpec(descriptor.Path)
+	}
+
+	spec["enabled"], spec["weight"], spec["ratio"] = true, int64(7), 2.5
+
+	return spec
+}
+
 func TestResourceLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -658,7 +696,7 @@ func TestResourceLifecycle(t *testing.T) {
 			manifest := api.Manifest{
 				APIVersion: api.APIVersion, Kind: descriptor.Kind,
 				Metadata: api.Metadata{Name: name},
-				Spec:     map[string]any{"enabled": true, "weight": int64(7), "ratio": 2.5},
+				Spec:     lifecycleSpec(descriptor),
 			}
 
 			created, err := fixture.client.CreateResource(t.Context(), fixture.site, descriptor, manifest)
@@ -878,7 +916,7 @@ func TestLegacyEnvelopeErrors(t *testing.T) {
 		code    string
 	}{
 		{name: "error code with status 200", status: 200, body: `{"meta":{"rc":"error","msg":"api.err.NameDuplicated"},"data":[]}`, problem: "already has an object with this name", advice: "Pick a different name", code: "api.err.NameDuplicated"},
-		{name: "unknown error code", status: 200, body: `{"meta":{"rc":"error","msg":"api.err.SomethingNew"},"data":[]}`, problem: `rejected the request with "api.err.SomethingNew"`, advice: "web interface", code: "api.err.SomethingNew"},
+		{name: "unknown error code", status: 200, body: `{"meta":{"rc":"error","msg":"api.err.SomethingNew"},"data":[]}`, problem: "The controller rejected the request: something new.", advice: "web interface", code: "api.err.SomethingNew"},
 		{name: "error code with status 400", status: 400, body: `{"meta":{"rc":"error","msg":"api.err.InvalidObject"},"data":[]}`, problem: "rejected the object as invalid", advice: "unifi export"},
 		{name: "login page instead of JSON", status: 200, body: `<html><body>Sign in</body></html>`, problem: "not the JSON", advice: "points at the UniFi Network application"},
 	}

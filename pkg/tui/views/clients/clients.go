@@ -24,94 +24,227 @@ type Options struct {
 	// Now is the current time, for relative durations.
 	Now time.Time
 
+	// SortKey is the key the list is sorted by, see the Sort constants.
+	// The column it names is shown also in the default form.
+	SortKey string
+
 	// UplinkPortName is the name of the switch port a wired client is
 	// plugged into, for the detail view. Empty when it is not known.
 	UplinkPortName string
 }
 
-// nameWidth is the narrowest the name column is truncated to before less
-// important columns are left out: a name is what identifies a client.
-const nameWidth = 16
+// The widths below which a flexible column is left out instead of being
+// truncated further.
+const (
+	// nameWidth keeps names readable: a name is what identifies a client.
+	nameWidth = 16
 
-// uplinkWidth is the narrowest the uplink column is truncated to before it
-// is left out: half a device name without its port tells nothing.
-const uplinkWidth = 16
+	// uplinkWidth keeps the uplink meaningful: half a device name without
+	// its port tells nothing.
+	uplinkWidth = 16
+)
 
-// List renders clients as a table. On a terminal too narrow for every
-// column the table leaves out the least important ones (first the uplink,
-// then the network, then the rates) before it shortens names, except in the
-// wide form, which always shows every column and may exceed the width.
+// The priorities of the columns a narrow terminal leaves out, lowest first:
+// the identifiers of the wide form, then its other additions, then the
+// columns of the default form from least to most telling. The column the
+// list is sorted by always stays.
+const (
+	priorityIdentifier = iota + 1
+	priorityWideDetail
+	priorityUplink
+	priorityNetwork
+	priorityRates
+	priorityExperience
+	priorityIP
+)
+
+// The sort keys that order the list by a column only the wide form has.
+const (
+	SortSignal    = "signal"
+	SortUsage     = "usage"
+	SortConnected = "connected"
+)
+
+// List renders clients as a table at a width; see Table.
 func List(listTheme theme.Theme, clients []api.Client, width int, options Options) string {
+	return Table(listTheme, clients, options).Render(width)
+}
+
+// Table returns the client table. Rendered at the width of a terminal it
+// leaves out the columns that do not fit, least important first: the uplink,
+// then the network, then the rates, and in the wide form the identifiers
+// before anything else; names are shortened last. Rendered without a width
+// it shows every column in full.
+//
+// A list sorted by signal, usage or connection time shows that column also
+// in the default form: an order nobody can see explains nothing.
+func Table(listTheme theme.Theme, clients []api.Client, options Options) table.Table {
 	columns := []table.Column{
 		{Header: "Name", Flex: true, MinWidth: nameWidth},
-		{Header: "IP", Priority: 6},
+		{Header: "IP", Priority: priorityIP},
 		{Header: "Connection"},
-		{Header: "Network", Flex: true, Priority: 3},
-		{Header: "Uplink", Flex: true, MinWidth: uplinkWidth, Priority: 2},
-		{Header: "Experience", Align: table.Right, Priority: 5},
-		{Header: "Down", Align: table.Right, Priority: 4},
-		{Header: "Up", Align: table.Right, Priority: 4},
+		{Header: "Network", Flex: true, Priority: priorityNetwork},
+		{Header: "Uplink", Flex: true, MinWidth: uplinkWidth, Priority: priorityUplink},
+		{Header: "Experience", Align: table.Right, Priority: priorityExperience},
+		{Header: "Down", Align: table.Right, Priority: priorityRates},
+		{Header: "Up", Align: table.Right, Priority: priorityRates},
+	}
+
+	extras := extraColumns(options)
+	for _, extra := range extras {
+		columns = append(columns, extra.header)
 	}
 
 	if options.Wide {
-		columns = append(columns,
-			table.Column{Header: "MAC", Priority: 1},
-			table.Column{Header: "Vendor", Flex: true, Priority: 1},
-			table.Column{Header: "Signal", Align: table.Right, Priority: 1},
-			table.Column{Header: "Usage", Align: table.Right, Priority: 1},
-			table.Column{Header: "Connected", Align: table.Right, Priority: 1},
-		)
+		columns = whole(columns)
 	}
 
 	rows := make([][]table.Cell, 0, len(clients))
-	for _, client := range clients {
-		rows = append(rows, row(client, options))
-	}
 
-	// The wide form shows everything in full, however wide that gets.
-	if options.Wide {
-		width = 0
+	for _, client := range clients {
+		cells := row(client)
+		for _, extra := range extras {
+			cells = append(cells, extra.cell(client, options))
+		}
+
+		rows = append(rows, cells)
 	}
 
 	return table.New(listTheme,
 		table.WithColumns(columns...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage("No clients match."),
-		table.WithEveryColumn(options.Wide),
-	).Render(width)
+	)
 }
 
-// row renders one client.
-func row(client api.Client, options Options) []table.Cell {
+// whole keeps names untruncated for as long as a less important column can
+// be left out instead: the wide form is asked for to see things in full,
+// and the name is what tells the rows apart.
+func whole(columns []table.Column) []table.Column {
+	for index := range columns {
+		if columns[index].Header == "Name" {
+			columns[index].MinWidth = table.Whole
+		}
+	}
+
+	return columns
+}
+
+// extra is a column beyond the default ones.
+type extra struct {
+	header table.Column
+	cell   func(client api.Client, options Options) table.Cell
+}
+
+// extraColumns lists the columns the wide form adds, or, in the default
+// form, the one the list is sorted by.
+func extraColumns(options Options) []extra {
+	wide := []extra{
+		{header: table.Column{Header: "MAC", Priority: priorityIdentifier}, cell: macCell},
+		{header: table.Column{Header: "Vendor", Flex: true, Priority: priorityWideDetail}, cell: vendorCell},
+		{header: table.Column{Header: "Signal", Align: table.Right, Priority: priorityWideDetail}, cell: signalCell},
+		{header: table.Column{Header: "Usage", Align: table.Right, Priority: priorityWideDetail}, cell: usageCell},
+		{header: table.Column{Header: "Connected", Align: table.Right, Priority: priorityWideDetail}, cell: connectedCell},
+	}
+
+	sortedBy := strings.ToLower(options.SortKey)
+
+	shown := make([]extra, 0, len(wide))
+
+	for _, column := range wide {
+		isSortColumn := strings.EqualFold(column.header.Header, sortedBy)
+		if isSortColumn {
+			column.header.Priority = 0
+		}
+
+		if options.Wide || isSortColumn {
+			shown = append(shown, column)
+		}
+	}
+
+	return shown
+}
+
+// Footer counts the listed clients in one muted line, as in
+// "48 clients · 1 blocked", so that a blocked client at the end of a long
+// list is not overlooked. It is empty for an empty list.
+func Footer(listTheme theme.Theme, clients []api.Client) string {
+	if len(clients) == 0 {
+		return ""
+	}
+
+	blocked, offline := 0, 0
+
+	for _, client := range clients {
+		switch {
+		case client.Blocked:
+			blocked++
+		case !client.Online:
+			offline++
+		}
+	}
+
+	parts := []string{format.Plural(len(clients), "client", "clients")}
+
+	if offline > 0 {
+		parts = append(parts, strconv.Itoa(offline)+" offline")
+	}
+
+	if blocked > 0 {
+		parts = append(parts, strconv.Itoa(blocked)+" blocked")
+	}
+
+	return listTheme.Style(theme.ToneMuted).Render(strings.Join(parts, " "+listTheme.Glyphs.Separator+" "))
+}
+
+// row renders the default columns of one client.
+func row(client api.Client) []table.Cell {
 	nameTone := theme.ToneText
-	if client.Blocked {
+
+	switch {
+	case client.Blocked:
 		nameTone = theme.ToneDanger
+	case !client.Online:
+		nameTone = theme.ToneMuted
 	}
 
 	connection, connectionTone := ConnectionLabel(client)
 
-	cells := []table.Cell{
+	return []table.Cell{
 		table.Toned(client.Name, nameTone),
-		table.Text(orPlaceholder(client.IP)),
+		table.Text(format.OrPlaceholder(client.IP)),
 		table.Toned(connection, connectionTone),
-		table.Text(orPlaceholder(client.Network)),
+		table.Text(format.OrPlaceholder(client.Network)),
 		table.Toned(uplink(client), theme.ToneMuted),
 		experience(client),
 		rate(client, client.TxRateBps),
 		rate(client, client.RxRateBps),
 	}
+}
 
-	if options.Wide {
-		cells = append(cells,
-			table.Toned(client.MAC, theme.ToneMuted),
-			table.Text(orPlaceholder(client.Vendor)),
-			signal(client),
-			usage(client),
-			connected(client, options),
-		)
-	}
+// macCell renders the MAC address; VPN clients have none.
+func macCell(client api.Client, _ Options) table.Cell {
+	return table.Toned(format.OrPlaceholder(client.MAC), theme.ToneMuted)
+}
 
-	return cells
+// vendorCell renders the hardware vendor.
+func vendorCell(client api.Client, _ Options) table.Cell {
+	return table.Text(format.OrPlaceholder(client.Vendor))
+}
+
+// signalCell renders the signal strength.
+func signalCell(client api.Client, _ Options) table.Cell {
+	return signal(client)
+}
+
+// usageCell renders the traffic a client has caused.
+func usageCell(client api.Client, _ Options) table.Cell {
+	return usage(client)
+}
+
+// connectedCell renders since when a client is connected.
+func connectedCell(client api.Client, options Options) table.Cell {
+	return connected(client, options)
 }
 
 // ConnectionLabel describes how a client is connected, as in "wired",
@@ -188,7 +321,7 @@ func experience(client api.Client) table.Cell {
 		return table.Toned(format.Placeholder, theme.ToneSubtle)
 	}
 
-	return table.Toned(strconv.Itoa(client.Experience)+"%", ExperienceTone(client.Experience))
+	return table.Toned(format.Percent(float64(client.Experience)), ExperienceTone(client.Experience))
 }
 
 // ExperienceTone maps an experience score to a tone.
@@ -222,13 +355,4 @@ func SignalTone(dbm int) theme.Tone {
 	}
 
 	return theme.ToneDanger
-}
-
-// orPlaceholder returns the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

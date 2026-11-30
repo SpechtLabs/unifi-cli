@@ -27,7 +27,7 @@ func TestRender(t *testing.T) {
 		{name: "squeezed", theme: tuitest.Theme(), width: 8, options: []sparkline.Option{sparkline.WithValues(traffic()...)}},
 		{name: "stretched", theme: tuitest.Theme(), width: 48, options: []sparkline.Option{sparkline.WithValues(traffic()...)}},
 		{name: "fixed-scale", theme: tuitest.Theme(), width: 0, options: []sparkline.Option{
-			sparkline.WithValues(traffic()...), sparkline.WithMin(10), sparkline.WithMax(80), sparkline.WithTone(theme.ToneWarning),
+			sparkline.WithValues(traffic()...), sparkline.WithMax(80), sparkline.WithTone(theme.ToneWarning),
 		}},
 		{name: "series", theme: tuitest.Theme(), width: 0, options: []sparkline.Option{sparkline.WithValues(traffic()...), sparkline.WithSeries(2)}},
 		{name: "flat", theme: tuitest.Theme(), width: 12, options: []sparkline.Option{sparkline.WithValues(5, 5, 5, 5)}},
@@ -43,6 +43,7 @@ func TestRender(t *testing.T) {
 			rendered := sparkline.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 
 			if tc.width > 0 {
 				componenttest.AssertRectangular(t, rendered, tc.width)

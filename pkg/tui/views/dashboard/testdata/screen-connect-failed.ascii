@@ -1,0 +1,48 @@
+ UniFi Network  home · Default                                                                                                not connected
+  1 Overview    2 Topology    3 Events
+━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+                    ✗ No API key is stored for the account "local".
+
+                      Advice:
+                        • Sign in again with `unifi login`.
+                        • Or provide a key for this run through the UNIFI_API_KEY environment variable.
+
+                    Press r to retry, or q to quit.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+r retry  q quit                                                                                                   not connected · unifi dark

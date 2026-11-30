@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	supportmocks "github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support/mocks"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 )
@@ -172,4 +173,129 @@ func TestRename(t *testing.T) {
 			assertContains(t, result.Stderr, tc.wantStderr...)
 		})
 	}
+}
+
+func TestRenameTakesItsOwnEntriesAlong(t *testing.T) {
+	t.Parallel()
+
+	const ask = `Also rename the account and the controller "192.168.1.1" to "house"?`
+
+	// lan adds a context the way `unifi login --local` names it: context,
+	// account and controller all after the host.
+	lan := func(t *testing.T) *clitest.Env {
+		t.Helper()
+
+		env := clitest.New(t)
+		env.AddLocalContext("192.168.1.1", env.URL, "demo-api-key")
+
+		return env
+	}
+
+	cases := []struct {
+		name       string
+		args       []string
+		answer     *bool
+		wantMoved  bool
+		wantStdout string
+	}{
+		{name: "a script renames only the context", args: []string{"rename", "192.168.1.1", "house"}},
+		{name: "--entries renames the account and the controller too", args: []string{"rename", "192.168.1.1", "house", "--entries"}, wantMoved: true, wantStdout: "its API key moved with it"},
+		{name: "on a terminal yes renames them", args: []string{"rename", "192.168.1.1", "house"}, answer: new(true), wantMoved: true},
+		{name: "on a terminal no keeps them", args: []string{"rename", "192.168.1.1", "house"}, answer: new(false)},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := lan(t)
+
+			var prompter *supportmocks.Prompter
+
+			result := clitest.Result{}
+
+			if tc.answer != nil {
+				prompter = supportmocks.NewPrompter()
+				prompter.Confirmations[ask] = *tc.answer
+				result = runWith(t, env, prompter, tc.args...)
+			} else {
+				result = run(t, env, tc.args...)
+			}
+
+			if result.Code != 0 {
+				t.Fatalf("exit code %d: %s", result.Code, result.Stderr)
+			}
+
+			wantEntry := "192.168.1.1"
+			if tc.wantMoved {
+				wantEntry = "house"
+			}
+
+			file := stored(t, env)
+			renamed, _ := file.Context("house")
+			_, hasAccount := file.Account(wantEntry)
+			_, hasController := file.Controller(wantEntry)
+
+			if renamed.Account != wantEntry || renamed.Controller != wantEntry || !hasAccount || !hasController {
+				t.Errorf("context %+v, account %q present %t, controller present %t", renamed, wantEntry, hasAccount, hasController)
+			}
+
+			// The key is where the account is, and nowhere else.
+			for account, want := range map[string]bool{"house": tc.wantMoved, "192.168.1.1": !tc.wantMoved} {
+				_, getErr := env.Credentials.Get(t.Context(), account)
+				if got := getErr == nil; got != want {
+					t.Errorf("a key stored for %q: %t, want %t", account, got, want)
+				}
+			}
+
+			assertContains(t, result.Stdout, `Renamed the context "192.168.1.1" to "house".`, tc.wantStdout)
+
+			// The renamed context still reaches its controller.
+			if check := run(t, env, "describe", "house"); check.Code != 0 {
+				t.Errorf("the renamed context does not work:\n%s", check.Stdout)
+			}
+		})
+	}
+
+	t.Run("--entries says which entry another context still uses", func(t *testing.T) {
+		t.Parallel()
+
+		env := clitest.New(t)
+		env.AddLocalContext("192.168.1.1", env.URL, "demo-api-key")
+
+		file := env.Config.File
+		file.SetContext(config.Context{Name: "attic", Account: "local", Controller: "192.168.1.1", Site: "Default"})
+		env.Config.File = file
+
+		result := run(t, env, "rename", "192.168.1.1", "house", "--entries")
+		if result.Code != 0 {
+			t.Fatalf("exit code %d: %s", result.Code, result.Stderr)
+		}
+
+		assertContains(t, result.Stdout,
+			`Renamed the account "192.168.1.1" to "house" as well`,
+			`The controller "192.168.1.1" keeps its name: the context "attic" uses it as well.`)
+	})
+
+	t.Run("entries another context uses are not offered", func(t *testing.T) {
+		t.Parallel()
+
+		env := clitest.New(t)
+		prompter := supportmocks.NewPrompter()
+
+		// home and lake share the account "local" and the controller "udm".
+		result := runWith(t, env, prompter, "rename", "home", "house", "--entries")
+		if result.Code != 0 || len(prompter.Asked) != 0 {
+			t.Fatalf("code %d, asked %q: %s", result.Code, prompter.Asked, result.Stderr)
+		}
+
+		if renamed, _ := stored(t, env).Context("house"); renamed.Account != "local" || renamed.Controller != "udm" {
+			t.Errorf("context = %+v, want its shared entries untouched", renamed)
+		}
+
+		// --entries that renames nothing says so, and why.
+		assertContains(t, result.Stdout,
+			`The account "local" keeps its name: it is not named after the context.`,
+			`The controller "udm" keeps its name: it is not named after the context.`)
+	})
 }

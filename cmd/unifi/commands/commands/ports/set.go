@@ -13,6 +13,17 @@ import (
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/query"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
+)
+
+// The verbs as action results name them.
+const (
+	verbSet     = "set"
+	verbRename  = "rename"
+	verbPoE     = "poe"
+	verbCycle   = "cycle"
+	verbEnable  = "enable"
+	verbDisable = "disable"
 )
 
 // The flags of `unifi ports set`.
@@ -57,7 +68,7 @@ func newSetCommand(opts *options) *cobra.Command {
 			"  unifi ports set \"Office Switch\" 7 --network Trusted\n" +
 			"  unifi ports set \"Garage Switch\" \"Old Printer\" --enable",
 		Args:              support.ExactArgs("device", "port"),
-		ValidArgsFunction: completion.DevicePorts(opts.application),
+		ValidArgsFunction: completion.SwitchPorts(opts.application),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runSet(cmd, cfg, args[0], args[1])
 		},
@@ -117,22 +128,57 @@ func runSet(cmd *cobra.Command, cfg *setConfig, deviceReference, portReference s
 		return patchErr
 	}
 
-	if cfg.disable {
-		if uplinkErr := chosen.requireNotUplink(cfg.force, "disable"); uplinkErr != nil {
-			return uplinkErr
-		}
+	if len(changes) == 0 {
+		return chosen.unchanged(scope, verbSet,
+			fmt.Sprintf("%s of %s already is configured that way.", format.Sentence(chosen.portsLabel()), chosen.device.Name))
+	}
 
-		question := fmt.Sprintf("Disable %s of %s? Whatever is connected to it goes offline.", chosen.portsLabel(), chosen.device.Name)
-		if confirmErr := scope.Confirm(question); confirmErr != nil {
-			return confirmErr
-		}
+	if cutErr := cfg.confirmCut(scope, chosen, patch); cutErr != nil {
+		return cutErr
 	}
 
 	if applyErr := chosen.apply(scope, patch); applyErr != nil {
 		return applyErr
 	}
 
-	return chosen.report(scope, changes)
+	return chosen.report(scope, verbSet, changes)
+}
+
+// confirmCut guards the changes of a patch that take a port down: disabling
+// it, and turning off PoE that something is powered by. The uplink is never
+// disabled without --force, and a port that is live is not cut without a
+// question.
+func (cfg *setConfig) confirmCut(scope *support.Scope, chosen target, patch api.PortPatch) humane.Error {
+	port := chosen.ports[0]
+	disables := patch.Enabled != nil && !*patch.Enabled
+	cutsPower := patch.PoEMode != nil && *patch.PoEMode == api.PoEOff && port.PoEActive
+
+	if disables {
+		if uplinkErr := chosen.requireNotUplink(cfg.force, "disable"); uplinkErr != nil {
+			return uplinkErr
+		}
+	}
+
+	switch {
+	case disables && chosen.live():
+		return scope.Confirm(fmt.Sprintf("Disable %s of %s? Whatever is connected to it goes offline.", chosen.portsLabel(), chosen.device.Name))
+	case cutsPower:
+		return scope.Confirm(fmt.Sprintf("Turn PoE off on %s of %s? What it powers goes dark.", chosen.portsLabel(), chosen.device.Name))
+	}
+
+	return nil
+}
+
+// draft is a port patch in the making: the patch and a sentence per change
+// it makes. A setting that already has the wanted value is left out of
+// both.
+type draft struct {
+	patch   api.PortPatch
+	changes []string
+
+	// port is the port as it is, and where names it in a sentence.
+	port  api.Port
+	where string
 }
 
 // patch builds the port patch from the flags that were given, along with a
@@ -140,59 +186,115 @@ func runSet(cmd *cobra.Command, cfg *setConfig, deviceReference, portReference s
 func (cfg *setConfig) patch(cmd *cobra.Command, chosen target) (api.PortPatch, []string, humane.Error) {
 	flags := cmd.Flags()
 	port := chosen.ports[0]
-	where := fmt.Sprintf("port %d on %s", port.Idx, chosen.device.Name)
-	patch := api.PortPatch{}
-	changes := []string{}
+	built := &draft{port: port, where: fmt.Sprintf("port %d on %s", port.Idx, chosen.device.Name), changes: []string{}}
 
 	if flags.Changed(flagName) {
-		name := strings.TrimSpace(cfg.name)
-		if nameErr := query.CheckPortName(chosen.device, port, name); nameErr != nil {
+		if nameErr := built.rename(chosen, cfg.name); nameErr != nil {
 			return api.PortPatch{}, nil, nameErr
 		}
-
-		patch.Name = &name
-		changes = append(changes, fmt.Sprintf("Renamed %s to %q.", where, name))
 	}
 
 	if flags.Changed(flagPoE) {
-		mode, modeErr := query.ParsePoEMode(cfg.poe)
-		if modeErr != nil {
-			return api.PortPatch{}, nil, modeErr
-		}
-
-		if poeErr := chosen.requirePoE(); poeErr != nil {
+		if poeErr := built.power(chosen, cfg.poe); poeErr != nil {
 			return api.PortPatch{}, nil, poeErr
 		}
-
-		patch.PoEMode = &mode
-		changes = append(changes, fmt.Sprintf("Set PoE of %s to %s.", where, poeWord(mode)))
 	}
 
 	if flags.Changed(flagProfile) {
-		profile := cfg.profile
-		patch.Profile = &profile
-		changes = append(changes, fmt.Sprintf("Assigned the port profile %q to %s.", profile, where))
+		built.assign(cfg.profile, port.Profile, &built.patch.Profile, "Assigned the port profile %q to %s.")
 	}
 
 	if flags.Changed(flagNetwork) {
-		network := cfg.network
-		patch.NativeNetwork = &network
-		changes = append(changes, fmt.Sprintf("Set the native network of %s to %q.", where, network))
+		built.assignNetwork(cfg.network)
 	}
 
 	if cfg.enable || cfg.disable {
-		enabled := cfg.enable
-		patch.Enabled = &enabled
-
-		verb := "Disabled"
-		if enabled {
-			verb = "Enabled"
-		}
-
-		changes = append(changes, fmt.Sprintf("%s %s.", verb, where))
+		built.enable(cfg.enable)
 	}
 
-	return patch, changes, nil
+	return built.patch, built.changes, nil
+}
+
+// rename drafts a new name, after checking that it keeps identifying one
+// port.
+func (draft *draft) rename(chosen target, wanted string) humane.Error {
+	name := strings.TrimSpace(wanted)
+	if nameErr := query.CheckPortName(chosen.device, draft.port, name); nameErr != nil {
+		return nameErr
+	}
+
+	if name != draft.port.Name {
+		draft.patch.Name = &name
+		draft.changes = append(draft.changes, fmt.Sprintf("Renamed %s to %q.", draft.where, name))
+	}
+
+	return nil
+}
+
+// power drafts a PoE mode, after checking that the port can supply power.
+func (draft *draft) power(chosen target, wanted string) humane.Error {
+	mode, modeErr := query.ParsePoEMode(wanted)
+	if modeErr != nil {
+		return modeErr
+	}
+
+	if poeErr := chosen.requirePoE(); poeErr != nil {
+		return poeErr
+	}
+
+	if mode != currentPoE(draft.port) {
+		draft.patch.PoEMode = &mode
+		draft.changes = append(draft.changes, fmt.Sprintf("Set PoE of %s to %s.", draft.where, poeWord(mode)))
+	}
+
+	return nil
+}
+
+// assign drafts a named setting whose sentence names the value before the
+// port, such as the port profile.
+func (draft *draft) assign(wanted, current string, field **string, sentence string) {
+	if strings.EqualFold(wanted, current) {
+		return
+	}
+
+	*field = &wanted
+	draft.changes = append(draft.changes, fmt.Sprintf(sentence, wanted, draft.where))
+}
+
+// assignNetwork drafts the native network.
+func (draft *draft) assignNetwork(wanted string) {
+	if strings.EqualFold(wanted, draft.port.NativeNetwork) {
+		return
+	}
+
+	draft.patch.NativeNetwork = &wanted
+	draft.changes = append(draft.changes, fmt.Sprintf("Set the native network of %s to %q.", draft.where, wanted))
+}
+
+// enable drafts turning the port on or off.
+func (draft *draft) enable(enabled bool) {
+	if enabled == draft.port.Enabled {
+		return
+	}
+
+	draft.patch.Enabled = &enabled
+
+	verb := "Disabled"
+	if enabled {
+		verb = "Enabled"
+	}
+
+	draft.changes = append(draft.changes, fmt.Sprintf("%s %s.", verb, draft.where))
+}
+
+// currentPoE returns the PoE mode a port is in; controllers leave the mode
+// of a port that was never configured empty, which means auto.
+func currentPoE(port api.Port) api.PoEMode {
+	if port.PoEMode == "" {
+		return api.PoEAuto
+	}
+
+	return port.PoEMode
 }
 
 // poeWord names a PoE mode the way the flags do.
@@ -206,7 +308,7 @@ func poeWord(mode api.PoEMode) string {
 
 // newRenameCommand returns `unifi ports rename`.
 func newRenameCommand(opts *options) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "rename <device> <port> <new name>",
 		Short: "Give a port a new name",
 		Long: "Rename one port. It is the short form of\n" +
@@ -217,7 +319,7 @@ func newRenameCommand(opts *options) *cobra.Command {
 		Example: "  unifi ports rename \"Core Switch\" 5 Printer\n" +
 			"  unifi ports rename \"Core Switch\" Printer \"Printer Hallway\"",
 		Args:              support.ExactArgs("device", "port", "new name"),
-		ValidArgsFunction: completion.DevicePorts(opts.application),
+		ValidArgsFunction: completion.SwitchPorts(opts.application),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, scopeErr := support.Begin(cmd, opts.application)
 			if scopeErr != nil {
@@ -234,13 +336,22 @@ func newRenameCommand(opts *options) *cobra.Command {
 				return nameErr
 			}
 
+			if name == chosen.ports[0].Name {
+				return chosen.unchanged(scope, verbRename,
+					fmt.Sprintf("%s of %s already has that name.", format.Sentence(portLabel(chosen.ports[0])), chosen.device.Name))
+			}
+
 			if applyErr := chosen.apply(scope, api.PortPatch{Name: &name}); applyErr != nil {
 				return applyErr
 			}
 
-			return chosen.report(scope, []string{
+			return chosen.report(scope, verbRename, []string{
 				fmt.Sprintf("Renamed port %d on %s to %q.", chosen.ports[0].Idx, chosen.device.Name, name),
 			})
 		},
 	}
+
+	support.AddYesFlag(cmd)
+
+	return cmd
 }

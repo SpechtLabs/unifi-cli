@@ -35,7 +35,7 @@ func TestGet(t *testing.T) {
 			name:     "unknown administrator",
 			args:     []string{"users", "get", "nobody"},
 			wantCode: 1,
-			wants:    []string{`No administrator matches "nobody".`, "login name or e-mail address", "unifi users get"},
+			wants:    []string{`No administrator matches "nobody".`, "login name, e-mail address or ID", "unifi users get"},
 		},
 		{
 			name:     "writing verbs do not exist",

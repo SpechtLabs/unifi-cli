@@ -31,7 +31,7 @@ func newSchemaCommand(_ *options) *cobra.Command {
 			"  " + appconfig.ThemeSchemaURL,
 		Example: "  unifi config schema config > config.schema.json\n" +
 			"  unifi config schema theme | jq '.properties | keys'",
-		Args: support.ExactArgs("config|theme"),
+		Args: support.ChoiceArg("config|theme", schemaConfig, schemaTheme),
 		ValidArgsFunction: completion.FirstArg(completion.Fixed(
 			schemaConfig+"\tthe configuration file",
 			schemaTheme+"\ta theme file",

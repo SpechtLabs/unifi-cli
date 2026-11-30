@@ -120,6 +120,8 @@ func TestEditChanges(t *testing.T) {
 
 	// The same number in another type is not a change.
 	current.spec["vlanId"] = int64(20)
+	current.touch()
+
 	if current.dirty() {
 		t.Errorf("20 as int64 instead of float64 counts as a change: %+v", current.changes())
 	}
@@ -128,6 +130,7 @@ func TestEditChanges(t *testing.T) {
 	_ = current.spec.set("ipv4Configuration.dhcp", true)
 	current.spec.unset("enabled")
 	current.spec["tags"] = []any{"a", "b"}
+	current.touch()
 
 	want := []Change{
 		{Path: "enabled", Old: true, New: nil},

@@ -23,6 +23,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -61,6 +62,81 @@ type Server struct {
 	latency        time.Duration
 	extraHandlers  []extraHandler
 	guard          *guard
+	requests       *requestLog
+}
+
+const (
+	// maxRequestKeys bounds how many distinct requests are counted one by
+	// one; a long-running demo server would otherwise grow without end.
+	maxRequestKeys = 4096
+
+	// maxActions bounds how many commands Actions remembers; the oldest are
+	// dropped first.
+	maxActions = 1000
+
+	// maxEvents bounds a site's system log; the oldest entries are dropped
+	// first.
+	maxEvents = 2000
+
+	// OtherRequests is the key under which Requests counts everything
+	// beyond the first distinct requests it tracks individually.
+	OtherRequests = "(other)"
+)
+
+// requestLog counts the requests the server received.
+type requestLog struct {
+	mutex  sync.Mutex
+	counts map[string]int
+}
+
+// add counts one request.
+func (log *requestLog) add(key string) {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	if _, known := log.counts[key]; !known && len(log.counts) >= maxRequestKeys {
+		key = OtherRequests
+	}
+
+	log.counts[key]++
+}
+
+// snapshot returns a copy of the counts.
+func (log *requestLog) snapshot() map[string]int {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	return maps.Clone(log.counts)
+}
+
+// reset forgets every counted request.
+func (log *requestLog) reset() {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	log.counts = map[string]int{}
+}
+
+// Requests returns how often each request was received, keyed by method and
+// path with query, for example "GET /proxy/network/api/s/default/stat/device".
+// Tests use it to pin how many requests a client operation costs.
+func (server *Server) Requests() map[string]int {
+	return server.requests.snapshot()
+}
+
+// RequestCount returns the total number of requests received.
+func (server *Server) RequestCount() int {
+	total := 0
+	for _, count := range server.requests.snapshot() {
+		total += count
+	}
+
+	return total
+}
+
+// ResetRequests forgets the requests counted so far.
+func (server *Server) ResetRequests() {
+	server.requests.reset()
 }
 
 var _ http.Handler = (*Server)(nil)
@@ -101,6 +177,7 @@ func New(setters ...Option) *Server {
 		logger:         resolved.logger,
 		latency:        resolved.latency,
 		extraHandlers:  resolved.extraHandlers,
+		requests:       &requestLog{counts: map[string]int{}},
 		guard: &guard{application: &application{
 			clock:    resolved.clock,
 			seed:     resolved.seed,
@@ -161,6 +238,8 @@ type call struct {
 func (server *Server) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	recorder := &statusRecorder{ResponseWriter: writer, status: http.StatusOK}
 
+	server.requests.add(request.Method + " " + request.URL.RequestURI())
+
 	server.route(recorder, request)
 
 	server.logger.InfoContext(request.Context(), "request",
@@ -212,10 +291,12 @@ func (server *Server) route(writer http.ResponseWriter, request *http.Request) {
 
 // authenticate checks the API key and tells the caller's role.
 func (server *Server) authenticate(current *call) bool {
-	switch current.request.Header.Get("X-API-KEY") {
-	case server.apiKey:
+	key := current.request.Header.Get("X-API-KEY")
+
+	switch {
+	case key != "" && key == server.apiKey:
 		current.admin = ownerName
-	case server.readOnlyAPIKey:
+	case key != "" && key == server.readOnlyAPIKey:
 		current.admin = viewerName
 		current.readOnly = true
 	default:
@@ -342,6 +423,10 @@ func (application *application) record(current *call, site *site, command, mac s
 	application.actions = append(application.actions, Action{
 		Site: site.ref, Command: command, MAC: mac, PortIdx: portIdx, Admin: current.admin,
 	})
+
+	if excess := len(application.actions) - maxActions; excess > 0 {
+		application.actions = slices.Clone(application.actions[excess:])
+	}
 }
 
 func hasPrefix(segments []string, prefix ...string) bool {

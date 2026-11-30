@@ -126,10 +126,21 @@ func preferenceKeys() []string {
 	return keys
 }
 
-// findPreference looks a preference up by key, ignoring case.
+// preferencesPrefix is where the preferences sit in the configuration file,
+// as `unifi config view` shows them.
+const preferencesPrefix = "preferences."
+
+// findPreference looks a preference up by key, ignoring case. The key may
+// carry the "preferences." prefix it has in the configuration file, so that
+// a path read off `unifi config view` works as it is.
 func findPreference(key string) (preference, humane.Error) {
+	wanted := strings.TrimSpace(key)
+	if len(wanted) > len(preferencesPrefix) && strings.EqualFold(wanted[:len(preferencesPrefix)], preferencesPrefix) {
+		wanted = wanted[len(preferencesPrefix):]
+	}
+
 	for _, entry := range preferences() {
-		if strings.EqualFold(entry.key, strings.TrimSpace(key)) {
+		if strings.EqualFold(entry.key, wanted) {
 			return entry, nil
 		}
 	}

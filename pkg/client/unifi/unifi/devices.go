@@ -18,58 +18,124 @@ import (
 // Devices implements unifi.Client. The official API is authoritative for
 // identity and state; the internal API adds statistics, ports and radios.
 func (client *Client) Devices(ctx context.Context, site api.Site) ([]api.Device, humane.Error) {
-	official, err := client.officialDevices(ctx, site)
-	if err != nil {
-		return nil, humane.Wrap(err, fmt.Sprintf("The devices of site %q cannot be listed.", site.Name),
+	sources := client.deviceSources(ctx, site)
+	if sources.officialErr != nil {
+		return nil, humane.Wrap(sources.officialErr, fmt.Sprintf("The devices of site %q cannot be listed.", site.Name),
 			"Run `unifi sites get` to check that the site exists and the API key can access it.")
 	}
 
-	devices := make([]api.Device, 0, len(official))
-	for _, wire := range official {
+	devices := make([]api.Device, 0, len(sources.official))
+	for _, wire := range sources.official {
 		devices = append(devices, convertOfficialDevice(wire))
 	}
 
-	legacy, legacyErr := client.legacyDevices(ctx, site)
-	if legacyErr != nil {
-		client.logger.WarnContext(ctx, "internal device API unavailable, falling back to the official API",
-			"site", site.Name, "error", legacyErr.Error())
-
-		legacy = nil
+	if sources.legacyErr != nil {
+		client.degraded(ctx, sources.legacyErr, "the internal device API", "the official API")
 	}
 
-	related := client.relatedNames(ctx, site, legacy)
+	related := client.relatedNames(ctx, sources)
+	unmatched := []int{}
 
 	for index := range devices {
-		if wire, found := legacy[devices[index].MAC]; found {
+		if wire, found := sources.legacy[devices[index].MAC]; found {
 			devices[index] = enrichDevice(devices[index], wire, related)
 
 			continue
 		}
 
-		devices[index] = client.enrichFromOfficial(ctx, site, devices[index], official)
+		unmatched = append(unmatched, index)
 	}
+
+	client.enrichUnmatched(optional(ctx), officialEnrichment{site: site, devices: devices, official: sources.official}, unmatched)
 
 	return devices, nil
 }
 
+// deviceSources is everything a device listing reads, fetched at once.
+type deviceSources struct {
+	official    []officialDevice
+	officialErr humane.Error
+	legacy      map[string]legacyDevice
+	legacyErr   humane.Error
+	profiles    map[string]string
+	profilesErr humane.Error
+	networks    map[string]string
+	networksErr humane.Error
+	stations    []legacyClient
+	stationsErr humane.Error
+}
+
+// deviceSources fetches the official list and everything the internal API
+// adds to it concurrently.
+func (client *Client) deviceSources(ctx context.Context, site api.Site) *deviceSources {
+	sources := &deviceSources{}
+
+	parallel(
+		func() { sources.official, sources.officialErr = client.officialDevices(ctx, site) },
+		func() { sources.legacy, sources.legacyErr = client.legacyDevices(optional(ctx), site) },
+		func() { sources.profiles, sources.profilesErr = client.namesByID(optional(ctx), site, "rest/portconf") },
+		func() {
+			sources.networks, sources.networksErr = client.namesByID(optional(ctx), site, "rest/networkconf")
+		},
+		func() { sources.stations, sources.stationsErr = client.legacyClients(optional(ctx), site) },
+	)
+
+	return sources
+}
+
+// officialEnrichment is the work of completing devices from the official
+// API when the internal API does not know them.
+type officialEnrichment struct {
+	site     api.Site
+	devices  []api.Device
+	official []officialDevice
+}
+
+// enrichUnmatched completes the devices at the given indexes from the
+// official API, concurrently and in place.
+func (client *Client) enrichUnmatched(ctx context.Context, work officialEnrichment, indexes []int) {
+	tasks := make([]func(), 0, len(indexes))
+
+	for _, index := range indexes {
+		tasks = append(tasks, func() {
+			work.devices[index] = client.enrichFromOfficial(ctx, work.site, work.devices[index], work.official)
+		})
+	}
+
+	parallel(tasks...)
+}
+
 func (client *Client) officialDevices(ctx context.Context, site api.Site) ([]officialDevice, humane.Error) {
-	items, err := client.listAll(ctx, sitePath(site)+"/devices")
-	if err != nil {
+	sink := &deviceSink{all: []officialDevice{}}
+	if err := client.listInto(ctx, sitePath(site)+"/devices", sink); err != nil {
 		return nil, err
 	}
 
-	devices := []officialDevice{}
-	if decodeErr := decodeItems(items, &devices); decodeErr != nil {
-		return nil, decodeErr
-	}
+	return sink.all, nil
+}
 
-	return devices, nil
+// deviceSink collects the pages of the official device list.
+type deviceSink struct {
+	all  []officialDevice
+	part []officialDevice
+}
+
+func (sink *deviceSink) chunk() any {
+	sink.part = nil
+
+	return &sink.part
+}
+
+func (sink *deviceSink) keep() int {
+	sink.all = append(sink.all, sink.part...)
+
+	return len(sink.part)
 }
 
 // legacyDevices fetches the internal device objects, keyed by MAC address.
 func (client *Client) legacyDevices(ctx context.Context, site api.Site) (map[string]legacyDevice, humane.Error) {
 	var wire []legacyDevice
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/stat/device", nil, &wire); err != nil {
+	if err := client.legacyGet(ctx, legacyPath(site)+"/stat/device", &wire); err != nil {
 		return nil, err
 	}
 
@@ -116,31 +182,31 @@ func attachmentKey(mac string, portIdx int) string {
 
 // relatedNames collects the names used to describe ports. Each source is
 // optional: a failing lookup only leaves those names empty.
-func (client *Client) relatedNames(ctx context.Context, site api.Site, legacy map[string]legacyDevice) relatedNames {
+func (client *Client) relatedNames(ctx context.Context, sources *deviceSources) relatedNames {
 	related := relatedNames{profiles: map[string]string{}, networks: map[string]string{}, attached: map[string]string{}}
-	if legacy == nil {
+	if sources == nil || sources.legacyErr != nil {
 		return related
 	}
 
-	if names, err := client.namesByID(ctx, site, "rest/portconf"); err == nil {
-		related.profiles = names
+	if sources.profilesErr == nil {
+		related.profiles = sources.profiles
 	} else {
-		client.logger.WarnContext(ctx, "port profiles unavailable", "site", site.Name, "error", err.Error())
+		client.degraded(ctx, sources.profilesErr, "the port profile list", "ports without profile names")
 	}
 
-	if names, err := client.namesByID(ctx, site, "rest/networkconf"); err == nil {
-		related.networks = names
+	if sources.networksErr == nil {
+		related.networks = sources.networks
 	} else {
-		client.logger.WarnContext(ctx, "networks unavailable", "site", site.Name, "error", err.Error())
+		client.degraded(ctx, sources.networksErr, "the internal network list", "ports without network names")
 	}
 
-	if stations, err := client.legacyClients(ctx, site); err == nil {
-		related.attachClients(stations)
+	if sources.stationsErr == nil {
+		related.attachClients(sources.stations)
 	} else {
-		client.logger.WarnContext(ctx, "clients unavailable for port labels", "site", site.Name, "error", err.Error())
+		client.degraded(ctx, sources.stationsErr, "the internal client API", "ports without client labels")
 	}
 
-	related.attachDevices(legacy)
+	related.attachDevices(sources.legacy)
 
 	return related
 }
@@ -317,10 +383,8 @@ func convertRadios(wire legacyDevice) []api.Radio {
 func (client *Client) enrichFromOfficial(ctx context.Context, site api.Site, device api.Device, all []officialDevice) api.Device {
 	path := sitePath(site) + "/devices/" + url.PathEscape(device.ID)
 
-	var details officialDevice
-	if err := client.transport.Do(ctx, http.MethodGet, path, nil, nil, &details); err != nil {
-		client.logger.WarnContext(ctx, "device details unavailable", "device", device.Name, "error", err.Error())
-
+	details, found := client.detailsOfDevice(ctx, path)
+	if !found {
 		return device
 	}
 
@@ -340,7 +404,7 @@ func (client *Client) enrichFromOfficial(ctx context.Context, site api.Site, dev
 
 	var statistics officialStatistics
 	if err := client.transport.Do(ctx, http.MethodGet, path+"/statistics/latest", nil, nil, &statistics); err != nil {
-		client.logger.WarnContext(ctx, "device statistics unavailable", "device", device.Name, "error", err.Error())
+		client.degraded(ctx, err, "device statistics", "the device list only")
 
 		return device
 	}
@@ -348,10 +412,32 @@ func (client *Client) enrichFromOfficial(ctx context.Context, site api.Site, dev
 	device.Uptime = time.Duration(statistics.UptimeSec) * time.Second
 	device.CPUPercent = statistics.CPUUtilizationPct
 	device.MemoryPercent = statistics.MemoryUtilizationPct
+
+	// Direction: api.Device counts from the network's side, Tx being what
+	// the device sends on toward its clients (their download) and Rx what
+	// it takes from them. The official statistics describe the uplink from
+	// the device's side instead: what it receives on the uplink is what it
+	// then transmits downstream, and the other way round.
 	device.TxRateBps = statistics.Uplink.RxRateBps
 	device.RxRateBps = statistics.Uplink.TxRateBps
 
 	return device
+}
+
+// detailsOfDevice returns a device's details from the official API. The
+// endpoint mixes inventory (ports, radios) with state (link, speed, PoE,
+// uplink) in one object, so the whole answer is only as fresh as any other
+// read: the response cache keeps it for its short time to live and forgets
+// it on every write through the client.
+func (client *Client) detailsOfDevice(ctx context.Context, path string) (officialDevice, bool) {
+	var details officialDevice
+	if err := client.transport.Do(ctx, http.MethodGet, path, nil, nil, &details); err != nil {
+		client.degraded(ctx, err, "device details", "the device list only")
+
+		return officialDevice{}, false
+	}
+
+	return details, true
 }
 
 func officialUplinkOf(details officialDevice, all []officialDevice) *api.Uplink {
@@ -448,12 +534,12 @@ func (client *Client) restart(ctx context.Context, site api.Site, device api.Dev
 	if device.ID != "" {
 		path := sitePath(site) + "/devices/" + url.PathEscape(device.ID) + "/actions"
 
-		err := client.transport.Do(ctx, http.MethodPost, path, nil, document{"action": "RESTART"}, nil)
+		err := client.transport.Do(optional(ctx), http.MethodPost, path, nil, document{"action": "RESTART"}, nil)
 		if err == nil || !isMissing(err) {
 			return err
 		}
 
-		client.logger.WarnContext(ctx, "official restart unavailable, using the internal API", "device", device.Name)
+		client.degraded(ctx, err, "the official restart action", "the internal API")
 	}
 
 	return client.deviceCommand(ctx, site, "devmgr", command("restart", device.MAC))

@@ -1,9 +1,12 @@
 package ports_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/tuitest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/ports"
@@ -195,4 +198,139 @@ func TestPoELabel(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
+}
+
+func TestPoEBudget(t *testing.T) {
+	t.Parallel()
+
+	idle := garageSwitch()
+	idle.Name = "Attic Switch"
+
+	for index := range idle.Ports {
+		idle.Ports[index].PoECapable, idle.Ports[index].PoEMode = true, api.PoEAuto
+	}
+
+	devices := []api.Device{coreSwitch(), garageSwitch(), {Name: "AP Office", Type: api.DeviceAccessPoint}, idle}
+
+	for _, variant := range themes() {
+		tuitest.Golden(t, "poe-budget"+variant.suffix, ports.PoEBudget(variant.theme, devices, variant.width, ports.Options{}))
+	}
+
+	tuitest.Golden(t, "poe-budget-none", ports.PoEBudget(tuitest.Theme(), devices[1:3], 80, ports.Options{}))
+}
+
+func TestPoEDrawsAreSortedByDraw(t *testing.T) {
+	t.Parallel()
+
+	draws := ports.PoEDraws(coreSwitch())
+
+	got := make([]int, 0, len(draws))
+	for _, port := range draws {
+		got = append(got, port.Idx)
+	}
+
+	if want := []int{10, 9, 6, 5, 7}; !slices.Equal(got, want) {
+		t.Errorf("PoEDraws = ports %v, want %v (hungriest first)", got, want)
+	}
+}
+
+func TestWideTableOnATerminalDropsItsAdditionsFirst(t *testing.T) {
+	t.Parallel()
+
+	device := coreSwitch()
+	wide := ports.Table(tuitest.Theme(), device, device.Ports, ports.Options{Wide: true})
+
+	if hidden := wide.Hidden(0); hidden != 0 {
+		t.Errorf("without a width %d columns are hidden, want none", hidden)
+	}
+
+	rendered := tuitest.Strip(wide.Render(110))
+	header := firstLine(rendered)
+
+	for _, kept := range []string{"NAME", "STATUS", "SPEED", "POE", "PROFILE", "NETWORK"} {
+		if !strings.Contains(header, kept) {
+			t.Errorf("at 110 columns the wide table lost %s: %s", kept, header)
+		}
+	}
+
+	for _, dropped := range []string{"CONNECTOR", "DUPLEX", "MAX"} {
+		if strings.Contains(header, dropped) {
+			t.Errorf("at 110 columns the wide table kept %s: %s", dropped, header)
+		}
+	}
+
+	if wide.Hidden(110) == 0 {
+		t.Errorf("Hidden(110) = 0 although columns were left out")
+	}
+
+	// Names stay whole while there is anything else to give up.
+	if narrow := tuitest.Strip(wide.Render(60)); !strings.Contains(narrow, "Camera Front Door") {
+		t.Errorf("at 60 columns a name was shortened:\n%s", narrow)
+	}
+
+	tuitest.Golden(t, "list-wide-110", wide.Render(110))
+}
+
+func TestStatusAndSpeedLabels(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		port       api.Port
+		wantStatus string
+		wantSpeed  string
+	}{
+		{name: "up", port: api.Port{Up: true, Enabled: true, SpeedMbps: 2500}, wantStatus: "Up", wantSpeed: "2.5 GbE"},
+		{name: "fast ethernet", port: api.Port{Up: true, Enabled: true, SpeedMbps: 100}, wantStatus: "Up", wantSpeed: "100 FE"},
+		{name: "down", port: api.Port{Enabled: true, SpeedMbps: 1000}, wantStatus: "Down", wantSpeed: "-"},
+		{name: "disabled", port: api.Port{}, wantStatus: "Disabled", wantSpeed: "-"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got, _ := ports.StatusLabel(tc.port); got != tc.wantStatus {
+				t.Errorf("StatusLabel() = %q, want %q", got, tc.wantStatus)
+			}
+
+			if got, _ := ports.SpeedLabel(tc.port); got != tc.wantSpeed {
+				t.Errorf("SpeedLabel() = %q, want %q", got, tc.wantSpeed)
+			}
+		})
+	}
+}
+
+func TestTheLegendSpeaksLikeTheTable(t *testing.T) {
+	t.Parallel()
+
+	device := coreSwitch()
+	rendered := tuitest.Strip(ports.List(tuitest.Theme(), device, device.Ports, 0, ports.Options{}))
+
+	for _, label := range []string{"10 GbE", "2.5 GbE", "1 GbE", "100 FE"} {
+		if strings.Count(rendered, label) < 2 {
+			t.Errorf("%q is not used by both the legend and the table:\n%s", label, rendered)
+		}
+	}
+
+	for _, old := range []string{" 10G ", " 2.5G ", " 1G ", " 100M "} {
+		if strings.Contains(rendered, old) {
+			t.Errorf("the legend still says %q", old)
+		}
+	}
+}
+
+// firstLine returns the first line of a rendering: the header of a table.
+func firstLine(rendered string) string {
+	line, _, _ := strings.Cut(rendered, "\n")
+
+	return line
 }

@@ -17,6 +17,7 @@ func TestResourceCompletions(t *testing.T) {
 	t.Parallel()
 
 	network, _ := resource.Builtin().Lookup("Network")
+	setting, _ := resource.Builtin().Lookup("Setting")
 
 	cases := []struct {
 		name          string
@@ -25,6 +26,7 @@ func TestResourceCompletions(t *testing.T) {
 		toComplete    string
 		want          []string
 		unwanted      []string
+		described     []string
 		wantDirective cobra.ShellCompDirective
 	}{
 		{
@@ -36,6 +38,36 @@ func TestResourceCompletions(t *testing.T) {
 			name:     "names already given are left out",
 			complete: func(env *clitest.Env) completion.Func { return completion.ResourceArgs(env.App(), network) },
 			args:     []string{"iot", "Guest"}, want: []string{"Default", "Servers"}, unwanted: []string{"IoT", "Guest"},
+			wantDirective: cobra.ShellCompDirectiveNoFileComp,
+		},
+		{
+			name:      "names come with what the table shows next to them",
+			complete:  func(env *clitest.Env) completion.Func { return completion.Resources(env.App(), network) },
+			described: []string{"Default\tVLAN 1", "IoT\tVLAN 20"}, wantDirective: cobra.ShellCompDirectiveNoFileComp,
+		},
+		{
+			name: "names with descriptions of their own use those",
+			complete: func(env *clitest.Env) completion.Func {
+				return completion.ResourcesDescribed(env.App(), network, map[string]string{"IoT": "Things that should not talk to laptops"})
+			},
+			described: []string{"Default\tVLAN 1", "IoT\tThings that should not talk to laptops"}, wantDirective: cobra.ShellCompDirectiveNoFileComp,
+		},
+		{
+			name:     "with the object named, only its fields are offered",
+			complete: func(env *clitest.Env) completion.Func { return completion.SpecPaths(env.App(), setting) },
+			args:     []string{"ntp"}, want: []string{"ntp_server_1"}, unwanted: []string{"timezone", "auto_upgrade"},
+			wantDirective: cobra.ShellCompDirectiveNoFileComp,
+		},
+		{
+			name:     "assignments for a named object are its fields, too",
+			complete: func(env *clitest.Env) completion.Func { return completion.SpecAssignments(env.App(), setting) },
+			args:     []string{"NTP"}, want: []string{"ntp_server_1="}, unwanted: []string{"timezone="},
+			wantDirective: cobra.ShellCompDirectiveNoFileComp | cobra.ShellCompDirectiveNoSpace,
+		},
+		{
+			name:     "an object that does not exist offers the fields of all",
+			complete: func(env *clitest.Env) completion.Func { return completion.SpecPaths(env.App(), setting) },
+			args:     []string{"no-such-key"}, want: []string{"ntp_server_1", "timezone"},
 			wantDirective: cobra.ShellCompDirectiveNoFileComp,
 		},
 		{
@@ -67,14 +99,28 @@ func TestResourceCompletions(t *testing.T) {
 			support.AddGlobalFlags(cmd)
 			cmd.SetContext(t.Context())
 
-			candidates, directive := tc.complete(env)(cmd, tc.args, tc.toComplete)
+			described, directive := tc.complete(env)(cmd, tc.args, tc.toComplete)
 			if directive != tc.wantDirective {
 				t.Errorf("directive = %v, want %v", directive, tc.wantDirective)
+			}
+
+			// A candidate may carry a description after a tab; the cases
+			// name the candidates themselves.
+			candidates := make([]string, 0, len(described))
+			for _, candidate := range described {
+				name, _, _ := strings.Cut(candidate, "\t")
+				candidates = append(candidates, name)
 			}
 
 			for _, want := range tc.want {
 				if !slices.Contains(candidates, want) {
 					t.Errorf("candidates lack %q: %s", want, strings.Join(candidates, ", "))
+				}
+			}
+
+			for _, want := range tc.described {
+				if !slices.Contains(described, want) {
+					t.Errorf("candidates lack %q: %q", want, described)
 				}
 			}
 

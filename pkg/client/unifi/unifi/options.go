@@ -13,6 +13,12 @@ const (
 	// list endpoints, the largest the API accepts.
 	DefaultPageSize = 200
 
+	// DefaultCacheTTL is how long the response of a read is reused. It is
+	// short enough that a view refreshing every few seconds never shows the
+	// same data twice, and long enough that the calls of one command share
+	// their requests.
+	DefaultCacheTTL = 2 * time.Second
+
 	// DefaultEventLimit is how many events are returned when a query sets
 	// no limit.
 	DefaultEventLimit = 100
@@ -33,6 +39,9 @@ type options struct {
 	headers            map[string]string
 	clock              func() time.Time
 	pageSize           int
+	cacheTTL           *time.Duration
+	maxConcurrency     int
+	skipBlocked        bool
 }
 
 // WithAPIKey sets the API key sent as X-API-KEY.
@@ -90,6 +99,28 @@ func WithPageSize(pageSize int) Option {
 	return func(options *options) { options.pageSize = pageSize }
 }
 
+// WithCacheTTL sets how long the response of a read is reused inside this
+// client. Identical reads issued at the same moment always share one
+// request while the cache is on. Any successful write through the client
+// forgets all responses. Zero turns both off.
+func WithCacheTTL(ttl time.Duration) Option {
+	return func(options *options) { options.cacheTTL = &ttl }
+}
+
+// WithMaxConcurrency bounds the requests the client has in flight; the
+// default is transport.DefaultMaxConcurrency. A rate limited client lowers
+// the bound on its own.
+func WithMaxConcurrency(limit int) Option {
+	return func(options *options) { options.maxConcurrency = limit }
+}
+
+// WithBlockedClients tells Clients whether to also list the clients that
+// are blocked and therefore not connected. It is on by default and costs
+// one more request, for the controller's known clients.
+func WithBlockedClients(include bool) Option {
+	return func(options *options) { options.skipBlocked = !include }
+}
+
 // resolve applies the options and fills production defaults.
 func resolve(setters []Option) options {
 	resolved := options{}
@@ -105,6 +136,11 @@ func resolve(setters []Option) options {
 
 	if resolved.clock == nil {
 		resolved.clock = time.Now
+	}
+
+	if resolved.cacheTTL == nil {
+		ttl := DefaultCacheTTL
+		resolved.cacheTTL = &ttl
 	}
 
 	if resolved.pageSize <= 0 || resolved.pageSize > DefaultPageSize {
@@ -126,5 +162,7 @@ func (options options) transportOptions() []transport.Option {
 		transport.WithTimeout(options.timeout),
 		transport.WithRetryBackoff(options.retryBackoff),
 		transport.WithHeaders(options.headers),
+		transport.WithCacheTTL(*options.cacheTTL),
+		transport.WithMaxConcurrency(options.maxConcurrency),
 	}
 }

@@ -4,15 +4,12 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    126
 --- stderr ---
 
 $ unifi apply -f - < (standard output of the export above)
 exit: 0
 --- stdout ---
-Site Default
-  nothing to change
-
 Nothing to change: 126 objects unchanged.
 --- stderr ---
 
@@ -22,15 +19,12 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    126
 --- stderr ---
 
 $ unifi diff -f - < (standard output of the export above)
 exit: 0
 --- stdout ---
-Site Default
-  in sync, 126 objects unchanged
-
 No differences: 126 objects in sync.
 --- stderr ---
 
@@ -40,7 +34,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    126
 --- stderr ---
 
 $ unifi apply -f - --prune --yes -o wide < (standard output of the export above)

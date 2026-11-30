@@ -5,14 +5,22 @@
 [38;2;158;162;171mleaving  [m  [38;2;244;245;246m`exit` goes up one mode, `end` or ctrl+z returns to exec mode, `quit` or ctrl+d leaves[m
            [38;2;244;245;246mthe shell.[m
 [38;2;158;162;171mdo       [m  [38;2;244;245;246mRuns an exec command from any configuration mode, as in `do show clients`.[m
+[38;2;158;162;171mexample  [m  [38;2;244;245;246m`conf t`, `network IoT`, `vlan 30`, `commit`, `end` moves a network to another VLAN;[m
+           [38;2;244;245;246mwithout `commit` nothing changes.[m
 
 [1;38;2;71;151;255mWhen changes apply[m
 [38;2;158;162;171minterface              [m  [38;2;244;245;246mImmediately, like a running-config: every command changes the port and[m
-                         [38;2;244;245;246mconfirms in one line.[m
-[38;2;158;162;171mnetwork, wifi, resource[m  [38;2;244;245;246mStaged. `diff` shows what is staged, `commit` applies it, `abort` discards[m
-                         [38;2;244;245;246mit. Leaving the mode applies it too, after printing the changes. The prompt[m
-                         [38;2;244;245;246mshows `*` while changes are staged.[m
-[38;2;158;162;171mreload, upgrade, no ...[m  [38;2;244;245;246mAsk first. Enter or `y` proceeds, anything else cancels.[m
+                         [38;2;244;245;246mconfirms in one line. There is nothing to commit, and the prompt never[m
+                         [38;2;244;245;246mshows `*`.[m
+[38;2;158;162;171mnetwork, wifi, resource[m  [38;2;244;245;246mStaged. `diff` shows what is staged, and only `commit` applies it. The[m
+                         [38;2;244;245;246mprompt shows `*` while something is staged. Leaving the mode by any means[m
+                         [38;2;244;245;246m(`exit`, `end`, `quit`, ctrl+d, `abort`) discards it and says so; a script[m
+                         [38;2;244;245;246mthat leaves staged changes behind fails.[m
+[38;2;158;162;171mconfirmations          [m  [38;2;244;245;246mCommands that would cut something off ask first, like the command line:[m
+                         [38;2;244;245;246mreload and upgrade of an online device, shutdown of a port with link or[m
+                         [38;2;244;245;246mpower, `poe off` on a port that delivers power, block of a connected[m
+                         [38;2;244;245;246mclient, and every `no ...` delete. Enter or `y` proceeds, anything else[m
+                         [38;2;244;245;246mcancels. Scripts need `--yes`.[m
 
 [1;38;2;71;151;255mTyping[m
 [38;2;158;162;171mabbreviations[m  [38;2;244;245;246mEvery keyword can be shortened while it stays unambiguous: `sh int`, `conf t`. `sh`[m
@@ -23,4 +31,4 @@
 [38;2;158;162;171mtab          [m  [38;2;244;245;246mCompletes keywords and names; press it again to cycle through several candidates.[m
 [38;2;158;162;171mfilters      [m  [38;2;244;245;246mAppend | include, | exclude, | begin, | count, | json to any command.[m
 [38;2;158;162;171mkeys         [m  [38;2;244;245;246mup/down history, ctrl+r search, ctrl+a/e line ends, alt+b/f words, ctrl+w/u/k delete,[m
-               [38;2;244;245;246mctrl+l clear, ctrl+c cancel.[m
+               [38;2;244;245;246mctrl+l or `clear` clears the screen, ctrl+c cancels.[m

@@ -7,6 +7,6 @@
 [38;2;158;162;171mCurrent context[m  [38;2;71;151;255munchanged[m
 
 [38;2;71;151;255m●[m [1;38;2;71;151;255mNext steps[m
-  [38;2;85;89;99m→[m [38;2;158;162;171munifi clients get list the clients on the network[m
-  [38;2;85;89;99m→[m [38;2;158;162;171munifi dashboard watch the network live[m
-  [38;2;85;89;99m→[m [38;2;158;162;171munifi ctx get list and switch contexts[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi clients get   list the clients on the network[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi dashboard     watch the network live[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi ctx get       list and switch contexts[m

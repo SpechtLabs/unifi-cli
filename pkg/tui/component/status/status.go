@@ -62,10 +62,7 @@ func (status Status) Render(width int) string {
 		return status.badge(width)
 	}
 
-	glyph := status.options.glyph
-	if glyph == "" {
-		glyph = Glyph(status.theme.Glyphs, status.options.tone)
-	}
+	glyph := Glyph(status.theme.Glyphs, status.options.tone)
 
 	style := status.theme.Style(status.options.tone)
 	if status.options.text == "" {

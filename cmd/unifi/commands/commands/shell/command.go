@@ -6,6 +6,7 @@ package shell
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -42,7 +43,9 @@ func NewCommand(options ...Option) *cobra.Command {
 			"and others enter the mode of one object. Every keyword can be abbreviated, `?` lists what\n" +
 			"can follow at any point, and tab completes keywords and names.\n\n" +
 			"With --command, or with commands on standard input, the shell runs them as a script and\n" +
-			"stops at the first line that fails.\n\n" +
+			"stops at the first line that fails. Port commands apply at once; changes to a network,\n" +
+			"a WiFi network or another object are staged and need a `commit` line, and a script that\n" +
+			"ends without it fails. Commands that would cut something off need `--yes`.\n\n" +
 			"The shell prints text. For JSON, end a `show` command that lists objects with `| json`;\n" +
 			"`--output json` and `--output yaml` are not accepted.",
 		GroupID: support.GroupCLI,
@@ -50,7 +53,7 @@ func NewCommand(options ...Option) *cobra.Command {
 		Example: "  unifi shell\n" +
 			"  unifi shell -c \"show interfaces 'Core Switch'\"\n" +
 			"  unifi shell -c \"conf t\" -c \"interface 'Core Switch' NAS\" -c \"poe off\"\n" +
-			"  printf 'conf t\\nnetwork IoT\\nvlan 30\\n' | unifi shell",
+			"  printf 'conf t\\nnetwork IoT\\nvlan 30\\ncommit\\n' | unifi shell",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return run(cmd, cfg)
 		},
@@ -182,13 +185,23 @@ func (current invocation) interactive() error {
 		tea.WithEnvironment(scope.App.Environ()),
 	)
 
-	if _, runErr := program.Run(); runErr != nil {
-		return humane.Wrap(runErr, "The interactive shell stopped unexpectedly.",
-			"Run single commands with `unifi shell -c \"<command>\"` instead.",
-			"Check that the terminal supports interactive programs.")
+	_, runErr := program.Run()
+
+	return programError(runErr)
+}
+
+// programError turns the way the terminal program ended into the command's
+// error. Being interrupted or killed, by ctrl+c at the terminal's level, a
+// signal such as SIGTERM, or the command's context ending, is a normal way
+// to leave a shell, like it is for `unifi dashboard`.
+func programError(runErr error) error {
+	if runErr == nil || errors.Is(runErr, tea.ErrInterrupted) || errors.Is(runErr, tea.ErrProgramKilled) {
+		return nil
 	}
 
-	return nil
+	return humane.Wrap(runErr, "The interactive shell stopped unexpectedly.",
+		"Run single commands with `unifi shell -c \"<command>\"` instead.",
+		"Check that the terminal supports interactive programs.")
 }
 
 // banner renders the welcome banner.
@@ -200,7 +213,7 @@ func (current invocation) banner() string {
 	}
 
 	// The banner is decoration: without the version it still welcomes.
-	if controllerInfo, infoErr := current.session.Client.Info(current.scope.Context()); infoErr == nil {
+	if controllerInfo, infoErr := current.scope.App.ControllerInfo(current.scope.Context(), current.session); infoErr == nil {
 		welcome.Network = controllerInfo.ApplicationVersion
 	}
 

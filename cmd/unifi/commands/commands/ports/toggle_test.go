@@ -82,6 +82,24 @@ func TestToggle(t *testing.T) {
 			wantEnabled: map[string]bool{"7": true},
 		},
 		{
+			name:        "disabling a port without link needs no confirmation",
+			args:        []string{"ports", "disable", "Core Switch", "14-16"},
+			wants:       []string{"Disabled ports 14-16 of Core Switch."},
+			wantEnabled: map[string]bool{"14": false, "16": false},
+		},
+		{
+			name:        "disabling a disabled port changes nothing and says so",
+			args:        []string{"ports", "disable", "Core Switch", "Spare"},
+			wants:       []string{`Port 23 "Spare" of Core Switch already is disabled.`},
+			wantEnabled: map[string]bool{"23": false},
+		},
+		{
+			name:        "enabling enabled ports changes nothing and says so",
+			args:        []string{"ports", "enable", "Core Switch", "1-3", "--yes"},
+			wants:       []string{"Ports 1-3 of Core Switch already are enabled."},
+			wantEnabled: map[string]bool{"1": true},
+		},
+		{
 			name:     "unknown port",
 			args:     []string{"ports", "enable", "Core Switch", "toaster"},
 			wantCode: 1,

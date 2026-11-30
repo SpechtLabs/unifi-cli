@@ -9,6 +9,7 @@ import (
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
 	"github.com/spechtlabs/unifi-cli/pkg/shell/mocks"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/plain"
 )
 
 // newShell returns a shell on the mock backend with a fixed clock.
@@ -16,7 +17,9 @@ func newShell(t *testing.T, options ...shell.Option) (*shell.Shell, *mocks.Backe
 	t.Helper()
 
 	backend := mocks.NewBackend()
-	options = append([]shell.Option{shell.WithClock(unifimocks.ReferenceTime), shell.WithVersion("1.2.3")}, options...)
+	options = append([]shell.Option{
+		shell.WithRenderer(plain.Renderer{}), shell.WithClock(unifimocks.ReferenceTime), shell.WithVersion("1.2.3"),
+	}, options...)
 
 	return shell.New(backend, options...), backend
 }
@@ -76,4 +79,9 @@ func assertLacks(t *testing.T, text string, unwanted ...string) {
 // failure returns a controller error for tests.
 func failure(message string) humane.Error {
 	return humane.New(message, "Try again later.")
+}
+
+// hasStaged reports whether the prompt marks staged changes.
+func hasStaged(engine *shell.Shell) bool {
+	return strings.HasSuffix(engine.Prompt().Mode, "*")
 }

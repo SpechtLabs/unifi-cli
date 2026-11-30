@@ -409,22 +409,87 @@ func TestModelQuits(t *testing.T) {
 	}
 }
 
-func TestModelCtrlDCommitsStagedChanges(t *testing.T) {
+// Leaving the shell never applies anything: staged changes are discarded
+// with a notice, whatever key or command ends the session.
+func TestModelLeavingDiscardsStagedChanges(t *testing.T) {
+	leaves := map[string]func(current *harness){
+		"ctrl+d": func(current *harness) { current.key("ctrl+d") },
+		"quit":   func(current *harness) { current.enter("quit") },
+		"exit":   func(current *harness) { current.enter("exit") },
+		"end":    func(current *harness) { current.enter("end") },
+		"ctrl+z": func(current *harness) { current.key("ctrl+z") },
+	}
+
+	for name, leave := range leaves {
+		t.Run(name, func(t *testing.T) {
+			current := newHarness(t)
+			current.enter("conf t")
+			current.enter("network IoT")
+			current.enter("vlan 33")
+			current.expectLine("home/Default(config-network:IoT*)#")
+
+			leave(current)
+
+			if !strings.Contains(current.output(), "Discarded 1 staged change of the network \"IoT\". Use `commit` to apply.") {
+				t.Errorf("leaving did not say that the change was discarded:\n%s", current.output())
+			}
+
+			for _, call := range current.backend.Controller.Calls() {
+				if call.Method == unifimocks.MethodUpdateResource || call.Method == unifimocks.MethodCreateResource {
+					t.Errorf("leaving with %s called %s", name, call.Method)
+				}
+			}
+		})
+	}
+}
+
+func TestModelClearCommand(t *testing.T) {
 	current := newHarness(t)
-	current.enter("conf t")
-	current.enter("network IoT")
-	current.enter("vlan 30")
-	current.expectLine("home/Default(config-network:IoT*)#")
 
-	current.key("ctrl+d")
+	current.typeText("clear")
 
-	if !current.quit {
-		t.Fatalf("the program did not quit")
+	_, command := current.model.Update(keyPress("enter"))
+
+	cleared := false
+
+	var visit func(command tea.Cmd)
+
+	visit = func(command tea.Cmd) {
+		if command == nil {
+			return
+		}
+
+		message := command()
+		if message == nil {
+			return
+		}
+
+		if reflect.TypeOf(message) == reflect.TypeOf(tea.ClearScreen()) {
+			cleared = true
+			return
+		}
+
+		if value := reflect.ValueOf(message); value.Kind() == reflect.Slice {
+			for index := range value.Len() {
+				if nested, isCommand := reflect.TypeAssert[tea.Cmd](value.Index(index)); isCommand {
+					visit(nested)
+				}
+			}
+
+			return
+		}
+
+		_, next := current.model.Update(message)
+		visit(next)
 	}
 
-	if !strings.Contains(current.output(), `Network "IoT" updated.`) {
-		t.Errorf("leaving with ctrl+d did not apply the staged change:\n%s", current.output())
+	visit(command)
+
+	if !cleared {
+		t.Errorf("the `clear` command did not clear the screen")
 	}
+
+	current.expectLine("home/Default>")
 }
 
 func TestModelQuestionMark(t *testing.T) {
@@ -948,16 +1013,29 @@ func TestModelRefreshesAfterChanges(t *testing.T) {
 func TestModelReportsBackgroundFailures(t *testing.T) {
 	current := newHarness(t)
 
-	// A refresh that fails must reach the reporter, never the prompt.
-	current.backend.Controller.Err = humane.New("The controller is unreachable.", "Check the cable.")
-	current.run(current.model.Init())
+	// A change makes the device names outdated, and the refresh that
+	// follows fails. That must reach the reporter, never the prompt.
+	current.backend.Controller.DeviceActionFunc = func(context.Context, api.Site, api.Device, api.DeviceAction) humane.Error {
+		current.backend.Controller.Err = humane.New("The controller is unreachable.", "Check the cable.")
+		return nil
+	}
+
+	current.enter("locate Core")
+
+	printed := len(current.printed)
 
 	if len(current.reports) != 1 {
 		t.Fatalf("reported %d background failures, want 1", len(current.reports))
 	}
 
-	if len(current.printed) != 0 {
-		t.Errorf("a background failure was printed above the prompt: %q", current.printed)
+	if len(current.printed) != printed {
+		t.Errorf("a background failure was printed above the prompt: %q", current.printed[printed:])
+	}
+
+	for _, line := range current.printed {
+		if strings.Contains(line, "names for completion") {
+			t.Errorf("the refresh failure was printed above the prompt: %q", line)
+		}
 	}
 
 	current.expectLine("home/Default>")

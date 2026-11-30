@@ -1,6 +1,6 @@
 $ unifi resources get wifi-broadcasts
 exit: 0
 --- stdout ---
-KIND           COMMAND     API       VERBS                                                      DESCRIPTION
-WifiBroadcast  unifi wifi  official  get, describe, create, set, edit, enable, disable, delete  WiFi networks (SSIDs)
+COMMAND     KIND           PLURAL           API       VERBS                                                      DESCRIPTION
+unifi wifi  WifiBroadcast  wifi-broadcasts  official  get, describe, create, set, edit, enable, disable, delete  WiFi networks (SSIDs)
 --- stderr ---

@@ -40,7 +40,11 @@ exit: 0
 --- stderr ---
 
 $ unifi prompt --format '{nonsense}'
-exit: 0
+exit: 1
 --- stdout ---
-{nonsense}
 --- stderr ---
+✗ "{nonsense}" is not a placeholder of the prompt segment.
+
+  Advice:
+    • Use {context}, {site}, {controller}, {account}.
+    • For example `unifi prompt --format '{context} · {site}'`.

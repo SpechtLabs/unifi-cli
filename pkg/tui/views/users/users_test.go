@@ -5,6 +5,7 @@ import (
 	"time"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/tuitest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/users"
@@ -82,4 +83,12 @@ func TestRoleLabel(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

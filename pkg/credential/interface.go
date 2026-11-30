@@ -13,6 +13,7 @@ package credential
 
 import (
 	"context"
+	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 )
@@ -27,6 +28,13 @@ type Secret struct {
 	// Cookie is the session cookie of a UI account sign-in. It is empty for
 	// accounts that only use an API key.
 	Cookie string `json:"cookie,omitempty" yaml:"cookie,omitempty"`
+
+	// UpdatedAt is when the secret was stored. The chain of stores stamps it
+	// on every write and uses it to tell a current secret from a stale copy
+	// in another store. It is zero for secrets written by versions that did
+	// not stamp them and for secrets that were never stored, such as the
+	// one from the environment.
+	UpdatedAt time.Time `json:"updatedAt,omitzero" yaml:"updatedAt,omitempty"`
 }
 
 // Empty reports whether the secret holds neither an API key nor a cookie.

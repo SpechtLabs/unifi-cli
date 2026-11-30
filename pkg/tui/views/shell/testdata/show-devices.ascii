@@ -2,4 +2,3 @@ NAME                   MODEL           TYPE     IP           STATE   VERSION    
 Dream Machine Pro Max  UDM Pro Max     gateway  192.168.1.1  Online  4.3.9      17d 4h        5
 Core Switch            USW Lite 8 PoE  switch   192.168.1.2  Online  7.2.123 *      4d        2
 AP Living Room         U7 Pro          ap       192.168.1.3  Online  8.0.49         4d        2
-3 devices

@@ -1,7 +1,7 @@
 $ unifi settings describe mgmt
 exit: 0
 --- stdout ---
-mgmt   Setting    internal API 
+mgmt · Setting   internal API 
 
 Site                         Default
 ID                           2b1c755cabbf843dc210f858

@@ -61,8 +61,26 @@ type Client interface {
 	// Admins lists the controller's administrators.
 	Admins(ctx context.Context, site api.Site) ([]api.Admin, humane.Error)
 
-	// ListResources lists the objects of a configuration kind as manifests.
+	// ListResources lists the objects of a configuration kind as manifests
+	// with their complete configuration. For kinds of the official API this
+	// costs one request per object on top of the list, because the list only
+	// carries summaries; use it for export, diff and apply.
 	ListResources(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error)
+
+	// ListResourceSummaries lists the objects of a configuration kind with
+	// one list call (all pages) and no request per object. For kinds of the
+	// official API the manifests then carry only the fields the list
+	// endpoint returns: identity, name and the main attributes, but not the
+	// nested configuration. For kinds of the internal APIs the result is
+	// identical to ListResources. Use it for tables, name lookups and
+	// completion; never apply a summary back to the controller.
+	ListResourceSummaries(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error)
+
+	// GetResource returns one object of a configuration kind with its
+	// complete configuration, by its identifier. It is the cheap way to a
+	// full object: resolve a name on ListResourceSummaries, then fetch the
+	// one object that is needed. An unknown identifier is an error.
+	GetResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (api.Manifest, humane.Error)
 
 	// CreateResource creates an object from a manifest and returns it as
 	// stored by the controller.

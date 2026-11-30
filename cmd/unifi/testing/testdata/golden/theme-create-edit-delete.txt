@@ -1,0 +1,99 @@
+$ EDITOR=true unifi theme create homelab --extends nord
+exit: 0
+--- stdout ---
+✓ Created the theme "homelab" in <themes>/homelab.yaml.
+  → Edit the file: every token is listed with the value it inherits.
+  → See it with `unifi theme preview homelab`.
+  → Select it with `unifi theme use homelab`.
+--- stderr ---
+
+$ EDITOR=true unifi theme get
+exit: 0
+--- stdout ---
+   NAME         SOURCE    DESCRIPTION
+   catppuccin   built-in  Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals
+   dracula      built-in  Dracula's vivid night colors, with the Alucard palette on light terminals
+   gruvbox      built-in  Retro groove with warm, earthy contrast
+   homelab      user      My own theme, based on nord
+   mono         built-in  Greyscale for minimalists, state is told apart by lightness alone
+   nord         built-in  Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals
+   solarized    built-in  Precision colors for machines and people, Solarized Dark and Light
+   tokyo-night  built-in  The lights of downtown Tokyo at night, Tokyo Night Day on light terminals
+●  unifi        built-in  The default theme, modeled on the UniFi Network console
+--- stderr ---
+
+$ EDITOR=true unifi theme path
+exit: 0
+--- stdout ---
+<themes>
+--- stderr ---
+
+$ EDITOR=true unifi theme create homelab
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The theme file
+  <themes>/homelab.yaml
+  already exists.
+
+  Advice:
+    • Choose another name, or edit the existing file.
+    • Delete the file first to scaffold it again.
+
+$ EDITOR=true unifi theme create nord
+exit: 0
+--- stdout ---
+✓ Created the theme "nord" in <themes>/nord.yaml.
+  → Edit the file: every token is listed with the value it inherits.
+  → See it with `unifi theme preview nord`.
+  → Select it with `unifi theme use nord`.
+--- stderr ---
+
+$ EDITOR=true unifi theme edit homelab
+exit: 0
+--- stdout ---
+✓ The theme "homelab" was not changed.
+--- stderr ---
+
+$ EDITOR=true unifi theme use homelab
+exit: 0
+--- stdout ---
+✓ Now using the theme "homelab".
+  → See it with `unifi theme preview`.
+--- stderr ---
+
+$ EDITOR=true unifi theme delete homelab
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ EDITOR=true unifi theme delete homelab --yes
+exit: 0
+--- stdout ---
+✓ Deleted the theme "homelab".
+  → It was the theme in use: unifi-cli now uses "unifi".
+--- stderr ---
+
+$ EDITOR=true unifi theme delete nord --yes
+exit: 0
+--- stdout ---
+✓ Deleted the theme "nord".
+--- stderr ---
+
+$ EDITOR=true unifi theme get
+exit: 0
+--- stdout ---
+   NAME         SOURCE    DESCRIPTION
+   catppuccin   built-in  Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals
+   dracula      built-in  Dracula's vivid night colors, with the Alucard palette on light terminals
+   gruvbox      built-in  Retro groove with warm, earthy contrast
+   mono         built-in  Greyscale for minimalists, state is told apart by lightness alone
+   nord         built-in  Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals
+   solarized    built-in  Precision colors for machines and people, Solarized Dark and Light
+   tokyo-night  built-in  The lights of downtown Tokyo at night, Tokyo Night Day on light terminals
+●  unifi        built-in  The default theme, modeled on the UniFi Network console
+--- stderr ---

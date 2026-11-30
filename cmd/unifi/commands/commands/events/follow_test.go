@@ -153,7 +153,7 @@ func TestFollowStructuredEmitsOneObjectPerLine(t *testing.T) {
 	t.Parallel()
 
 	env := clitest.New(t)
-	running := startFollowing(t, env, "events", "get", "--follow", "--audit", "--interval", "100ms", "--limit", "3", "--output", "json")
+	running := startFollowing(t, env, "events", "get", "-f", "--audit", "--interval", "100ms", "--limit", "3", "--output", "json")
 
 	running.waitFor(t, "admin signed in from 192.168.10.20.")
 	expect(t, run(t, env, "devices", "restart", "Core Switch", "--yes"), 0, "Restarting Core Switch.")
@@ -257,5 +257,161 @@ func TestFollowExitsZeroWhenInterrupted(t *testing.T) {
 	// rendered error with a non-zero status.
 	if executeErr := running.stop(t); executeErr != nil {
 		t.Errorf("an interrupted follow returned %v, want nil for exit status 0", executeErr)
+	}
+}
+
+// logPath is where the mock controller serves the system log.
+const logPath = "/v2/api/site/default/system-log"
+
+// waitForErr blocks until the followed stderr holds the text.
+func (following *following) waitForErr(t *testing.T, text string) {
+	t.Helper()
+
+	deadline := time.Now().Add(patience)
+
+	for !strings.Contains(strings.Join(strings.Fields(following.stderr.String()), " "), text) {
+		if time.Now().After(deadline) {
+			t.Fatalf("stderr never showed %q:\n%s", text, following.stderr.String())
+		}
+
+		select {
+		case executeErr := <-following.done:
+			t.Fatalf("the command ended early (%v) without showing %q on stderr:\n%s", executeErr, text, following.stderr.String())
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+}
+
+func TestFollowDoesNotLoseABurstLargerThanTheLimit(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	// A long interval makes sure that everything below happens between two
+	// polls: one poll has to bring back far more than --limit 1.
+	running := startFollowing(t, env, "events", "get", "--follow", "--audit", "--interval", "1500ms", "--limit", "1", "-o", "json")
+	running.waitFor(t, "admin signed in from 192.168.10.20.")
+
+	devices := []string{"AP Office", "AP Living Room", "Core Switch", "Office Switch", "Garage Switch", "AP Hallway Mesh"}
+	for _, device := range devices {
+		expect(t, run(t, env, "devices", "restart", device, "--yes"), 0, "Restarting "+device+".")
+	}
+
+	for _, device := range devices {
+		running.waitFor(t, "admin restarted "+device+".")
+	}
+
+	if executeErr := running.stop(t); executeErr != nil {
+		t.Errorf("an interrupted follow failed: %v", executeErr)
+	}
+
+	final := running.stdout.String()
+	for _, device := range devices {
+		if count := strings.Count(final, "admin restarted "+device+"."); count != 1 {
+			t.Errorf("the restart of %s was printed %d times, want once", device, count)
+		}
+	}
+
+	// The burst arrives in the order it happened.
+	if strings.Index(final, "admin restarted AP Office.") > strings.Index(final, "admin restarted AP Hallway Mesh.") {
+		t.Errorf("the burst is not printed oldest first:\n%s", final)
+	}
+}
+
+func TestFollowSurvivesATransientFailure(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	running := startFollowing(t, env, "events", "get", "--follow", "--interval", "100ms", "--limit", "2")
+	running.waitFor(t, "iPad Air connected")
+
+	env.Controller.InjectFailure(logPath, 500)
+	running.waitForErr(t, "The log could not be read (1 of 5 tries)")
+
+	// What happens during the outage is not lost.
+	env.Controller.ClearFailures()
+	expect(t, run(t, env, "devices", "restart", "AP Office", "--yes"), 0, "Restarting AP Office.")
+
+	running.waitFor(t, "AP Office")
+	running.waitForErr(t, "The log can be read again.")
+
+	if executeErr := running.stop(t); executeErr != nil {
+		t.Errorf("a follow that recovered failed in the end: %v", executeErr)
+	}
+}
+
+func TestFollowGivesUpAfterSeveralFailuresInARow(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	running := startFollowing(t, env, "events", "get", "--follow", "--interval", "100ms", "--limit", "2")
+	running.waitFor(t, "iPad Air connected")
+
+	env.Controller.InjectFailure(logPath, 500)
+
+	select {
+	case executeErr := <-running.done:
+		if executeErr == nil {
+			t.Fatalf("the follow ended without an error although the log stayed unreadable")
+		}
+
+		if !strings.Contains(executeErr.Error(), "5 times in a row") {
+			t.Errorf("the error does not say why the follow ended: %v", executeErr)
+		}
+	case <-time.After(2 * patience):
+		t.Fatalf("the follow never gave up")
+	}
+
+	if tries := strings.Count(running.stderr.String(), "The log could not be read ("); tries != 4 {
+		t.Errorf("stderr notes %d failed tries, want 4 before the fifth ends the follow:\n%s", tries, running.stderr.String())
+	}
+}
+
+func TestFollowEndsAtOnceWhenTheCredentialsAreRejected(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	running := startFollowing(t, env, "events", "get", "--follow", "--interval", "100ms", "--limit", "2")
+	running.waitFor(t, "iPad Air connected")
+
+	env.Controller.InjectFailure(logPath, 401)
+
+	select {
+	case executeErr := <-running.done:
+		if executeErr == nil || !strings.Contains(executeErr.Error(), "no longer accepts the credentials") {
+			t.Errorf("the follow ended with %v, want the credentials error", executeErr)
+		}
+	case <-time.After(patience):
+		t.Fatalf("the follow kept trying with rejected credentials")
+	}
+
+	if strings.Contains(running.stderr.String(), "tries") {
+		t.Errorf("the follow retried although the credentials were rejected:\n%s", running.stderr.String())
+	}
+}
+
+func TestFollowDoesNotPresentTheRestOfTheBacklogAsNew(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	// Several events with the same timestamp as the newest one: more than
+	// the backlog's --limit shows.
+	for _, device := range []string{"AP Office", "AP Living Room", "Core Switch"} {
+		expect(t, run(t, env, "devices", "restart", device, "--yes"), 0, "Restarting "+device+".")
+	}
+
+	running := startFollowing(t, env, "events", "get", "--follow", "--interval", "100ms", "--limit", "1", "-o", "json")
+	running.waitFor(t, "\n")
+
+	// Let it poll a few times; nothing new happens.
+	time.Sleep(600 * time.Millisecond)
+
+	if executeErr := running.stop(t); executeErr != nil {
+		t.Errorf("an interrupted follow failed: %v", executeErr)
+	}
+
+	if lines := strings.Count(running.stdout.String(), "\n"); lines != 1 {
+		t.Errorf("the follow printed %d events, want only the one of the backlog:\n%s", lines, running.stdout.String())
 	}
 }

@@ -2,17 +2,16 @@ $ unifi ports set 'Core Switch' 8 --name 'Camera Porch' --profile IoT --poe auto
 exit: 0
 --- stdout ---
 ✓ Renamed port 8 on Core Switch to "Camera Porch".
-  Set PoE of port 8 on Core Switch to auto.
   Assigned the port profile "IoT" to port 8 on Core Switch.
 --- stderr ---
 
 $ unifi ports get 'Core Switch' 'Camera Porch'
 exit: 0
 --- stdout ---
-Camera Porch  port 8 of Core Switch  ○ down
+Camera Porch  port 8 of Core Switch  ○ Down
 
 Port                                        Link
-Number          8                           Status     down
+Number          8                           Status     Down
 Connector       RJ45                        Enabled    yes
 Profile         IoT                         Speed      -
 Native network  Default                     Max speed  1 GbE
@@ -45,16 +44,14 @@ $ unifi ports set 'Core Switch' 8 --profile Nonexistent
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ Port 8 "Camera Porch" of "Core Switch" could not be changed.
+✗ There is no port profile named "Nonexistent".
+  Port 8 "Camera Porch" of "Core Switch" could not be changed.
 
   Advice:
-    • Check that your API key may change the network; read-only keys cannot.
+    • Nothing was changed for this target. Correct what the controller did not accept, then run the
+      command again.
     • Check the port with `unifi ports get "Core Switch" 8`.
     • Use one of: "All", "Disabled", "IoT", "Trunk", "Trusted".
-    • Details are in the log: /state/unifi.log
-
-  Caused by:
-    → There is no port profile named "Nonexistent".
 
 $ unifi ports set 'Core Switch' 8 --enable --disable
 exit: 1

@@ -80,22 +80,12 @@ Site Default
 
 1 created, 1 updated, 4 deleted
 --- stderr ---
-Site Default
-  + create  Network "Lab"
-  ~ update  Network "IoT"
-      ~ vlanId: 20 → 21
-  - delete  Network "Management"
-  - delete  Network "Servers"
-  - delete  Network "Guest"
-  - delete  Network "Trusted"
-
-1 to create, 1 to update, 4 to delete
 
 $ unifi networks get
 exit: 0
 --- stdout ---
 NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
-Default     1  GATEWAY     192.168.1.1/24   yes
-IoT        21  GATEWAY     192.168.20.1/24  yes
-Lab        50  GATEWAY     192.168.50.1/24  yes
+Default     1  Gateway     192.168.1.1/24   yes
+IoT        21  Gateway     192.168.20.1/24  yes
+Lab        50  Gateway     192.168.50.1/24  yes
 --- stderr ---

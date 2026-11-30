@@ -2,17 +2,17 @@ $ unifi firewall policies get
 exit: 0
 --- stdout ---
 NAME                         ACTION  SOURCE    DESTINATION  ENABLED
-Allow All Traffic            ALLOW   Internal  External     yes
-Allow All Traffic            ALLOW   Internal  Gateway      yes
-Allow All Traffic            ALLOW   Gateway   External     yes
-Allow Home Assistant to IoT  ALLOW   Servers   IoT          yes
-Allow Trusted to IoT         ALLOW   Internal  IoT          yes
-Allow Trusted to Servers     ALLOW   Internal  Servers      yes
-Allow VPN to Servers         ALLOW   VPN       Servers      yes
-Block All Traffic            BLOCK   External  Internal     yes
-Block All Traffic            BLOCK   External  Gateway      yes
-Block Guests to Internal     BLOCK   Hotspot   Internal     yes
-Block IoT to Internal        BLOCK   IoT       Internal     yes
-Block IoT to Servers         BLOCK   IoT       Servers      yes
-Reject Cameras to Internet   REJECT  IoT       External     yes
+Allow All Traffic            Allow   Internal  External     yes
+Allow All Traffic            Allow   Internal  Gateway      yes
+Allow All Traffic            Allow   Gateway   External     yes
+Allow Home Assistant to IoT  Allow   Servers   IoT          yes
+Allow Trusted to IoT         Allow   Internal  IoT          yes
+Allow Trusted to Servers     Allow   Internal  Servers      yes
+Allow VPN to Servers         Allow   VPN       Servers      yes
+Block All Traffic            Block   External  Internal     yes
+Block All Traffic            Block   External  Gateway      yes
+Block Guests to Internal     Block   Hotspot   Internal     yes
+Block IoT to Internal        Block   IoT       Internal     yes
+Block IoT to Servers         Block   IoT       Servers      yes
+Reject Cameras to Internet   Reject  IoT       External     yes
 --- stderr ---

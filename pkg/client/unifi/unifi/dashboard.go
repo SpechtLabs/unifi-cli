@@ -100,8 +100,7 @@ func (client *Client) dashboard(ctx context.Context, site api.Site) dashboard {
 
 		path := v2Path(site) + "/aggregated-dashboard"
 		if err := client.transport.Do(ctx, http.MethodGet, path, query, nil, &board); err != nil {
-			client.logger.WarnContext(ctx, "aggregated dashboard unavailable, falling back to the legacy reports",
-				"site", site.Name, "error", err.Error())
+			client.degraded(ctx, err, "the aggregated dashboard", "the legacy reports")
 
 			return dashboard{}
 		}

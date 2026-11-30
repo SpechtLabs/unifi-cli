@@ -1,11 +1,13 @@
-Minecraft   PortForward    internal API
+Minecraft · PortForward   internal API
 
 Site      Default
 ID        65f0c1d2e3a4b5c6d7e8f901
 
-Spec
-dst_port  25565
-enabled   false
-fwd       192.168.40.30
+Forward
+Enabled   no
+Protocol  TCP/UDP
+WAN       25565
+To        192.168.40.30
+
+More fields
 note      -
-proto     tcp_udp

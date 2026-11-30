@@ -87,6 +87,7 @@ type device struct {
 	upgradeTo  string
 	state      string
 	uptime     int64
+	since      time.Time
 	cpu        float64
 	mem        float64
 	features   []string
@@ -453,4 +454,25 @@ func cloneList(source []any) []any {
 	}
 
 	return clone
+}
+
+// restartUptime is the uptime a device reports right after a restart: it is
+// back online and has been for a moment, which is what a controller shows
+// once the device has reconnected.
+const restartUptime = 5
+
+// restart puts the device back online as freshly booted at the given time.
+func (device *device) restart(now time.Time) {
+	device.uptime, device.since = restartUptime, now
+}
+
+// uptimeAt returns the device's uptime in seconds. A device that restarted
+// while the server runs counts on from its restart; with a frozen clock it
+// stays at restartUptime.
+func (device *device) uptimeAt(now time.Time) int64 {
+	if device.since.IsZero() {
+		return device.uptime
+	}
+
+	return device.uptime + max(int64(now.Sub(device.since).Seconds()), 0)
 }

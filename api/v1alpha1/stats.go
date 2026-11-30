@@ -43,10 +43,12 @@ type WAN struct {
 	// UploadMbps is the last speed test's upload result.
 	UploadMbps float64 `json:"uploadMbps" yaml:"uploadMbps"`
 
-	// TxRateBps is the current upload rate in bits per second.
+	// TxRateBps is the current upload rate in bits per second: what the
+	// gateway sends out of the WAN port.
 	TxRateBps int64 `json:"txRateBps" yaml:"txRateBps"`
 
-	// RxRateBps is the current download rate in bits per second.
+	// RxRateBps is the current download rate in bits per second: what the
+	// gateway receives on the WAN port.
 	RxRateBps int64 `json:"rxRateBps" yaml:"rxRateBps"`
 }
 

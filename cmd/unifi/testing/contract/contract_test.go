@@ -21,6 +21,7 @@ package contract_test
 
 import (
 	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -47,6 +48,10 @@ const (
 
 	// eventLimit is how many events of a stream are inspected.
 	eventLimit = 200
+
+	// maxJoinExamples is how many differing pairs of the audit join are
+	// logged in full.
+	maxJoinExamples = 3
 
 	// maxUnresolvedShare is the share of event messages that may still
 	// carry a placeholder. Controllers add event types faster than anyone
@@ -419,6 +424,216 @@ func TestAdmins(t *testing.T) {
 	}
 
 	t.Logf("%d administrators", len(admins))
+}
+
+// TestAdminsFromTheUsersApplication compares the administrators the client
+// reports with what the console's users application lists. On a UniFi OS
+// console the client prefers that application, because the internal API of
+// the Network application does not know when an administrator last signed
+// in. A self-hosted server has no users application; the check then only
+// says so.
+func TestAdminsFromTheUsersApplication(t *testing.T) {
+	connection := connect(t)
+
+	console, onConsole := strings.CutSuffix(strings.TrimRight(os.Getenv(envURL), "/"), "/proxy/network")
+	if !onConsole {
+		t.Log("the address is not a UniFi OS console (no /proxy/network), so there is no users application to compare with")
+
+		return
+	}
+
+	request, requestErr := http.NewRequestWithContext(t.Context(), http.MethodGet, console+"/proxy/users/api/v2/users", nil)
+	if requestErr != nil {
+		t.Fatalf("build the users request: %v", requestErr)
+	}
+
+	request.Header.Set("X-API-KEY", os.Getenv(envAPIKey))
+
+	response, doErr := (&http.Client{Transport: connection.guard, Timeout: requestTimeout}).Do(request)
+	if doErr != nil {
+		t.Logf("the users application did not answer (%v); the client falls back to the internal API", doErr)
+
+		return
+	}
+	defer response.Body.Close() //nolint:errcheck // nothing useful to do when closing a response body fails
+
+	if response.StatusCode != http.StatusOK {
+		t.Logf("the users application answered HTTP %d; the client falls back to the internal API", response.StatusCode)
+
+		return
+	}
+
+	listed := struct {
+		Data []map[string]any `json:"data"`
+	}{}
+	if decodeErr := json.NewDecoder(response.Body).Decode(&listed); decodeErr != nil {
+		t.Logf("the users application's answer is not the expected {\"data\": [...]} document: %v", decodeErr)
+
+		return
+	}
+
+	admins, adminsErr := connection.client.Admins(t.Context(), connection.site)
+	if adminsErr != nil {
+		t.Fatalf("list the administrators: %s", adminsErr.Display())
+	}
+
+	if len(listed.Data) != len(admins) {
+		t.Logf("the users application lists %d users, the client reports %d administrators", len(listed.Data), len(admins))
+	}
+
+	withLogin := 0
+
+	for _, admin := range admins {
+		if !admin.LastLogin.IsZero() {
+			withLogin++
+		}
+	}
+
+	if len(admins) > 0 && withLogin == 0 {
+		t.Log("no administrator carries a last sign-in time; the users application may have renamed the field")
+	}
+
+	t.Logf("%d users in the users application, %d administrators from the client, %d with a last sign-in", len(listed.Data), len(admins), withLogin)
+}
+
+// TestAuditSubjectJoin checks the assumption behind the audit view: an
+// administrator's action appears in the admin stream and in the full system
+// log under the same event ID, which is how the client joins the two to tell
+// who did what to which object.
+func TestAuditSubjectJoin(t *testing.T) {
+	connection := connect(t)
+
+	everything, everythingErr := connection.client.Events(t.Context(), connection.site, api.EventQuery{Category: api.CategoryAll, Limit: eventLimit})
+	if everythingErr != nil {
+		t.Fatalf("read the system log: %s", everythingErr.Display())
+	}
+
+	audit, auditErr := connection.client.Events(t.Context(), connection.site, api.EventQuery{Category: api.CategoryAdmin, Limit: eventLimit})
+	if auditErr != nil {
+		t.Fatalf("read the admin activity: %s", auditErr.Display())
+	}
+
+	if len(audit) == 0 {
+		t.Log("the admin activity is empty; the join was not checked")
+
+		return
+	}
+
+	byID := map[string]api.Event{}
+	for _, event := range everything {
+		byID[event.ID] = event
+	}
+
+	joined, withoutActor, differing := 0, 0, 0
+
+	for _, event := range audit {
+		if event.ID == "" {
+			t.Errorf("an admin event has no ID (%s); the streams cannot be joined without one", event.Key)
+
+			continue
+		}
+
+		if event.Actor == "" {
+			withoutActor++
+		}
+
+		other, inBoth := byID[event.ID]
+		if !inBoth {
+			continue
+		}
+
+		joined++
+
+		if other.Subject != event.Subject || other.Actor != event.Actor {
+			differing++
+
+			// The system log names the object where the admin stream names
+			// the administrator; that difference is what the join is for.
+			// A few examples are enough to see what a controller sends.
+			if differing > maxJoinExamples {
+				continue
+			}
+
+			t.Logf("event %s (%s): admin stream says subject %q actor %q, system log says subject %q actor %q",
+				event.ID, event.Key, event.Subject, event.Actor, other.Subject, other.Actor)
+		}
+	}
+
+	if joined == 0 {
+		t.Logf("none of the %d admin events appears in the last %d system log events by ID; the controller may number the streams separately",
+			len(audit), len(everything))
+	}
+
+	t.Logf("%d admin events, %d also in the system log by ID, %d of those described differently, %d without an actor",
+		len(audit), joined, differing, withoutActor)
+}
+
+func TestResourceSummariesAndSingleObjects(t *testing.T) {
+	connection := connect(t)
+
+	for _, descriptor := range resource.Builtin().All() {
+		t.Run(string(descriptor.Kind), func(t *testing.T) {
+			summaries, summariesErr := connection.client.ListResourceSummaries(t.Context(), connection.site, descriptor)
+
+			switch {
+			case summariesErr == nil:
+			case transport.IsNotFound(summariesErr):
+				t.Logf("%s: not served by this controller (%s)", descriptor.Kind, summariesErr.Error())
+
+				return
+			default:
+				t.Errorf("%s: the summaries cannot be listed: %s", descriptor.Kind, summariesErr.Display())
+
+				return
+			}
+
+			full, fullErr := connection.client.ListResources(t.Context(), connection.site, descriptor)
+			if fullErr != nil {
+				t.Logf("%s: the summaries list (%d) but the full objects do not: %s", descriptor.Kind, len(summaries), fullErr.Error())
+
+				return
+			}
+
+			if len(summaries) != len(full) {
+				t.Logf("%s: %d summaries but %d full objects", descriptor.Kind, len(summaries), len(full))
+			}
+
+			for _, summary := range summaries {
+				if summary.Metadata.Name == "" || summary.Metadata.ID == "" {
+					t.Errorf("%s: a summary lacks its name or its ID (%+v); completion and name lookup need both", descriptor.Kind, summary.Metadata)
+				}
+			}
+
+			if len(full) == 0 {
+				t.Logf("%s: no objects; GetResource was not checked", descriptor.Kind)
+
+				return
+			}
+
+			first := full[0]
+
+			single, singleErr := connection.client.GetResource(t.Context(), connection.site, descriptor, first.Metadata.ID)
+			if singleErr != nil {
+				// Some kinds have no endpoint for one object; the client
+				// then finds it in the list. Either way it must answer.
+				t.Errorf("%s: the object %q (%s) is listed but cannot be read alone: %s",
+					descriptor.Kind, first.Metadata.Name, first.Metadata.ID, singleErr.Display())
+
+				return
+			}
+
+			if single.Metadata.ID != first.Metadata.ID || single.Metadata.Name != first.Metadata.Name {
+				t.Logf("%s: the single object is %q (%s), the listed one %q (%s)",
+					descriptor.Kind, single.Metadata.Name, single.Metadata.ID, first.Metadata.Name, first.Metadata.ID)
+			}
+
+			if len(single.Spec) < len(first.Spec) {
+				t.Logf("%s: the single object has %d spec fields, the listed one %d", descriptor.Kind, len(single.Spec), len(first.Spec))
+			}
+
+			t.Logf("%s: %d summaries, %d objects, single read of %q ok", descriptor.Kind, len(summaries), len(full), first.Metadata.Name)
+		})
+	}
 }
 
 func TestListResources(t *testing.T) {

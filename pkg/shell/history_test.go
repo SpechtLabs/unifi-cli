@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
@@ -13,7 +14,6 @@ import (
 func TestHistoryAdd(t *testing.T) {
 	cases := []struct {
 		name  string
-		limit int
 		lines []string
 		want  []string
 	}{
@@ -22,12 +22,11 @@ func TestHistoryAdd(t *testing.T) {
 		{name: "trims lines", lines: []string{"  show devices  "}, want: []string{"show devices"}},
 		{name: "drops immediate repetitions", lines: []string{"a", "a", "a"}, want: []string{"a"}},
 		{name: "moves a repeated line to the end", lines: []string{"a", "b", "c", "a"}, want: []string{"b", "c", "a"}},
-		{name: "keeps the newest lines at the limit", limit: 3, lines: []string{"a", "b", "c", "d", "e"}, want: []string{"c", "d", "e"}},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			history := shell.NewHistory(shell.WithHistoryLimit(tc.limit))
+			history := shell.NewHistory()
 			for _, line := range tc.lines {
 				history.Add(line)
 			}
@@ -104,15 +103,77 @@ func TestHistoryFileRoundTrip(t *testing.T) {
 	if got := second.Entries(); !reflect.DeepEqual(got, want) {
 		t.Errorf("loaded entries = %q, want %q", got, want)
 	}
+}
 
-	// A file longer than the limit is cut to the newest lines on load.
-	small := shell.NewHistory(shell.WithHistoryFile(path), shell.WithHistoryLimit(2))
-	if loadErr := small.Load(); loadErr != nil {
+// Two shells share one history file. Saving must merge, not overwrite: the
+// lines of the other shell survive, and no temporary file is shared.
+func TestHistoryFileIsSharedBetweenShells(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history")
+
+	first := shell.NewHistory(shell.WithHistoryFile(path))
+	second := shell.NewHistory(shell.WithHistoryFile(path))
+
+	for _, history := range []*shell.History{first, second} {
+		if loadErr := history.Load(); loadErr != nil {
+			t.Fatalf("load: %v", loadErr)
+		}
+	}
+
+	first.Add("show devices")
+	second.Add("show clients")
+
+	if saveErr := first.Save(); saveErr != nil {
+		t.Fatalf("save: %v", saveErr)
+	}
+
+	if saveErr := second.Save(); saveErr != nil {
+		t.Fatalf("save: %v", saveErr)
+	}
+
+	first.Add("conf t")
+
+	if saveErr := first.Save(); saveErr != nil {
+		t.Fatalf("save: %v", saveErr)
+	}
+
+	fresh := shell.NewHistory(shell.WithHistoryFile(path))
+	if loadErr := fresh.Load(); loadErr != nil {
 		t.Fatalf("load: %v", loadErr)
 	}
 
-	if got := small.Entries(); !reflect.DeepEqual(got, want[1:]) {
-		t.Errorf("entries at limit 2 = %q, want %q", got, want[1:])
+	want := []string{"show devices", "show clients", "conf t"}
+	if got := fresh.Entries(); !reflect.DeepEqual(got, want) {
+		t.Errorf("the shared file holds %q, want %q", got, want)
+	}
+
+	// The saving shell sees what the other one saved.
+	if got := first.Entries(); !reflect.DeepEqual(got, want) {
+		t.Errorf("the first shell sees %q, want %q", got, want)
+	}
+
+	// Saving in parallel loses no file and leaves no temporary file behind.
+	var group sync.WaitGroup
+
+	for index := range 8 {
+		group.Go(func() {
+			history := shell.NewHistory(shell.WithHistoryFile(path))
+			history.Add("parallel " + strconv.Itoa(index))
+
+			if saveErr := history.Save(); saveErr != nil {
+				t.Errorf("parallel save: %v", saveErr)
+			}
+		})
+	}
+
+	group.Wait()
+
+	leftovers, globErr := filepath.Glob(path + ".*")
+	if globErr != nil || len(leftovers) != 0 {
+		t.Errorf("temporary files were left behind: %v (%v)", leftovers, globErr)
+	}
+
+	if _, statErr := os.Stat(path); statErr != nil {
+		t.Errorf("the history file is gone after parallel saves: %v", statErr)
 	}
 }
 
@@ -151,19 +212,6 @@ func TestHistoryFileErrors(t *testing.T) {
 	memory := shell.NewHistory()
 	if memory.Load() != nil || memory.Save() != nil {
 		t.Errorf("an in-memory history failed to load or save")
-	}
-}
-
-func TestHistoryPause(t *testing.T) {
-	history := shell.NewHistory()
-	history.Add("login admin")
-	history.Pause()
-	history.Add("hunter2")
-	history.Resume()
-	history.Add("show devices")
-
-	if got, want := history.Entries(), []string{"login admin", "show devices"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("entries = %q, want %q; a line entered while paused must never be recorded", got, want)
 	}
 }
 

@@ -12,6 +12,10 @@ const (
 
 	// EnvStateHome is the XDG base directory for state.
 	EnvStateHome = "XDG_STATE_HOME"
+
+	// EnvNoCache turns the on-disk cache off when set to anything but "",
+	// "0" or "false", like the --no-cache flag does for one command.
+	EnvNoCache = "UNIFI_NO_CACHE"
 )
 
 // directoryName is the name of unifi-cli's directory below the base
@@ -41,6 +45,11 @@ type Paths struct {
 
 	// HistoryFile is the history of `unifi shell`, <StateDir>/history.
 	HistoryFile string
+
+	// CacheDir holds the on-disk cache, <StateDir>/cache. Nothing in it is
+	// needed: deleting it only makes the next commands a little slower. An
+	// empty value means there is no cache.
+	CacheDir string
 }
 
 // ResolvePaths computes the paths from the user's home directory and the
@@ -71,5 +80,6 @@ func ResolvePaths(home string, lookupEnv func(string) (string, bool)) Paths {
 		StateDir:        stateDir,
 		LogFile:         filepath.Join(stateDir, "unifi.log"),
 		HistoryFile:     filepath.Join(stateDir, "history"),
+		CacheDir:        filepath.Join(stateDir, "cache"),
 	}
 }

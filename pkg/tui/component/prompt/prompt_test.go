@@ -191,8 +191,8 @@ func TestSelect(t *testing.T) {
 		Title:       "Which console do you want to manage?",
 		Description: []string{"Each console gets its own context."},
 		Choices: []prompt.Choice{
-			{Label: "Dream Machine Pro Max", Detail: "UDM Pro Max · online"},
-			{Label: "Lake House Gateway", Detail: "Cloud Gateway Ultra · offline"},
+			{Label: "Dream Machine Pro Max", Detail: "UDM Pro Max, online"},
+			{Label: "Lake House Gateway", Detail: "Cloud Gateway Ultra, offline"},
 			{Label: "All consoles", Detail: "one context for each of the 2 consoles"},
 		},
 	}
@@ -542,4 +542,12 @@ func TestSelectAndConfirmHideTheCursor(t *testing.T) {
 	if prompt.NewConfirm(tuitest.Theme(), prompt.ConfirmOptions{Title: "Sure?"}).View().Cursor != nil {
 		t.Errorf("the confirmation shows the terminal's cursor")
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

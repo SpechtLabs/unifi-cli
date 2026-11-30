@@ -11,10 +11,9 @@ exit: 1
   Advice:
     • Fix the syntax at the reported line.
     • Compare the file with the output of `unifi export`.
-    • Details are in the log: /state/unifi.log
 
   Caused by:
-    → yaml: line 2: did not find expected ',' or ']'
+    → yaml: line 4: did not find expected ',' or ']'
 
 $ unifi apply -f - << 'EOF'
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -84,10 +83,8 @@ exit: 1
   Advice:
     • Check the path and its permissions.
     • Pass `-f -` to read manifests from standard input.
-    • Details are in the log: /state/unifi.log
 
   Caused by:
-    → stat missing.yaml: no such file or directory
     → no such file or directory
 
 $ unifi diff -f - << 'EOF'

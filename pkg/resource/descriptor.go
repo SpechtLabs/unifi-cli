@@ -35,6 +35,38 @@ const (
 	FamilyV2 Family = "v2"
 )
 
+// Format is how a value reads in a table.
+type Format string
+
+const (
+	// FormatMinutes reads a number of minutes as a duration: 2880 is "2d".
+	FormatMinutes Format = "minutes"
+
+	// FormatCode reads a long numeric code in groups of five, the way it
+	// is typed: "1234567890" is "12345-67890".
+	FormatCode Format = "code"
+)
+
+// Requirement is a field an object must have when another field ends in a
+// given suffix.
+type Requirement struct {
+	// Path is the dotted path of the required field.
+	Path string
+
+	// Label names the field in words, for example "WiFi passphrase".
+	Label string
+
+	// WhenPath and WhenSuffix state the condition: the requirement holds
+	// when the text at WhenPath ends in WhenSuffix.
+	WhenPath   string
+	WhenSuffix string
+
+	// MinLength and MaxLength bound the length of the field's text; zero
+	// means no bound.
+	MinLength int
+	MaxLength int
+}
+
 // Column is one column of a kind's table output.
 type Column struct {
 	// Header is the column title.
@@ -65,6 +97,10 @@ type Column struct {
 	// "/" or "-".
 	Separator string
 
+	// Format selects how a column's value reads in a table. The zero
+	// value shows it as it is.
+	Format Format
+
 	// Inverted marks a boolean whose true value is the one that needs
 	// attention, such as "blocked" or "expired".
 	Inverted bool
@@ -87,6 +123,11 @@ type Descriptor struct {
 	// Command is the subject that manages the kind, without the leading
 	// "unifi", for example "networks" or "firewall zones".
 	Command string
+
+	// Aliases are the other names the kind's command goes by, such as
+	// "wan" for "internet". A kind is found by them wherever it is found
+	// by its command. They mirror the aliases of the command itself.
+	Aliases []string
 
 	// Family selects the API that serves the kind.
 	Family Family
@@ -121,6 +162,25 @@ type Descriptor struct {
 	// zones, a DNS record's type.
 	KeyFields []string
 
+	// Labels maps the values the API uses for the kind's enumerations to
+	// the words people use: "WPA3_PERSONAL" to "WPA3 Personal", "tcp_udp"
+	// to "TCP/UDP". Tables show the labels; manifests and structured
+	// output keep the API's spelling. Values without a label are shown as
+	// they are.
+	Labels map[string]string
+
+	// Required lists what an object of the kind cannot do without under a
+	// condition, such as a passphrase for a WiFi network with a personal
+	// security mode. Planning refuses an object that lacks it.
+	Required []Requirement
+
+	// Fields lists further top-level spec fields the kind has, beyond the
+	// ones the columns and key fields name. Objects of one kind differ by
+	// type (a DNS record has an address or a target domain), so a field may
+	// be real although no object of a site uses it yet; listing it here
+	// keeps it from being taken for a typo.
+	Fields []string
+
 	// Ephemeral marks kinds whose objects are not configuration, such as
 	// hotspot vouchers. Exports leave them out unless the kind is named,
 	// and pruning never deletes them.
@@ -132,6 +192,42 @@ type Descriptor struct {
 
 	// ReadOnly marks kinds the controller only lets the CLI read.
 	ReadOnly bool
+}
+
+// Label returns the words for a value of one of the kind's enumerations, or
+// the value itself when it has no label.
+func (descriptor Descriptor) Label(value string) string {
+	if label, known := descriptor.Labels[value]; known {
+		return label
+	}
+
+	return value
+}
+
+// Value returns the API's spelling for what a user typed for one of the
+// kind's enumerations: the value itself or its label, ignoring case. What
+// matches neither is returned unchanged.
+func (descriptor Descriptor) Value(typed string) string {
+	wanted := strings.TrimSpace(typed)
+
+	for value, label := range descriptor.Labels {
+		if strings.EqualFold(value, wanted) || strings.EqualFold(label, wanted) {
+			return value
+		}
+	}
+
+	return typed
+}
+
+// Slug returns the kind's name for paths and arguments: its command with
+// dashes for spaces, such as "firewall-policies" or "wifi". A kind without
+// a command uses its plural.
+func (descriptor Descriptor) Slug() string {
+	if descriptor.Command == "" {
+		return descriptor.Plural
+	}
+
+	return strings.ReplaceAll(descriptor.Command, " ", "-")
 }
 
 // HumanPlural returns the plural of the kind for prose, such as "port

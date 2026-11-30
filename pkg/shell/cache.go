@@ -19,86 +19,156 @@ const defaultCacheTTL = 30 * time.Second
 // refreshTimeout bounds one refresh of the cache.
 const refreshTimeout = 20 * time.Second
 
+// background is the line number of loads that no line asked for.
+const background = 0
+
+// cacheKey names one independently loaded part of the cache.
+type cacheKey string
+
+// The parts of the cache that are not kinds.
+const (
+	keyDevices cacheKey = "devices"
+	keyClients cacheKey = "clients"
+	keySites   cacheKey = "sites"
+)
+
+// kindKey returns the cache key of the object names of a kind.
+func kindKey(kind api.Kind) cacheKey {
+	return cacheKey("kind:" + string(kind))
+}
+
+// refreshedKinds lists the kinds whose names a refresh keeps fresh; other
+// kinds are loaded when a line first names them.
+func refreshedKinds() []api.Kind {
+	return []api.Kind{resource.KindNetwork, resource.KindWifiBroadcast, resource.KindPortProfile}
+}
+
+// refreshedKeys lists the parts of the cache a refresh keeps fresh.
+func refreshedKeys() []cacheKey {
+	kinds := refreshedKinds()
+
+	keys := make([]cacheKey, 0, len(kinds)+3) //nolint:mnd // the three parts that are not kinds
+	keys = append(keys, keyDevices, keyClients, keySites)
+
+	for _, kind := range kinds {
+		keys = append(keys, kindKey(kind))
+	}
+
+	return keys
+}
+
+// stamp records when, and for which line, a part of the cache was loaded.
+type stamp struct {
+	at   time.Time
+	line int
+}
+
 // cache holds the names completion, help and parsing resolve against, so
-// that none of them waits for the network. It is refreshed in the
-// background by the front end and by commands as a side effect.
+// that none of them waits for the network. Every part is loaded, aged and
+// invalidated on its own. A generation counter guards against a load that
+// was started for another site: its result is dropped.
 type cache struct {
-	mutex    sync.Mutex
-	devices  []api.Device
-	clients  []api.Client
-	sites    []api.Site
-	objects  map[api.Kind][]string
-	loadedAt time.Time
-	stale    bool
+	mutex      sync.Mutex
+	generation int
+	devices    []api.Device
+	clients    []api.Client
+	sites      []api.Site
+	objects    map[api.Kind][]string
+	loaded     map[cacheKey]stamp
 }
 
-// newCache returns an empty cache that counts as stale.
+// newCache returns an empty cache in which nothing is fresh.
 func newCache() *cache {
-	return &cache{objects: map[api.Kind][]string{}, stale: true}
+	return &cache{objects: map[api.Kind][]string{}, loaded: map[cacheKey]stamp{}}
 }
 
-// invalidate marks the cache as outdated, for example after a change.
-func (store *cache) invalidate() {
+// current returns the generation loads must present when they store.
+func (store *cache) current() int {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	store.stale = true
+	return store.generation
 }
 
-// reset drops everything, for example after switching sites.
+// invalidate marks parts of the cache as outdated, for example after a
+// change that touched them.
+func (store *cache) invalidate(keys ...cacheKey) {
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+
+	for _, key := range keys {
+		delete(store.loaded, key)
+	}
+}
+
+// reset drops everything and starts a new generation, for example after
+// switching sites. Loads that are still in flight store nothing.
 func (store *cache) reset() {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
+	store.generation++
 	store.devices = nil
 	store.clients = nil
+	store.sites = nil
 	store.objects = map[api.Kind][]string{}
-	store.stale = true
+	store.loaded = map[cacheKey]stamp{}
 }
 
-// fresh reports whether the cache was loaded within the time to live.
-func (store *cache) fresh(now time.Time, ttl time.Duration) bool {
+// fresh reports whether a part was loaded within the time to live.
+func (store *cache) fresh(key cacheKey, now time.Time, ttl time.Duration) bool {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	return !store.stale && now.Sub(store.loadedAt) < ttl
+	loaded, known := store.loaded[key]
+
+	return known && now.Sub(loaded.at) < ttl
 }
 
-// loaded marks the cache as freshly loaded.
-func (store *cache) loaded(now time.Time) {
-	store.mutex.Lock()
-	defer store.mutex.Unlock()
+// accept marks a part as loaded, unless the load belongs to an older
+// generation. The caller holds the mutex.
+func (store *cache) accept(generation int, key cacheKey, loaded stamp) bool {
+	if generation != store.generation {
+		return false
+	}
 
-	store.loadedAt = now
-	store.stale = false
+	store.loaded[key] = loaded
+
+	return true
 }
 
 // setDevices stores the devices.
-func (store *cache) setDevices(devices []api.Device) {
+func (store *cache) setDevices(generation int, devices []api.Device, loaded stamp) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	store.devices = devices
+	if store.accept(generation, keyDevices, loaded) {
+		store.devices = devices
+	}
 }
 
 // setClients stores the clients.
-func (store *cache) setClients(clients []api.Client) {
+func (store *cache) setClients(generation int, clients []api.Client, loaded stamp) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	store.clients = clients
+	if store.accept(generation, keyClients, loaded) {
+		store.clients = clients
+	}
 }
 
 // setSites stores the sites.
-func (store *cache) setSites(sites []api.Site) {
+func (store *cache) setSites(generation int, sites []api.Site, loaded stamp) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	store.sites = sites
+	if store.accept(generation, keySites, loaded) {
+		store.sites = sites
+	}
 }
 
 // setObjects stores the names of the objects of a kind.
-func (store *cache) setObjects(kind api.Kind, manifests []api.Manifest) {
+func (store *cache) setObjects(generation int, kind api.Kind, manifests []api.Manifest, loaded stamp) {
 	names := make([]string, 0, len(manifests))
 	for _, manifest := range manifests {
 		names = append(names, manifest.Metadata.Name)
@@ -109,17 +179,34 @@ func (store *cache) setObjects(kind api.Kind, manifests []api.Manifest) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	store.objects[kind] = names
+	if store.accept(generation, kindKey(kind), loaded) {
+		store.objects[kind] = names
+	}
 }
 
-// hasObjects reports whether the objects of a kind were ever listed.
-func (store *cache) hasObjects(kind api.Kind) bool {
+// devicesOf returns the devices when they were loaded for the given line,
+// so that one line never lists them twice.
+func (store *cache) devicesOf(line int) ([]api.Device, bool) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 
-	_, known := store.objects[kind]
+	if loaded, known := store.loaded[keyDevices]; !known || loaded.line != line {
+		return nil, false
+	}
 
-	return known
+	return append([]api.Device{}, store.devices...), true
+}
+
+// clientsOf returns the clients when they were loaded for the given line.
+func (store *cache) clientsOf(line int) ([]api.Client, bool) {
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+
+	if loaded, known := store.loaded[keyClients]; !known || loaded.line != line {
+		return nil, false
+	}
+
+	return append([]api.Client{}, store.clients...), true
 }
 
 // deviceNames returns the names of the cached devices.
@@ -187,66 +274,35 @@ func (store *cache) objectNames(kind api.Kind) []string {
 	return append([]string{}, store.objects[kind]...)
 }
 
-// refreshedKinds lists the kinds whose names every refresh loads; other
-// kinds are cached when a command first touches them.
-func refreshedKinds() []api.Kind {
-	return []api.Kind{resource.KindNetwork, resource.KindWifiBroadcast, resource.KindPortProfile}
-}
-
-// Stale reports whether the names behind completion are outdated. A front
-// end calls Refresh in the background when they are.
+// Stale reports whether some of the names behind completion are outdated.
+// A front end calls Refresh in the background when they are.
 func (shell *Shell) Stale() bool {
-	return !shell.cache.fresh(shell.options.now(), shell.options.cacheTTL)
+	return len(shell.staleKeys(refreshedKeys())) > 0
 }
 
-// Refresh reloads the names behind completion: devices with their ports,
-// clients, sites, networks, WiFi networks and port profiles. It is safe to
-// call while the shell is otherwise idle or running a command. It loads as
-// much as it can and returns the first failure.
-func (shell *Shell) Refresh(ctx context.Context) humane.Error {
-	ctx, cancel := context.WithTimeout(ctx, refreshTimeout)
-	defer cancel()
+// staleKeys returns the keys that are not fresh.
+func (shell *Shell) staleKeys(keys []cacheKey) []cacheKey {
+	now := shell.options.now()
+	stale := make([]cacheKey, 0, len(keys))
 
-	client := shell.backend.Client()
-	site := shell.backend.Site()
-
-	var firstErr humane.Error
-
-	note := func(loadErr humane.Error) {
-		if loadErr != nil && firstErr == nil {
-			firstErr = loadErr
+	for _, key := range keys {
+		if !shell.cache.fresh(key, now, shell.options.cacheTTL) {
+			stale = append(stale, key)
 		}
 	}
 
-	devices, devicesErr := client.Devices(ctx, site)
-	note(devicesErr)
+	return stale
+}
 
-	if devicesErr == nil {
-		shell.cache.setDevices(devices)
-	}
-
-	clients, clientsErr := client.Clients(ctx, site)
-	note(clientsErr)
-
-	if clientsErr == nil {
-		shell.cache.setClients(clients)
-	}
-
-	sites, sitesErr := shell.backend.Sites(ctx)
-	note(sitesErr)
-
-	if sitesErr == nil {
-		shell.cache.setSites(sites)
-	}
-
-	for _, kind := range refreshedKinds() {
-		note(shell.refreshKind(ctx, kind))
-	}
-
-	shell.cache.loaded(shell.options.now())
-
-	if firstErr != nil {
-		return humane.Wrap(firstErr, "The names for completion could not be refreshed completely.",
+// Refresh reloads the outdated names behind completion: devices with their
+// ports, clients, sites, networks, WiFi networks and port profiles. Parts
+// that are still fresh cost nothing, the others are loaded side by side. It
+// is safe to call while a command runs. It loads as much as it can and
+// returns the first failure. Names loaded for a site the shell has left in
+// the meantime are dropped.
+func (shell *Shell) Refresh(ctx context.Context) humane.Error {
+	if loadErr := shell.load(ctx, shell.staleKeys(refreshedKeys()), background); loadErr != nil {
+		return humane.Wrap(loadErr, "The names for completion could not be refreshed completely.",
 			"Completion keeps working with the names it has.",
 			"Run a `show` command to see the underlying problem.")
 	}
@@ -254,21 +310,141 @@ func (shell *Shell) Refresh(ctx context.Context) humane.Error {
 	return nil
 }
 
-// refreshKind reloads the names of the objects of one kind.
-func (shell *Shell) refreshKind(ctx context.Context, kind api.Kind) humane.Error {
-	descriptor, known := shell.backend.Registry().Lookup(string(kind))
-	if !known {
+// load fetches parts of the cache side by side and returns the first
+// failure. line is the number of the line the load is for.
+func (shell *Shell) load(ctx context.Context, keys []cacheKey, line int) humane.Error {
+	if len(keys) == 0 {
 		return nil
 	}
 
-	manifests, listErr := shell.backend.Client().ListResources(ctx, shell.backend.Site(), descriptor)
-	if listErr != nil {
-		return listErr
+	ctx, cancel := context.WithTimeout(ctx, refreshTimeout)
+	defer cancel()
+
+	// The generation is read before the site: a site switch in between
+	// makes this load one of an older generation, and its result is dropped.
+	job := &loadJob{shell: shell, generation: shell.cache.current(), site: shell.backend.Site(), line: line}
+
+	var group sync.WaitGroup
+
+	for _, key := range keys {
+		group.Go(func() { job.run(ctx, key) })
 	}
 
-	shell.cache.setObjects(kind, manifests)
+	group.Wait()
+
+	return job.firstErr
+}
+
+// loadJob is one load of several parts of the cache side by side.
+type loadJob struct {
+	shell      *Shell
+	generation int
+	site       api.Site
+	line       int
+
+	mutex    sync.Mutex
+	firstErr humane.Error
+}
+
+// run fetches one part and keeps the first failure of the job.
+func (job *loadJob) run(ctx context.Context, key cacheKey) {
+	loadErr := job.shell.loadKey(ctx, job.site, job.generation, key, job.line)
+	if loadErr == nil {
+		return
+	}
+
+	job.mutex.Lock()
+	defer job.mutex.Unlock()
+
+	if job.firstErr == nil {
+		job.firstErr = loadErr
+	}
+}
+
+// loadKey fetches one part of the cache and stores it.
+func (shell *Shell) loadKey(ctx context.Context, site api.Site, generation int, key cacheKey, line int) humane.Error {
+	loaded := stamp{at: shell.options.now(), line: line}
+	client := shell.backend.Client()
+
+	switch key {
+	case keyDevices:
+		devices, listErr := client.Devices(ctx, site)
+		if listErr != nil {
+			return listErr
+		}
+
+		// The same order as `unifi devices get`: by role, then by name.
+		if sortErr := query.SortDevices(devices, "", false); sortErr != nil {
+			return sortErr
+		}
+
+		shell.cache.setDevices(generation, devices, loaded)
+	case keyClients:
+		clients, listErr := client.Clients(ctx, site)
+		if listErr != nil {
+			return listErr
+		}
+
+		shell.cache.setClients(generation, clients, loaded)
+	case keySites:
+		sites, listErr := shell.backend.Sites(ctx)
+		if listErr != nil {
+			return listErr
+		}
+
+		shell.cache.setSites(generation, sites, loaded)
+	default:
+		return shell.loadKind(ctx, site, generation, key, loaded)
+	}
 
 	return nil
+}
+
+// loadKind fetches the names of the objects of the kind behind a key. One
+// list call is enough for names, so it asks for summaries.
+func (shell *Shell) loadKind(ctx context.Context, site api.Site, generation int, key cacheKey, loaded stamp) humane.Error {
+	for _, descriptor := range shell.backend.Registry().All() {
+		if kindKey(descriptor.Kind) != key {
+			continue
+		}
+
+		manifests, listErr := shell.backend.Client().ListResourceSummaries(ctx, site, descriptor)
+		if listErr != nil {
+			return listErr
+		}
+
+		shell.cache.setObjects(generation, descriptor.Kind, manifests, loaded)
+
+		return nil
+	}
+
+	return nil
+}
+
+// keyOf returns the part of the cache a source of names lives in, and
+// whether it lives in the cache at all.
+func (shell *Shell) keyOf(from source, args arguments) (cacheKey, bool) {
+	switch from {
+	case sourceDevices, sourcePorts:
+		return keyDevices, true
+	case sourceClients:
+		return keyClients, true
+	case sourceSites:
+		return keySites, true
+	case sourceNetworks:
+		return kindKey(resource.KindNetwork), true
+	case sourceWifi:
+		return kindKey(resource.KindWifiBroadcast), true
+	case sourceProfiles:
+		return kindKey(resource.KindPortProfile), true
+	case sourceObjects:
+		if descriptor, known := shell.backend.Registry().Lookup(args.get("kind")); known {
+			return kindKey(descriptor.Kind), true
+		}
+	case sourceKinds, sourcePaths, sourceNone:
+	}
+
+	return "", false
 }
 
 // cachedNames answers a lookup from the cache alone. Completion and help
@@ -305,41 +481,18 @@ func (shell *Shell) cachedNames(from source, args arguments) []string {
 	return nil
 }
 
-// loadingNames returns a lookup for Execute: it refreshes an outdated cache
-// first, at most once per line, so that names with blanks resolve even on
-// the first line of a script.
+// loadingNames returns a lookup for Execute: before it answers, it loads
+// the one part of the cache the lookup needs when that part is outdated,
+// so that names with blanks resolve even on the first line of a script,
+// and nothing else is fetched.
 func (shell *Shell) loadingNames(ctx context.Context) lookup {
-	refreshed := false
-
 	return func(from source, args arguments) []string {
-		if from == sourceKinds || from == sourcePaths || from == sourceNone {
-			return shell.cachedNames(from, args)
-		}
-
-		if !refreshed && shell.Stale() {
-			// A failed refresh is not fatal here: the command itself
-			// reports the problem when it talks to the controller.
-			_ = shell.Refresh(ctx)
-		}
-
-		refreshed = true
-
-		if from == sourceObjects {
-			shell.loadObjects(ctx, args.get("kind"))
+		if key, cached := shell.keyOf(from, args); cached {
+			// A failed load is not fatal here: the command itself reports
+			// the problem when it talks to the controller.
+			_ = shell.load(ctx, shell.staleKeys([]cacheKey{key}), shell.line)
 		}
 
 		return shell.cachedNames(from, args)
 	}
-}
-
-// loadObjects caches the names of a kind that was not listed before.
-func (shell *Shell) loadObjects(ctx context.Context, kindName string) {
-	descriptor, known := shell.backend.Registry().Lookup(kindName)
-	if !known || shell.cache.hasObjects(descriptor.Kind) {
-		return
-	}
-
-	// Names that cannot be listed only cost the convenience of unquoted
-	// names with blanks.
-	_ = shell.refreshKind(ctx, descriptor.Kind)
 }

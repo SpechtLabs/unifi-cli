@@ -1,9 +1,13 @@
 package app
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+
+	"github.com/spechtlabs/unifi-cli/pkg/cache"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sso"
 	"github.com/spechtlabs/unifi-cli/pkg/client/unifi"
@@ -30,16 +34,20 @@ type options struct {
 	environ   []string
 	home      string
 
-	logger         *slog.Logger
-	clock          func() time.Time
-	registry       resource.Registry
-	configStore    config.Store
-	credentials    credential.Store
-	themes         themesFS
-	darkBackground func() bool
-	newClient      ClientFactory
-	newSiteManager SiteManagerFactory
-	newSSO         SSOFactory
+	logger        *slog.Logger
+	clock         func() time.Time
+	registry      resource.Registry
+	configStore   config.Store
+	credentials   credential.Store
+	cache         cache.Store
+	queryTerminal func() (dark, answered bool)
+
+	newTraceExporter TraceExporterFactory
+	themes           themesFS
+	darkBackground   func() bool
+	newClient        ClientFactory
+	newSiteManager   SiteManagerFactory
+	newSSO           SSOFactory
 
 	pathsSet    bool
 	registrySet bool
@@ -99,12 +107,35 @@ func WithCredentials(store credential.Store) Option {
 	return func(options *options) { options.credentials = store }
 }
 
+// WithCache injects the cache. Without it the application caches in the
+// state directory, or not at all when the paths name no cache directory.
+func WithCache(store cache.Store) Option {
+	return func(options *options) { options.cache = store }
+}
+
+// WithTerminalQuery injects how the terminal is asked for its background
+// color, for tests. It reports whether the background is dark and whether
+// the terminal answered.
+func WithTerminalQuery(query func() (dark, answered bool)) Option {
+	return func(options *options) { options.queryTerminal = query }
+}
+
+// TraceExporterFactory builds the exporter traces are sent to endpoint with.
+type TraceExporterFactory func(ctx context.Context, endpoint string) (sdktrace.SpanExporter, error)
+
+// WithTraceExporter injects how the trace exporter is built, for tests.
+func WithTraceExporter(factory TraceExporterFactory) Option {
+	return func(options *options) { options.newTraceExporter = factory }
+}
+
 // WithThemes injects the file system holding the user's theme files.
 func WithThemes(themes themesFS) Option {
 	return func(options *options) { options.themes = themes }
 }
 
-// WithDarkBackground injects the terminal background detection.
+// WithDarkBackground injects the terminal background detection. An injected
+// detection is the whole answer: neither the environment nor the cache nor
+// the terminal is consulted.
 func WithDarkBackground(detect func() bool) Option {
 	return func(options *options) { options.darkBackground = detect }
 }

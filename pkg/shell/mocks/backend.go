@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
@@ -41,7 +42,30 @@ type Backend struct {
 	// UseSiteFunc overrides UseSite.
 	UseSiteFunc func(ctx context.Context, name string) (api.Site, humane.Error)
 
-	useCalls []string
+	uses *callLog
+}
+
+// callLog records the names UseSite was called with. It is guarded on its
+// own, like the recorded calls of the other mocks.
+type callLog struct {
+	mutex sync.Mutex
+	names []string
+}
+
+// add records a name.
+func (log *callLog) add(name string) {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	log.names = append(log.names, name)
+}
+
+// all returns the recorded names.
+func (log *callLog) all() []string {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	return append([]string{}, log.names...)
 }
 
 var _ shell.Backend = (*Backend)(nil)
@@ -58,12 +82,17 @@ func NewBackend() *Backend {
 		Context:    "home",
 		Current:    unifimocks.DefaultSite(),
 		Kinds:      resource.Builtin(),
+		uses:       &callLog{},
 	}
 }
 
 // UseSiteCalls returns the names UseSite was called with.
 func (backend *Backend) UseSiteCalls() []string {
-	return append([]string{}, backend.useCalls...)
+	if backend.uses == nil {
+		return nil
+	}
+
+	return backend.uses.all()
 }
 
 // Client implements shell.Backend.
@@ -97,7 +126,9 @@ func (backend *Backend) Sites(ctx context.Context) ([]api.Site, humane.Error) {
 
 // UseSite implements shell.Backend.
 func (backend *Backend) UseSite(ctx context.Context, name string) (api.Site, humane.Error) {
-	backend.useCalls = append(backend.useCalls, name)
+	if backend.uses != nil {
+		backend.uses.add(name)
+	}
 
 	if backend.UseSiteFunc != nil {
 		return backend.UseSiteFunc(ctx, name)

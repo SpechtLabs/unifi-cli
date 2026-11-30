@@ -10,6 +10,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
 	"github.com/spechtlabs/unifi-cli/pkg/shell/backend"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/plain"
 )
 
 // newClient returns a mock controller with two sites.
@@ -112,7 +113,7 @@ func TestSitesFailure(t *testing.T) {
 
 func TestShellOnTheBackend(t *testing.T) {
 	current := backend.New(newClient(), unifimocks.DefaultSite(), backend.WithContextName("home"))
-	engine := shell.New(current)
+	engine := shell.New(current, shell.WithRenderer(plain.Renderer{}))
 
 	if prompt := engine.Prompt().String(); prompt != "home/Default> " {
 		t.Errorf("prompt = %q", prompt)

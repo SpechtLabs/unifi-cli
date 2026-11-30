@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/config"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"
@@ -215,6 +215,9 @@ func TestGet(t *testing.T) {
 		{name: "one key prints the bare value", args: []string{"theme"}, wantStdout: "unifi\n"},
 		{name: "nested key", args: []string{"log.level"}, wantStdout: "info\n"},
 		{name: "key is case-insensitive", args: []string{"colorscheme"}, wantStdout: "auto\n"},
+		{name: "the path as config view shows it", args: []string{"preferences.theme"}, wantStdout: "unifi\n"},
+		{name: "a nested path with the prefix, in any case", args: []string{"Preferences.Log.Level"}, wantStdout: "info\n"},
+		{name: "the prefix alone is not a key", args: []string{"preferences."}, wantCode: 1, wantStderr: "is not a preference key"},
 		{name: "json", args: []string{"dashboard.refresh", "--output", "json"}, wantStdout: `"value": "5s"`},
 		{name: "list names every key", args: nil, wantStdout: "telemetry.otlpEndpoint"},
 		{name: "unknown key", args: []string{"tint"}, wantCode: 1, wantStderr: "prompt.format"},
@@ -466,11 +469,11 @@ func TestEdit(t *testing.T) {
 			wantFile:   original,
 		},
 		{
-			name:         "unknown field is rejected and the file restored",
+			name:         "unknown field is rejected and the file left as it was",
 			existing:     original,
 			editor:       writeEditor(original + "  tint: blue\n"),
 			wantCode:     1,
-			wantStderr:   "previous one was restored",
+			wantStderr:   "the configuration was left as it was",
 			wantFile:     original,
 			wantRejected: original + "  tint: blue\n",
 		},

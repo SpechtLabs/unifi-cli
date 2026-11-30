@@ -1,5 +1,7 @@
 package theme
 
+import "charm.land/lipgloss/v2"
+
 // GlyphSet names a set of symbols.
 type GlyphSet string
 
@@ -123,4 +125,41 @@ func GlyphsFor(set GlyphSet) Glyphs {
 		Shades: []string{"░", "▒", "▓", "█"},
 		PortUp: "■", PortDown: "□", PortDisabled: "×",
 	}
+}
+
+// WithGlyphSet returns the theme drawing with the named glyph set. The
+// ASCII set also switches the border to the ASCII border, so a theme that
+// is told to use ASCII glyphs draws nothing but 7-bit characters; use it
+// instead of assigning Glyphs alone.
+func (theme Theme) WithGlyphSet(set GlyphSet) Theme {
+	theme.Glyphs = GlyphsFor(set)
+
+	if theme.Glyphs.Set == GlyphsASCII {
+		theme.Border = lipgloss.ASCIIBorder()
+	}
+
+	return theme
+}
+
+// Dots returns the mark of something in progress, as in "loading…": the
+// ellipsis, or three periods in the ASCII set, whose truncation mark would
+// read like a typo there.
+func (glyphs Glyphs) Dots() string {
+	if glyphs.Set == GlyphsASCII {
+		return "..."
+	}
+
+	return glyphs.Ellipsis
+}
+
+// Between returns what joins inline items of one phrase, as in "1 GbE ·
+// port 5": the separator with a space on both sides, or a comma in the
+// ASCII set, whose separator is the bar that also draws borders and
+// connectors and would read as one of them inside a box or on a line.
+func (glyphs Glyphs) Between() string {
+	if glyphs.Set == GlyphsASCII {
+		return ", "
+	}
+
+	return " " + glyphs.Separator + " "
 }

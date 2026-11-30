@@ -3,6 +3,7 @@ package shell_test
 import (
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/mocks"
 )
 
 // failingWriter fails every write.
@@ -49,12 +51,34 @@ func TestRunScript(t *testing.T) {
 			mode:    shell.ModeExec,
 		},
 		{
-			name:    "the end of the script leaves the modes and commits",
-			script:  "conf t\nnetwork IoT\nvlan 30",
+			name:    "an explicit commit applies, and the end of the script leaves the modes",
+			script:  "conf t\nnetwork IoT\nvlan 30\ncommit",
 			output:  []string{"~ vlanId: 20 -> 30", `Network "IoT" updated.`},
 			lacks:   []string{"Staged:", "Enter configuration commands"},
 			updates: 1,
 			mode:    shell.ModeExec,
+		},
+		{
+			name:    "ending with staged changes fails and applies nothing",
+			script:  "conf t\nnetwork IoT\nvlan 30",
+			wantErr: []string{"The test ended after line 3 in an unfinished state", `without applying its 1 staged change`, "Add a `commit` line", "Nothing was changed."},
+			line:    3,
+			mode:    shell.ModeResource,
+		},
+		{
+			name:    "leaving a mode with staged changes fails",
+			script:  "conf t\nnetwork IoT\nvlan 30\nexit\nshow version\n",
+			lacks:   []string{"10.0.160"},
+			wantErr: []string{"Line 4 of the test failed (`exit`)", "without applying"},
+			line:    4,
+			mode:    shell.ModeResource,
+		},
+		{
+			name:    "a mistyped name creates nothing and fails",
+			script:  "conf t\nnetwork Typo\n",
+			wantErr: []string{"The test ended after line 2 in an unfinished state", `leaves the new network "Typo" without creating it`},
+			line:    2,
+			mode:    shell.ModeResource,
 		},
 		{
 			name:    "the script stops at the first failing line",
@@ -184,7 +208,19 @@ func TestRunScript(t *testing.T) {
 					t.Fatalf("the script succeeded:\n%s", output.String())
 				}
 
-				assertContains(t, scriptErr.Error()+"\n"+strings.Join(scriptErr.Advice(), "\n"), tc.wantErr...)
+				// The error says where the script failed, its cause says why.
+				said := scriptErr.Error()
+
+				var failed shell.ScriptError
+				if errors.As(scriptErr, &failed) && failed.Cause != nil {
+					said += "\n" + failed.Cause.Error()
+
+					if strings.Contains(scriptErr.Error(), failed.Cause.Error()) {
+						t.Errorf("the message repeats its cause: %q", scriptErr.Error())
+					}
+				}
+
+				assertContains(t, said+"\n"+strings.Join(scriptErr.Advice(), "\n"), tc.wantErr...)
 
 				var position shell.ScriptError
 				if !errors.As(scriptErr, &position) || position.Number != tc.line {
@@ -245,4 +281,72 @@ func TestCanceledCommand(t *testing.T) {
 	}
 
 	assertContains(t, result.Problem, "% The command was interrupted.")
+}
+
+// The error of a failing line keeps its own cause and advice reachable,
+// and never quotes a secret the line carried.
+func TestScriptErrorKeepsTheCause(t *testing.T) {
+	engine, _ := newShell(t)
+
+	scriptErr := engine.RunScript(t.Context(), strings.NewReader("show running-config wifi-typo\n"), io.Discard, shell.ScriptOptions{Source: "the test"})
+	if scriptErr == nil {
+		t.Fatalf("the script succeeded")
+	}
+
+	var position shell.ScriptError
+	if !errors.As(scriptErr, &position) || position.Cause == nil {
+		t.Fatalf("the script error has no cause: %#v", scriptErr)
+	}
+
+	// Walk the whole chain like the command line does when it prints it.
+	chain := []string{}
+	advice := append([]string{}, scriptErr.Advice()...)
+
+	for cause := scriptErr.Cause(); cause != nil; cause = errors.Unwrap(cause) {
+		chain = append(chain, cause.Error())
+
+		if nested, isHumane := errors.AsType[humane.Error](cause); isHumane {
+			advice = append(advice, nested.Advice()...)
+		}
+	}
+
+	assertContains(t, strings.Join(chain, "\n"), "line 1: show running-config wifi-typo", "The running configuration could not be read.", `"wifi-typo" is not a known kind.`)
+	assertContains(t, strings.Join(advice, "\n"), "Use one of:", "Nothing was changed.")
+
+	// A syntax error stays a syntax error behind the script error.
+	syntaxErr := engine.RunScript(t.Context(), strings.NewReader("show bogus\n"), io.Discard, shell.ScriptOptions{Source: "the test"})
+	if _, isSyntax := shell.AsSyntaxError(syntaxErr); !isSyntax {
+		t.Errorf("the syntax error is not reachable through the script error: %v", syntaxErr)
+	}
+
+	secretErr := engine.RunScript(t.Context(),
+		strings.NewReader("conf t\nwifi Nordlicht\nset securityConfiguration.passphrase hunter2-hunter2 | bogus\n"),
+		io.Discard, shell.ScriptOptions{Source: "the test"})
+	if secretErr == nil {
+		t.Fatalf("the script with a broken filter succeeded")
+	}
+
+	everything := secretErr.Error() + strings.Join(secretErr.Advice(), "\n")
+	for cause := secretErr.Cause(); cause != nil; cause = errors.Unwrap(cause) {
+		everything += cause.Error()
+	}
+
+	if strings.Contains(everything, "hunter2-hunter2") {
+		t.Errorf("the error quotes the secret of the failing line:\n%s", everything)
+	}
+
+	assertContains(t, everything, "set securityConfiguration.passphrase <redacted>")
+}
+
+func TestShellWithoutARenderer(t *testing.T) {
+	engine := shell.New(mocks.NewBackend())
+
+	result := engine.Execute(t.Context(), "show version")
+	if result.Err == nil || len(result.Err.Advice()) == 0 {
+		t.Fatalf("a shell without a renderer ran a line: %+v", result)
+	}
+
+	if scriptErr := engine.RunScript(t.Context(), strings.NewReader("show version\n"), io.Discard, shell.ScriptOptions{}); scriptErr == nil {
+		t.Errorf("a shell without a renderer ran a script")
+	}
 }

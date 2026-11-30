@@ -60,7 +60,7 @@ func (panel Panel) Render(width, height int) string {
 
 	lines := make([]string, 0, strings.Count(panel.options.body, "\n")+1+frame)
 	lines = append(lines, panel.edge(border.TopLeft, border.TopRight, inner,
-		titleStyle.Render(panel.fitLabel(panel.options.title, inner)),
+		titleStyle.Render(panel.fitLabel(panel.title(), inner)),
 		panel.theme.Style(panel.options.subtitleTone).Render(panel.options.subtitle)))
 
 	side := borderStyle.Render(border.Left)
@@ -82,6 +82,10 @@ func (panel Panel) Render(width, height int) string {
 
 // styles returns the border and the title style, toned when the panel is.
 func (panel Panel) styles() (border, title lipgloss.Style) {
+	if panel.options.focused && panel.options.tone == "" {
+		return panel.theme.Style(theme.TonePrimary), panel.theme.Style(theme.TonePrimary).Bold(true)
+	}
+
 	if panel.options.tone == "" {
 		return lipgloss.NewStyle().Foreground(panel.theme.Colors.Border), panel.theme.Title()
 	}
@@ -93,7 +97,7 @@ func (panel Panel) styles() (border, title lipgloss.Style) {
 // subtitle without truncation.
 func (panel Panel) naturalWidth() int {
 	labels := 0
-	for _, label := range []string{panel.options.title, panel.options.subtitle} {
+	for _, label := range []string{panel.title(), panel.options.subtitle} {
 		if label != "" {
 			labels += ansi.StringWidth(label) + 3
 		}
@@ -186,4 +190,22 @@ func (panel Panel) bodyLines(inner, height int) []string {
 	}
 
 	return lines
+}
+
+// focusMark is the mark set before the title of the focused panel.
+const focusMark = "▸"
+
+// title returns the title as it is set into the border: led by the focus
+// mark on the focused panel.
+func (panel Panel) title() string {
+	if !panel.options.focused || panel.options.title == "" {
+		return panel.options.title
+	}
+
+	mark := focusMark
+	if panel.theme.Glyphs.Set == theme.GlyphsASCII {
+		mark = ">"
+	}
+
+	return mark + " " + panel.options.title
 }

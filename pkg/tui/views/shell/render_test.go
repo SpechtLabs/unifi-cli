@@ -83,7 +83,12 @@ func TestRenderCommands(t *testing.T) {
 		{name: "help", lines: []string{"help"}},
 		{name: "configure", lines: []string{"conf t"}},
 		{name: "interface-confirmation", lines: []string{"conf t", "int Core NAS", "poe auto"}},
-		{name: "interface-show", lines: []string{"conf t", "int Core NAS", "shutdown", "show"}},
+		{name: "interface-enter", lines: []string{"conf t", "int Core NAS"}},
+		{name: "interface-show", lines: []string{"conf t", "int Core NAS", "shutdown", "y", "show"}},
+		{name: "resource-enter", lines: []string{"conf t", "network IoT"}},
+		{name: "resource-discarded", lines: []string{"conf t", "network IoT", "vlan 30", "exit"}},
+		{name: "resource-new-discarded", lines: []string{"conf t", "network Typo", "end"}},
+		{name: "resource-secret", lines: []string{"conf t", "wifi Nordlicht", "set securityConfiguration.passphrase hunter2-hunter2", "show"}},
 		{name: "range-show", lines: []string{"conf t", "int range Core 1-4", "show"}},
 		{name: "resource-staged", lines: []string{"conf t", "network IoT", "vlan 30"}},
 		{name: "resource-diff", lines: []string{"conf t", "network IoT", "vlan 30", "set description \"IoT things\"", "unset isolationEnabled", "diff"}},
@@ -239,4 +244,12 @@ func TestMenu(t *testing.T) {
 	for _, width := range componenttest.Widths() {
 		componenttest.AssertFits(t, view.Menu(tuitest.Theme(), many, 3, width), width)
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

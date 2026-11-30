@@ -3,14 +3,14 @@
 │ ▲ The site statistics could not be   │ │ ▲ The site statistics could not be  │ │ ▲ The site statistics could not be  │
 │   loaded.                            │ │   loaded.                           │ │   loaded.                           │
 │   → The controller did not answer.   │ │   → The controller did not answer.  │ │   → The controller did not answer.  │
-│                                      │ │                                     │ │                                     │
-│                                      │ │                                     │ │                                     │
+│   → Refresh to fetch this part       │ │   → Refresh to fetch this part      │ │   → Refresh to fetch this part      │
+│     again.                           │ │     again.                          │ │     again.                          │
 │                                      │ │                                     │ │                                     │
 ╰──────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
 ╭─ Traffic ────────────────────────────────────────────────────────────╮ ╭─ Clients ──────────────────────── 0 online ─╮
 │ ▲ The site statistics could not be loaded.                           │ │ ▲ The clients could not be loaded.          │
 │   → The controller did not answer.                                   │ │   → The controller did not answer.          │
-│                                                                      │ │                                             │
+│   → Refresh to fetch this part again.                                │ │   → Refresh to fetch this part again.       │
 │                                                                      │ │                                             │
 │                                                                      │ │                                             │
 │                                                                      │ │                                             │
@@ -22,7 +22,7 @@
 ╭─ Top Clients ────────────── by rate ─╮ ╭─ Top Access Points ─────────────────╮ ╭─ Air View ──────────── utilization ─╮
 │ ▲ The clients could not be loaded.   │ │ ▲ The devices could not be loaded.  │ │ ▲ The devices could not be loaded.  │
 │   → The controller did not answer.   │ │   → The controller did not answer.  │ │   → The controller did not answer.  │
-│                                      │ │                                     │ │                                     │
+│   → Refresh to fetch this part       │ │   → Refresh to fetch this part      │ │   → Refresh to fetch this part      │
 ╰──────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
 ╭─ Devices ──────────────────────────────────────────────── 0 devices ─╮ ╭─ Events ────────────────────────────────────╮
 │ ▲ The devices could not be loaded.                                   │ │ ▲ The events could not be loaded.           │

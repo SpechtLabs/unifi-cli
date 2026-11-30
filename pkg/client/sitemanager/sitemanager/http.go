@@ -2,29 +2,21 @@ package sitemanager
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 const (
 	// authHeader names the request header that authenticates a call.
 	authHeader = "X-API-KEY"
-
-	// maxResponseBytes bounds how much of a response is read into memory.
-	maxResponseBytes = 32 << 20
 
 	// keysHelp tells where API keys are managed.
 	keysHelp = "Create a key at https://unifi.ui.com under Settings → API Keys (Control Plane → Integrations) and run `unifi login --api-key`."
@@ -37,7 +29,8 @@ type errorBody struct {
 }
 
 // getJSON sends an authenticated GET request and decodes the JSON response
-// into target.
+// into target. A GET is idempotent, so the exchanger retries it on 429,
+// 502, 503, 504 and dropped connections.
 func (client *Client) getJSON(ctx context.Context, path string, query url.Values, target any) humane.Error {
 	if client.apiKey == "" {
 		return humane.New("No Site Manager API key is configured.",
@@ -46,60 +39,32 @@ func (client *Client) getJSON(ctx context.Context, path string, query url.Values
 		)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-
-	request, requestErr := client.newRequest(ctx, path, query)
-	if requestErr != nil {
-		return requestErr
-	}
-
-	startedAt := client.clock()
-
-	response, sendErr := client.httpClient.Do(request)
-	if sendErr != nil {
-		client.logger.ErrorContext(ctx, "site manager request failed", "method", request.Method, "path", path, "error", sendErr.Error())
-
-		return networkError(sendErr, client.baseURL)
-	}
-
-	defer func() { _ = response.Body.Close() }()
-
-	body, readErr := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes))
-
-	client.logger.DebugContext(ctx, "site manager request", "method", request.Method, "path", path,
-		"status", response.StatusCode, "duration", client.clock().Sub(startedAt).String(), "bytes", len(body))
-
-	if readErr != nil {
-		return networkError(readErr, client.baseURL)
-	}
-
-	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return statusError(response, body)
-	}
-
-	return decode(body, path, target)
-}
-
-// newRequest builds an authenticated GET request.
-func (client *Client) newRequest(ctx context.Context, path string, query url.Values) (*http.Request, humane.Error) {
-	target := client.baseURL + path
+	address := client.baseURL + path
 	if len(query) > 0 {
-		target += "?" + query.Encode()
+		address += "?" + query.Encode()
 	}
 
-	request, buildErr := http.NewRequestWithContext(ctx, http.MethodGet, target, http.NoBody)
-	if buildErr != nil {
-		return nil, humane.Wrap(buildErr, fmt.Sprintf("The Site Manager API address %q is not a valid URL.", client.baseURL),
+	if _, parseErr := url.Parse(address); parseErr != nil {
+		return humane.Wrap(parseErr, fmt.Sprintf("The Site Manager API address %q is not a valid URL.", client.baseURL),
 			"Check the cloud URL of the active context in the unifi-cli configuration; the default is "+DefaultBaseURL+".",
 		)
 	}
 
-	request.Header.Set(authHeader, client.apiKey)
-	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", client.userAgent)
+	reply, sendErr := client.exchanger.Send(ctx, transport.Exchange{
+		Method:     http.MethodGet,
+		URL:        address,
+		Header:     http.Header{authHeader: []string{client.apiKey}, "Accept": []string{"application/json"}},
+		Idempotent: true,
+	})
+	if sendErr != nil {
+		return sendErr
+	}
 
-	return request, nil
+	if reply.StatusCode < http.StatusOK || reply.StatusCode >= http.StatusMultipleChoices {
+		return statusError(reply)
+	}
+
+	return decode(reply.Body, path, target)
 }
 
 // decode parses a successful response body.
@@ -115,9 +80,9 @@ func decode(body []byte, path string, target any) humane.Error {
 }
 
 // statusError maps an error response to a humane error with fitting advice.
-func statusError(response *http.Response, body []byte) humane.Error {
+func statusError(response transport.Reply) humane.Error {
 	parsed := errorBody{}
-	_ = json.Unmarshal(body, &parsed)
+	_ = json.Unmarshal(response.Body, &parsed)
 
 	cause := sitemanager.StatusError{
 		StatusCode: response.StatusCode,
@@ -158,72 +123,11 @@ func statusError(response *http.Response, body []byte) humane.Error {
 // rateLimitError explains a 429 and how long to wait.
 func rateLimitError(cause error, retryAfter string) humane.Error {
 	wait := "Wait a minute before retrying the command."
-	if retryAfter = strings.TrimSpace(retryAfter); retryAfter != "" {
-		wait = fmt.Sprintf("Wait %s before retrying the command.", retryAfterText(retryAfter))
+	if text := transport.RetryAfterText(retryAfter); text != "" {
+		wait = fmt.Sprintf("Wait %s before retrying the command.", text)
 	}
 
 	return humane.Wrap(cause, "The Site Manager API is rate limiting this API key.", wait,
 		"Avoid running many unifi commands in parallel against the cloud; the API allows a limited number of requests per minute.",
 	)
-}
-
-// retryAfterText renders a Retry-After header, which is either a number of
-// seconds or an HTTP date.
-func retryAfterText(retryAfter string) string {
-	if seconds, parseErr := time.ParseDuration(retryAfter + "s"); parseErr == nil {
-		return seconds.String()
-	}
-
-	return "until " + retryAfter
-}
-
-// networkError maps a transport failure to a humane error.
-func networkError(cause error, baseURL string) humane.Error {
-	var dnsError *net.DNSError
-
-	switch {
-	case errors.Is(cause, context.Canceled):
-		return humane.Wrap(cause, "The request to the Site Manager API was canceled.",
-			"Run the command again and let it finish.",
-		)
-	case errors.Is(cause, context.DeadlineExceeded) || isTimeout(cause):
-		return humane.Wrap(cause, fmt.Sprintf("The Site Manager API at %q did not answer within %s.", baseURL, requestTimeout),
-			"Check the internet connection and retry.",
-			"Check https://status.ui.com for an ongoing incident.",
-		)
-	case isTLSError(cause):
-		return humane.Wrap(cause, fmt.Sprintf("The TLS certificate of %q could not be verified.", baseURL),
-			"Check whether a corporate proxy or captive portal intercepts HTTPS traffic.",
-			"Check that the system clock is correct, because certificates are only valid for a time window.",
-		)
-	case errors.As(cause, &dnsError):
-		return humane.Wrap(cause, fmt.Sprintf("The host name of %q could not be resolved.", baseURL),
-			"Check the internet connection and the DNS settings of this machine.",
-		)
-	default:
-		return humane.Wrap(cause, fmt.Sprintf("The Site Manager API at %q could not be reached.", baseURL),
-			"Check the internet connection and any proxy settings (HTTPS_PROXY).",
-			"Check https://status.ui.com for an ongoing incident.",
-		)
-	}
-}
-
-// isTimeout reports whether a transport error is a timeout.
-func isTimeout(cause error) bool {
-	var netError net.Error
-
-	return errors.As(cause, &netError) && netError.Timeout()
-}
-
-// isTLSError reports whether a transport error is a certificate problem.
-func isTLSError(cause error) bool {
-	var (
-		verification *tls.CertificateVerificationError
-		authority    x509.UnknownAuthorityError
-		hostname     x509.HostnameError
-		invalid      x509.CertificateInvalidError
-	)
-
-	return errors.As(cause, &verification) || errors.As(cause, &authority) ||
-		errors.As(cause, &hostname) || errors.As(cause, &invalid)
 }

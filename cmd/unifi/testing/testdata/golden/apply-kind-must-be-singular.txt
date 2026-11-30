@@ -1,0 +1,16 @@
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: networks
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Document 1 of standard input has the kind "networks", which is not how manifests name a kind.
+
+  Advice:
+    • Did you mean `kind: Network`?
+    • List the kinds with `unifi resources get`.

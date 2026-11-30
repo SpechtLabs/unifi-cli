@@ -1,0 +1,11 @@
+$ COLUMNS=100 unifi clients get -o wide --limit 5
+exit: 0
+--- stdout ---
+NAME               IP              CONNECTION    NETWORK  EXPERIENCE     DOWN        UP
+Apple TV           192.168.20.22   wired         IoT            100%  12 kbps    8 kbps
+Apple Watch        192.168.10.107  WiFi 2.4 GHz  Trusted         94%   2 kbps    1 kbps
+Camera Backyard    192.168.20.33   wired         IoT            100%  36 kbps  2.6 Mbps
+Camera Driveway    192.168.20.32   wired         IoT            100%  41 kbps  3.1 Mbps
+Camera Front Door  192.168.20.31   wired         IoT            100%  38 kbps  2.8 Mbps
+--- stderr ---
+6 columns hidden; widen the terminal or pipe the output.

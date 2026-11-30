@@ -18,7 +18,7 @@ func states() [][]status.Option {
 		{status.WithText("Offline"), status.WithTone(theme.ToneDanger)},
 		{status.WithText("Adopting"), status.WithTone(theme.ToneInfo)},
 		{status.WithText("Disabled"), status.WithTone(theme.ToneMuted)},
-		{status.WithText("Uplink"), status.WithTone(theme.TonePrimary), status.WithGlyph("^")},
+		{status.WithText("Uplink"), status.WithTone(theme.TonePrimary)},
 		{status.WithTone(theme.ToneSuccess)},
 		{status.WithText("PoE"), status.WithTone(theme.ToneWarning), status.WithBadge(true)},
 		{status.WithText("10 GbE"), status.WithTone(theme.ToneSecondary), status.WithBadge(true)},
@@ -101,4 +101,12 @@ func TestHelpers(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

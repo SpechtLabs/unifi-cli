@@ -27,13 +27,31 @@ type Options struct {
 	Now time.Time
 }
 
-// nameWidth is the narrowest the name column is truncated to before less
-// important columns are left out: a name is what identifies a device.
-const nameWidth = 18
+// The widths below which a flexible column is left out instead of being
+// truncated further.
+const (
+	// nameWidth keeps names readable: a name is what identifies a device.
+	nameWidth = 18
 
-// uplinkWidth is the narrowest the uplink column is truncated to before it
-// is left out: half a device name without its port tells nothing.
-const uplinkWidth = 16
+	// uplinkWidth keeps the uplink meaningful: half a device name without
+	// its port tells nothing.
+	uplinkWidth = 16
+)
+
+// The priorities of the columns a narrow terminal leaves out, lowest first:
+// the identifiers of the wide form, then its other additions, then the
+// columns of the default form from least to most telling.
+const (
+	priorityIdentifier = iota + 1
+	priorityWideDetail
+	priorityWideLoad
+	priorityUplink
+	priorityModel
+	priorityUptime
+	priorityVersion
+	priorityClients
+	priorityIP
+)
 
 // column is one column of the device table with the cell it shows.
 type column struct {
@@ -50,13 +68,13 @@ func columns(options Options) []column {
 		{header: table.Column{Header: ""}, cell: markCell},
 		{header: table.Column{Header: "Name", Flex: true, MinWidth: nameWidth}, cell: nameCell},
 		{header: table.Column{Header: "Type"}, cell: typeCell},
-		{header: table.Column{Header: "Model", Flex: true, Priority: 3}, cell: modelCell},
-		{header: table.Column{Header: "IP", Priority: 7}, cell: ipCell},
+		{header: table.Column{Header: "Model", Flex: true, Priority: priorityModel}, cell: modelCell},
+		{header: table.Column{Header: "IP", Priority: priorityIP}, cell: ipCell},
 		{header: table.Column{Header: "State"}, cell: stateCell},
-		{header: table.Column{Header: "Clients", Align: table.Right, Priority: 6}, cell: clientsCell},
-		{header: table.Column{Header: "Uptime", Align: table.Right, Priority: 4}, cell: uptimeCell},
-		{header: table.Column{Header: "Version", Priority: 5}, cell: versionCell},
-		{header: table.Column{Header: "Uplink", Flex: true, MinWidth: uplinkWidth, Priority: 2}, cell: uplinkCell},
+		{header: table.Column{Header: "Clients", Align: table.Right, Priority: priorityClients}, cell: clientsCell},
+		{header: table.Column{Header: "Uptime", Align: table.Right, Priority: priorityUptime}, cell: uptimeCell},
+		{header: table.Column{Header: "Version", Priority: priorityVersion}, cell: versionCell},
+		{header: table.Column{Header: "Uplink", Flex: true, MinWidth: uplinkWidth, Priority: priorityUplink}, cell: uplinkCell},
 	}
 
 	if !options.Wide {
@@ -64,28 +82,33 @@ func columns(options Options) []column {
 	}
 
 	return slices.Concat(all, []column{
-		{header: table.Column{Header: "MAC", Priority: 1}, cell: macCell},
-		{header: table.Column{Header: "CPU", Align: table.Right, Priority: 1}, cell: cpuCell},
-		{header: table.Column{Header: "Memory", Align: table.Right, Priority: 1}, cell: memoryCell},
-		{header: table.Column{Header: "Traffic", Align: table.Right, Priority: 1}, cell: trafficCell},
-		{header: table.Column{Header: "Update", Priority: 1}, cell: updateCell},
+		{header: table.Column{Header: "MAC", Priority: priorityIdentifier}, cell: macCell},
+		{header: table.Column{Header: "CPU", Align: table.Right, Priority: priorityWideLoad}, cell: cpuCell},
+		{header: table.Column{Header: "Memory", Align: table.Right, Priority: priorityWideLoad}, cell: memoryCell},
+		{header: table.Column{Header: "Traffic", Align: table.Right, Priority: priorityWideDetail}, cell: trafficCell},
+		{header: table.Column{Header: "Update", Priority: priorityWideDetail}, cell: updateCell},
 	})
 }
 
-// List renders devices as a table. On a terminal too narrow for every
-// column the table leaves out the least important ones, except in the wide
-// form, which always shows every column and may exceed the width.
+// List renders devices as a table at a width; see Table.
 func List(listTheme theme.Theme, devices []api.Device, width int, options Options) string {
-	// The wide form shows everything in full, however wide that gets.
-	if options.Wide {
-		width = 0
-	}
+	return Table(listTheme, devices, options).Render(width)
+}
 
+// Table returns the device table. Rendered at the width of a terminal it
+// leaves out the columns that do not fit, least important first: in the
+// wide form the identifiers go before anything else, and names are
+// shortened last. Rendered without a width it shows every column in full.
+func Table(listTheme theme.Theme, devices []api.Device, options Options) table.Table {
 	shown := columns(options)
 
 	headers := make([]table.Column, 0, len(shown))
 	for _, current := range shown {
 		headers = append(headers, current.header)
+	}
+
+	if options.Wide {
+		headers = whole(headers)
 	}
 
 	rows := make([][]table.Cell, 0, len(devices))
@@ -103,8 +126,20 @@ func List(listTheme theme.Theme, devices []api.Device, width int, options Option
 		table.WithColumns(headers...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage("No devices match."),
-		table.WithEveryColumn(options.Wide),
-	).Render(width)
+	)
+}
+
+// whole keeps names untruncated for as long as a less important column can
+// be left out instead: the wide form is asked for to see things in full,
+// and the name is what tells the rows apart.
+func whole(columns []table.Column) []table.Column {
+	for index := range columns {
+		if columns[index].Header == "Name" {
+			columns[index].MinWidth = table.Whole
+		}
+	}
+
+	return columns
 }
 
 // markCell renders the state mark.
@@ -126,12 +161,12 @@ func typeCell(_ theme.Theme, device api.Device) table.Cell {
 
 // modelCell renders the hardware model.
 func modelCell(_ theme.Theme, device api.Device) table.Cell {
-	return table.Toned(orPlaceholder(device.Model), theme.ToneMuted)
+	return table.Toned(format.OrPlaceholder(device.Model), theme.ToneMuted)
 }
 
 // ipCell renders the management address.
 func ipCell(_ theme.Theme, device api.Device) table.Cell {
-	return table.Text(orPlaceholder(device.IP))
+	return table.Text(format.OrPlaceholder(device.IP))
 }
 
 // stateCell renders the state in its tone.
@@ -230,6 +265,24 @@ func TypeName(deviceType api.DeviceType) string {
 	return TypeLabel(deviceType)
 }
 
+// StateWord names a device state in one word, for table cells.
+func StateWord(state api.DeviceState) string {
+	if state == api.DevicePendingAdoption {
+		return "Pending"
+	}
+
+	word, _ := StateLabel(state)
+
+	return word
+}
+
+// StateTone returns the tone a device state is shown in.
+func StateTone(state api.DeviceState) theme.Tone {
+	_, tone := StateLabel(state)
+
+	return tone
+}
+
 // StateLabel names a device state and returns the tone it is shown in.
 func StateLabel(state api.DeviceState) (string, theme.Tone) {
 	switch state {
@@ -305,6 +358,8 @@ func loadCell(percent float64, online bool) table.Cell {
 		return table.Toned(format.Placeholder, theme.ToneSubtle)
 	}
 
+	// format.Percent is the one rule for percentages everywhere: one
+	// decimal below 10, none from 10 up.
 	return table.Toned(format.Percent(percent), LoadTone(percent))
 }
 
@@ -318,13 +373,4 @@ func LoadTone(percent float64) theme.Tone {
 	}
 
 	return theme.ToneText
-}
-
-// orPlaceholder returns the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

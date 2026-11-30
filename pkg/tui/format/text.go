@@ -129,6 +129,13 @@ func WrapWords(text string, width int) []string {
 // wrapParagraph fills lines greedily with the unbreakable pieces of one
 // paragraph.
 func wrapParagraph(paragraph string, width int) []string {
+	// A line that fits is left exactly as it is, so that text aligned with
+	// runs of spaces, such as a list of commands and what they do, keeps its
+	// columns.
+	if ansi.StringWidth(paragraph) <= width {
+		return []string{paragraph}
+	}
+
 	lines := []string{}
 	line := ""
 
@@ -206,4 +213,17 @@ func spaces(count int) string {
 	}
 
 	return strings.Repeat(" ", count)
+}
+
+// Plain removes styling from a rendered block and the spaces at the end of
+// its lines. A view that paints a background pads every line to its width;
+// written to a file or a pipe, where the styling is gone, that padding is
+// only trailing whitespace.
+func Plain(block string) string {
+	lines := strings.Split(ansi.Strip(block), "\n")
+	for index, line := range lines {
+		lines[index] = strings.TrimRight(line, " ")
+	}
+
+	return strings.Join(lines, "\n")
 }

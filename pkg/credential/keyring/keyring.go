@@ -9,6 +9,13 @@
 // raises a dialog and waits for it. Every call is therefore bounded by a
 // timeout, after which the store reports itself unavailable, so that a chain
 // of stores falls back to the next one.
+//
+// A call that is abandoned this way cannot be canceled and may still
+// complete later: a write may reach the keychain after the caller already
+// stored the secret elsewhere. The store logs both the abandonment and the
+// late completion at warn level with the account name. The late copy does
+// no harm, because the chain of stores stamps every secret and lets the one
+// stored last win.
 package keyring
 
 import (
@@ -16,7 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
+	"log/slog"
 	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -56,6 +63,7 @@ type options struct {
 	service string
 	backend Backend
 	timeout time.Duration
+	logger  *slog.Logger
 }
 
 // Option configures a Store.
@@ -77,6 +85,12 @@ func WithBackend(backend Backend) Option {
 // DefaultTimeout.
 func WithTimeout(timeout time.Duration) Option {
 	return func(options *options) { options.timeout = timeout }
+}
+
+// WithLogger supplies the application log. The store logs keychain calls
+// it gave up waiting for; it never logs secrets.
+func WithLogger(logger *slog.Logger) Option {
+	return func(options *options) { options.logger = logger }
 }
 
 // resolveOptions applies the option functions and fills production defaults.
@@ -109,6 +123,10 @@ func resolveOptions(optionFunctions []Option) options {
 		resolved.timeout = DefaultTimeout
 	}
 
+	if resolved.logger == nil {
+		resolved.logger = slog.New(slog.DiscardHandler)
+	}
+
 	return resolved
 }
 
@@ -117,6 +135,7 @@ type Store struct {
 	service string
 	backend Backend
 	timeout time.Duration
+	logger  *slog.Logger
 }
 
 var _ credential.Store = (*Store)(nil)
@@ -125,7 +144,7 @@ var _ credential.Store = (*Store)(nil)
 func New(options ...Option) *Store {
 	resolved := resolveOptions(options)
 
-	return &Store{service: resolved.service, backend: resolved.backend, timeout: resolved.timeout}
+	return &Store{service: resolved.service, backend: resolved.backend, timeout: resolved.timeout, logger: resolved.logger}
 }
 
 // Name implements credential.Store.
@@ -210,8 +229,9 @@ type answer struct {
 //
 // The keychain libraries offer no way to cancel a call, so one that blocks
 // is abandoned: its goroutine ends when the keychain finally answers, sees
-// that nobody is waiting any more and drops the answer. It cannot reach the
-// caller, who has already been told that the keychain is unavailable.
+// that nobody is waiting any more, logs that the call completed late and
+// drops the answer. It cannot reach the caller, who has already been told
+// that the keychain is unavailable.
 func (store *Store) call(ctx context.Context, account string, verb string, operation func() (string, error)) (string, humane.Error) {
 	waiting, stopWaiting := context.WithTimeout(ctx, store.timeout)
 	defer stopWaiting()
@@ -224,6 +244,10 @@ func (store *Store) call(ctx context.Context, account string, verb string, opera
 		select {
 		case answers <- answer{value: value, err: err}:
 		case <-waiting.Done():
+			// The log carries the account and the outcome only: the value
+			// and the backend's own message may hold the secret.
+			store.logger.Warn("keychain call completed after it was abandoned; a late write may leave a copy of the credentials in the keychain",
+				"account", account, "operation", verb, "succeeded", err == nil)
 		}
 	}()
 
@@ -244,6 +268,9 @@ func (store *Store) call(ctx context.Context, account string, verb string, opera
 			"Run the command again and let it finish.",
 		)
 	}
+
+	store.logger.WarnContext(ctx, "keychain call abandoned after the timeout; it may still complete later",
+		"account", account, "operation", verb, "timeout", store.timeout.String())
 
 	return "", store.timedOut(account, verb)
 }

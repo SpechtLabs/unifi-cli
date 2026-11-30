@@ -203,7 +203,7 @@ func TestPromptInit(t *testing.T) {
 		{name: "oh-my-posh alias", args: []string{"prompt", "init", "omp"}, wantStdout: []string{"type: command"}},
 		{name: "zsh", args: []string{"prompt", "init", "zsh"}, wantStdout: []string{"RPROMPT=", "unifi prompt"}},
 		{name: "bash", args: []string{"prompt", "init", "bash"}, wantStdout: []string{"PS1=", "unifi prompt"}},
-		{name: "fish", args: []string{"prompt", "init", "fish"}, wantStdout: []string{"function fish_right_prompt"}},
+		{name: "fish prints a function to call, not a prompt to overwrite", args: []string{"prompt", "init", "fish"}, wantStdout: []string{"function unifi_prompt_segment", "Call it from", "~/.config/fish/config.fish"}},
 		{name: "powershell", args: []string{"prompt", "init", "powershell"}, wantStdout: []string{"function prompt"}},
 		{
 			name:       "unknown target",
@@ -215,7 +215,7 @@ func TestPromptInit(t *testing.T) {
 			name:       "missing target",
 			args:       []string{"prompt", "init"},
 			wantCode:   1,
-			wantStderr: []string{"<target>", "--help"},
+			wantStderr: []string{"<target>", "--help", "Choose one of: starship, oh-my-posh, zsh, bash, fish, powershell."},
 		},
 	}
 
@@ -242,6 +242,55 @@ func TestPromptInit(t *testing.T) {
 			for _, want := range tc.wantStderr {
 				if !strings.Contains(result.Stderr, want) {
 					t.Errorf("stderr = %q, want it to contain %q", result.Stderr, want)
+				}
+			}
+		})
+	}
+}
+
+func TestPromptFormatIsChecked(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		args       []string
+		format     string
+		wantCode   int
+		wantStdout string
+		wantStderr []string
+	}{
+		{name: "known placeholders", args: []string{"prompt", "--format", "{account}@{controller}/{site} [{context}]"}, wantStdout: "local@udm/Default [home]\n"},
+		{name: "text without placeholders", args: []string{"prompt", "--format", "unifi"}, wantStdout: "unifi\n"},
+		{name: "an unclosed brace is text", args: []string{"prompt", "--format", "{context} {"}, wantStdout: "home {\n"},
+		{
+			name: "an unknown placeholder is rejected with the list", args: []string{"prompt", "--format", "{context} {bogus}"}, wantCode: 1,
+			wantStderr: []string{`"{bogus}" is not a placeholder`, "{context}, {site}, {controller}, {account}"},
+		},
+		{name: "show checks it too", args: []string{"prompt", "show", "--format", "{sight}"}, wantCode: 1, wantStderr: []string{`"{sight}" is not a placeholder`}},
+		{
+			// The prompt runs on every shell prompt: a typo in the
+			// configuration must not print an error there.
+			name: "a configured format is never rejected", args: []string{"prompt"}, format: "{context} {bogus}", wantStdout: "home {bogus}\n",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := clitest.New(t)
+			if tc.format != "" {
+				env.Config.File.Preferences.Prompt.Format = tc.format
+			}
+
+			result := env.RunCommands(t, build, tc.args...)
+			if result.Code != tc.wantCode || (tc.wantStdout != "" && result.Stdout != tc.wantStdout) {
+				t.Fatalf("code %d, stdout %q; want %d, %q\n%s", result.Code, result.Stdout, tc.wantCode, tc.wantStdout, result.Stderr)
+			}
+
+			for _, want := range tc.wantStderr {
+				if !strings.Contains(result.Stderr, want) {
+					t.Errorf("stderr lacks %q:\n%s", want, result.Stderr)
 				}
 			}
 		})

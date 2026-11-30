@@ -2,5 +2,5 @@ $ unifi vpn clients get
 exit: 0
 --- stdout ---
 NAME         TYPE              ENABLED
-Privacy VPN  wireguard-client  yes
+Privacy VPN  WireGuard client  yes
 --- stderr ---

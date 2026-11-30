@@ -2,6 +2,8 @@
 // widgets draw, gathered into one Snapshot, free of rendering.
 //
 //	interface.go  the Snapshot and the Loader interface
+//	progress.go   per-part loading states, merging partial snapshots, backoff
+//	cache.go      the SnapshotCache interface for stale-while-revalidate
 //	history.go    the rolling history of live samples across refreshes
 //	loader/       the real loader, fetching every part concurrently
 //	mocks/        a hand-written mock for tests
@@ -107,6 +109,24 @@ type Snapshot struct {
 	// Errors holds the failure of every part that could not be fetched.
 	Errors map[Part]string `json:"errors,omitempty" yaml:"errors,omitempty"`
 
+	// Failures holds the full error of every part that could not be
+	// fetched, with its advice and cause chain. Errors carries the same
+	// failures as text, which is what is written out.
+	Failures map[Part]humane.Error `json:"-" yaml:"-"`
+
+	// Pending marks the parts that are still being fetched. It is set on
+	// the partial snapshots a Loader delivers while it streams, and on a
+	// Skeleton; a finished snapshot has none.
+	Pending map[Part]bool `json:"-" yaml:"-"`
+
+	// Throttled reports that the controller rate limited at least one of
+	// the fetches, so the caller should refresh less often for a while.
+	Throttled bool `json:"-" yaml:"-"`
+
+	// derived holds the lookups computed from the data on first use. See
+	// Indexed.
+	derived *derived
+
 	// Live holds the samples recorded across refreshes, oldest first. The
 	// interactive dashboard fills it from its History; a one-shot snapshot
 	// has none.
@@ -116,6 +136,24 @@ type Snapshot struct {
 // Failed returns the failure of a part, or "" when the part was fetched.
 func (snapshot Snapshot) Failed(part Part) string {
 	return snapshot.Errors[part]
+}
+
+// Failure returns the error of a part with its advice, or nil when the
+// part was fetched. A snapshot that was read back from a cache only knows
+// the error's text; it is returned with the advice that fits any failed
+// part.
+func (snapshot Snapshot) Failure(part Part) humane.Error {
+	if failure := snapshot.Failures[part]; failure != nil {
+		return failure
+	}
+
+	if reason := snapshot.Errors[part]; reason != "" {
+		return humane.New(reason,
+			"Refresh to fetch this part again.",
+			"Check the connection to the controller with `unifi ctx describe` if it keeps failing.")
+	}
+
+	return nil
 }
 
 // Empty reports whether the snapshot holds no data at all, as before the
@@ -237,4 +275,11 @@ type Loader interface {
 	// Load fetches a snapshot of a site. It fails only when no part could
 	// be fetched; partial failures are reported in Snapshot.Errors.
 	Load(ctx context.Context, site api.Site) (Snapshot, humane.Error)
+
+	// Stream fetches a snapshot like Load and, each time a part arrives
+	// or fails, calls deliver with the snapshot so far, whose Pending
+	// names the parts still in flight. deliver is called from the fetching
+	// goroutines, one call at a time, and must not block for long. The
+	// final snapshot is returned, not delivered.
+	Stream(ctx context.Context, site api.Site, deliver func(Snapshot)) (Snapshot, humane.Error)
 }

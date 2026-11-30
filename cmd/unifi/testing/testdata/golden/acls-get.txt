@@ -2,7 +2,7 @@ $ unifi acls get
 exit: 0
 --- stdout ---
 NAME                       TYPE  ACTION  ENABLED
-Block unknown lab MAC      MAC   BLOCK   no
-Isolate cameras            IPV4  BLOCK   yes
-Printer only from Trusted  IPV4  ALLOW   yes
+Block unknown lab MAC      MAC   Block   no
+Isolate cameras            IPv4  Block   yes
+Printer only from Trusted  IPv4  Allow   yes
 --- stderr ---

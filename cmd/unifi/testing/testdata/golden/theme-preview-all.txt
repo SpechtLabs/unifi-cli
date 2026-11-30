@@ -1,35 +1,35 @@
 $ COLUMNS=120 unifi theme preview --all
 exit: 0
 --- stdout ---
-                                                                                                                        
-  catppuccin  ● Online  ✗ Offline                              dracula  ● Online  ✗ Offline                             
-  primary secondary warning info muted                         primary secondary warning info muted                     
-  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%  
-  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂  
-  ████████████████████████                                     ████████████████████████                                 
-                                                                                                                        
 
-                                                                                                                        
-  gruvbox  ● Online  ✗ Offline                                 mono  ● Online  ✗ Offline                                
-  primary secondary warning info muted                         primary secondary warning info muted                     
-  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%  
-  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂  
-  ████████████████████████                                     ████████████████████████                                 
-                                                                                                                        
+  catppuccin  ● Online  ✗ Offline                              dracula  ● Online  ✗ Offline
+  primary secondary warning info muted                         primary secondary warning info muted
+  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%
+  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂
+  ████████████████████████                                     ████████████████████████
 
-                                                                                                                        
-  nord  ● Online  ✗ Offline                                    solarized  ● Online  ✗ Offline                           
-  primary secondary warning info muted                         primary secondary warning info muted                     
-  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%  
-  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂  
-  ████████████████████████                                     ████████████████████████                                 
-                                                                                                                        
 
-                                                                                                                        
-  tokyo-night  ● Online  ✗ Offline                             unifi  ● Online  ✗ Offline                               
-  primary secondary warning info muted                         primary secondary warning info muted                     
-  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%  
-  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂  
-  ████████████████████████                                     ████████████████████████                                 
-                                                                                                                        
+
+  gruvbox  ● Online  ✗ Offline                                 mono  ● Online  ✗ Offline
+  primary secondary warning info muted                         primary secondary warning info muted
+  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%
+  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂
+  ████████████████████████                                     ████████████████████████
+
+
+
+  nord  ● Online  ✗ Offline                                    solarized  ● Online  ✗ Offline
+  primary secondary warning info muted                         primary secondary warning info muted
+  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%
+  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂
+  ████████████████████████                                     ████████████████████████
+
+
+
+  tokyo-night  ● Online  ✗ Offline                             unifi  ● Online  ✗ Offline
+  primary secondary warning info muted                         primary secondary warning info muted
+  Memory  ████████████████████████████████░░░░░░░░░░  76%      Memory  ████████████████████████████████░░░░░░░░░░  76%
+  ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂      ▂▁▁▂▃▃▄▅▆▃▂▂▃▄▆█▅▃▂▁▁▂▃▃▃▅▇▄▂▂▂▄▅█▆▃▂▁▁▂▃▃▃▄▆▅▃▂▂▃▅▇▇▄▂
+  ████████████████████████                                     ████████████████████████
+
 --- stderr ---

@@ -16,17 +16,21 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
 
-// timestampLayout is how absolute times are written.
-const timestampLayout = "2006-01-02 15:04:05"
-
 // messageWidth is the narrowest the message column is truncated to before
 // less important columns are left out: first the subject, which the message
 // names anyway, then the category.
 const messageWidth = 40
 
+// subjectWidth is the narrowest the subject column is truncated to before
+// it is left out: half a name names nothing.
+const subjectWidth = 16
+
 // The priorities of the columns that may be left out; lower goes first.
 const (
-	prioritySubject = iota + 1
+	priorityKey = iota + 1
+	priorityActor
+	priorityTimestamp
+	prioritySubject
 	priorityCategory
 )
 
@@ -43,15 +47,25 @@ type Options struct {
 	Now time.Time
 }
 
-// List renders events as a table, in the order given. On a terminal too
-// narrow for every column the table leaves out the subject and then the
-// category before it shortens messages below a readable length, except in
-// the wide form, which always shows every column and may exceed the width.
+// List renders events as a table at a width; see Table.
 func List(listTheme theme.Theme, events []api.Event, width int, options Options) string {
-	columns := []table.Column{{Header: ""}, {Header: "Time", Align: table.Right}}
+	return Table(listTheme, events, options).Render(width)
+}
+
+// Table returns the event table, in the order the events are given. Its
+// first time column, AGE, says how long ago an event happened; the wide form
+// adds TIME, the moment itself.
+//
+// Rendered at the width of a terminal the table shortens long messages to a
+// readable minimum and then leaves out the columns that do not fit: in the
+// wide form the event key first, then the actor and the timestamp; in every
+// form the subject and then the category. Rendered without a width it shows
+// every column in full.
+func Table(listTheme theme.Theme, events []api.Event, options Options) table.Table {
+	columns := []table.Column{{Header: ""}, {Header: "Age", Align: table.Right}}
 
 	if options.Wide {
-		columns = append(columns, table.Column{Header: "When"})
+		columns = append(columns, table.Column{Header: "Time", Priority: priorityTimestamp})
 	}
 
 	if options.Audit {
@@ -62,20 +76,15 @@ func List(listTheme theme.Theme, events []api.Event, width int, options Options)
 
 	columns = append(columns,
 		table.Column{Header: "Message", Flex: true, MinWidth: messageWidth},
-		table.Column{Header: "Subject", Flex: true, Priority: prioritySubject},
+		table.Column{Header: "Subject", Flex: true, MinWidth: subjectWidth, Priority: prioritySubject},
 	)
 
 	if options.Wide {
 		if !options.Audit {
-			columns = append(columns, table.Column{Header: "Actor"})
+			columns = append(columns, table.Column{Header: "Actor", Priority: priorityActor})
 		}
 
-		columns = append(columns, table.Column{Header: "Key"})
-	}
-
-	// The wide form shows everything in full, however wide that gets.
-	if options.Wide {
-		width = 0
+		columns = append(columns, table.Column{Header: "Key", Priority: priorityKey})
 	}
 
 	rows := make([][]table.Cell, 0, len(events))
@@ -87,8 +96,7 @@ func List(listTheme theme.Theme, events []api.Event, width int, options Options)
 		table.WithColumns(columns...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage("No events match."),
-		table.WithEveryColumn(options.Wide),
-	).Render(width)
+	)
 }
 
 // row renders one event.
@@ -101,26 +109,26 @@ func row(listTheme theme.Theme, event api.Event, options Options) []table.Cell {
 	}
 
 	if options.Wide {
-		cells = append(cells, table.Toned(timestamp(event.Time, options.Now), theme.ToneMuted))
+		cells = append(cells, table.Toned(format.Timestamp(event.Time, options.Now.Location()), theme.ToneMuted))
 	}
 
 	if options.Audit {
-		cells = append(cells, table.Text(orPlaceholder(event.Actor)))
+		cells = append(cells, table.Text(format.OrPlaceholder(event.Actor)))
 	} else {
-		cells = append(cells, table.Toned(orPlaceholder(string(event.Category)), CategoryTone(event.Category)))
+		cells = append(cells, table.Toned(format.OrPlaceholder(string(event.Category)), CategoryTone(event.Category)))
 	}
 
 	cells = append(cells,
 		table.Toned(event.Message, messageTone(event.Severity)),
-		table.Toned(orPlaceholder(event.Subject), theme.ToneMuted),
+		table.Toned(format.OrPlaceholder(event.Subject), theme.ToneMuted),
 	)
 
 	if options.Wide {
 		if !options.Audit {
-			cells = append(cells, table.Toned(orPlaceholder(event.Actor), theme.ToneMuted))
+			cells = append(cells, table.Toned(format.OrPlaceholder(event.Actor), theme.ToneMuted))
 		}
 
-		cells = append(cells, table.Toned(orPlaceholder(event.Key), theme.ToneSubtle))
+		cells = append(cells, table.Toned(format.OrPlaceholder(event.Key), theme.ToneSubtle))
 	}
 
 	return cells
@@ -173,22 +181,4 @@ func CategoryTone(category api.EventCategory) theme.Tone {
 	}
 
 	return theme.ToneMuted
-}
-
-// timestamp writes an absolute time in the location of now.
-func timestamp(moment, now time.Time) string {
-	if moment.IsZero() {
-		return format.Placeholder
-	}
-
-	return moment.In(now.Location()).Format(timestampLayout)
-}
-
-// orPlaceholder returns the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

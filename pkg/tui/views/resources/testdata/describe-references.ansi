@@ -1,12 +1,15 @@
-[1;38;2;71;151;255mAllow Trusted to IoT[m  [1;38;2;71;151;255;48;2;28;30;35m FirewallPolicy [m
+[1;38;2;71;151;255mAllow Trusted to IoT[m[38;2;158;162;171m · [m[38;2;158;162;171mFirewallPolicy[m
 
-[38;2;158;162;171mSite                     [m  [38;2;244;245;246mDefault[m
-[38;2;158;162;171mID                       [m  [38;2;158;162;171m6f3ae397-d318-428d-a5b7-a589a0ff340e[m
+[38;2;158;162;171mSite   [m  [38;2;244;245;246mDefault[m
+[38;2;158;162;171mID     [m  [38;2;158;162;171m6f3ae397-d318-428d-a5b7-a589a0ff340e[m
 
-[1;38;2;158;162;171mSpec[m
-[38;2;158;162;171maction.allowReturnTraffic[m  [38;2;57;204;100mtrue[m
-[38;2;158;162;171maction.type              [m  [38;2;57;204;100mALLOW[m
-[38;2;158;162;171mdestination.zoneId       [m  [38;2;244;245;246mIoT (zone-iot)[m
-[38;2;158;162;171menabled                  [m  [38;2;57;204;100mtrue[m
-[38;2;158;162;171mloggingEnabled           [m  [38;2;158;162;171mfalse[m
-[38;2;158;162;171msource.zoneId            [m  [38;2;244;245;246mInternal (zone-internal)[m
+[1;38;2;158;162;171mPolicy[m
+[38;2;158;162;171mAction [m  [38;2;244;245;246mAllow, return traffic allowed[m
+[38;2;158;162;171mEnabled[m  [38;2;57;204;100myes[m
+[38;2;158;162;171mLogging[m  [38;2;158;162;171mno[m
+
+[1;38;2;158;162;171mSource[m
+[38;2;158;162;171mZone   [m  [38;2;244;245;246mInternal[m
+
+[1;38;2;158;162;171mDestination[m
+[38;2;158;162;171mZone   [m  [38;2;244;245;246mIoT[m

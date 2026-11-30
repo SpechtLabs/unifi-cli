@@ -1,4 +1,5 @@
 $ unifi firewall policies get -o yaml --filter enabled=false
 exit: 0
 --- stdout ---
+[]
 --- stderr ---

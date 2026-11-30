@@ -25,19 +25,32 @@ func (client *Client) Info(ctx context.Context) (api.Info, humane.Error) {
 
 // Sites implements unifi.Client.
 func (client *Client) Sites(ctx context.Context) ([]api.Site, humane.Error) {
-	items, err := client.listAll(ctx, integrationRoot+"/sites")
-	if err != nil {
+	sink := &siteSink{all: []api.Site{}}
+	if err := client.listInto(ctx, integrationRoot+"/sites", sink); err != nil {
 		return nil, humane.Wrap(err, "The controller's sites cannot be listed.",
 			"Run `unifi ctx get` to check the controller's address.",
 			"Check that the API key is valid with `unifi login`.")
 	}
 
-	sites := []api.Site{}
-	if decodeErr := decodeItems(items, &sites); decodeErr != nil {
-		return nil, decodeErr
-	}
+	return sink.all, nil
+}
 
-	return sites, nil
+// siteSink collects the pages of the site list.
+type siteSink struct {
+	all  []api.Site
+	part []api.Site
+}
+
+func (sink *siteSink) chunk() any {
+	sink.part = nil
+
+	return &sink.part
+}
+
+func (sink *siteSink) keep() int {
+	sink.all = append(sink.all, sink.part...)
+
+	return len(sink.part)
 }
 
 // legacyAdmin is an administrator of the internal API.
@@ -80,7 +93,7 @@ func (client *Client) Admins(ctx context.Context, site api.Site) ([]api.Admin, h
 	}
 
 	var wire []legacyAdmin
-	if err := client.legacyInto(ctx, http.MethodGet, "/api/stat/admin", nil, &wire); err != nil {
+	if err := client.legacyGet(ctx, "/api/stat/admin", &wire); err != nil {
 		return nil, humane.Wrap(err, "The controller's administrators cannot be listed.",
 			"Use the API key of an administrator who may manage administrators; view-only keys cannot list them.",
 			"This uses the controller's internal API, which a cloud connector or an older controller may not expose.")
@@ -105,8 +118,8 @@ func (client *Client) consoleAdmins(ctx context.Context) []api.Admin {
 		Data []consoleUser `json:"data"`
 	}
 
-	if err := client.users.Do(ctx, http.MethodGet, "/api/v2/users", nil, nil, &response); err != nil {
-		client.logger.WarnContext(ctx, "console users unavailable, using the internal API", "error", err.Error())
+	if err := client.users.Do(optional(ctx), http.MethodGet, "/api/v2/users", nil, nil, &response); err != nil {
+		client.degraded(ctx, err, "the console's users application", "the internal API")
 
 		return nil
 	}
@@ -199,7 +212,7 @@ func convertAdmin(entry legacyAdmin, site api.Site) api.Admin {
 // namesByID fetches an internal collection and maps identifiers to names.
 func (client *Client) namesByID(ctx context.Context, site api.Site, path string) (map[string]string, humane.Error) {
 	var entries []named
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/"+path, nil, &entries); err != nil {
+	if err := client.legacyGet(ctx, legacyPath(site)+"/"+path, &entries); err != nil {
 		return nil, err
 	}
 

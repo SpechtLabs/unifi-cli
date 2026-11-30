@@ -14,16 +14,32 @@ const (
 	// DefaultUserAgent is sent when no user agent is configured.
 	DefaultUserAgent = "unifi-cli/dev"
 
-	// MaxAttempts is how often an idempotent request is tried in total.
-	MaxAttempts = 3
+	// MaxAttempts is how often a request is tried in total.
+	MaxAttempts = 4
 
-	// DefaultRetryBackoff is the wait before the first retry; it doubles with
-	// every further attempt up to MaxRetryBackoff.
-	DefaultRetryBackoff = 250 * time.Millisecond
+	// DefaultRetryBackoff is the wait before the first retry when the server
+	// names none; it doubles with every further attempt (500 ms, 1 s, 2 s)
+	// and is spread by RetryJitter.
+	DefaultRetryBackoff = 500 * time.Millisecond
 
-	// MaxRetryBackoff caps the wait between two attempts, including waits
-	// requested by the server through Retry-After.
+	// MaxRetryBackoff caps the wait the client picks on its own.
 	MaxRetryBackoff = 5 * time.Second
+
+	// MaxRetryAfter is the longest wait a server may ask for through
+	// Retry-After. A longer one is not waited out: the request fails right
+	// away and the error says how long the server wants.
+	MaxRetryAfter = 30 * time.Second
+
+	// RetryJitter spreads the client's own backoff by up to this share in
+	// either direction, so parallel requests do not retry in lockstep.
+	RetryJitter = 0.2
+
+	// DefaultMaxResponseBytes is the largest response body a client reads.
+	DefaultMaxResponseBytes int64 = maxResponseBytes
+
+	// DefaultMaxConcurrency is how many requests a client has in flight at
+	// most. A rate limited client halves it, down to one.
+	DefaultMaxConcurrency = 6
 )
 
 // Option configures a Client.
@@ -41,6 +57,9 @@ type options struct {
 	timeout            time.Duration
 	retryBackoff       time.Duration
 	clock              func() time.Time
+	cacheTTL           time.Duration
+	maxConcurrency     int
+	maxResponseBytes   int64
 }
 
 // WithAPIKey sets the API key sent as X-API-KEY on every request.
@@ -102,6 +121,25 @@ func WithClock(clock func() time.Time) Option {
 	return func(options *options) { options.clock = clock }
 }
 
+// WithCacheTTL makes the client reuse the response of an identical read for
+// the given time, and share one request between identical reads issued at
+// the same moment. Any successful write through the client forgets all
+// responses. Zero, the default, disables both.
+func WithCacheTTL(ttl time.Duration) Option {
+	return func(options *options) { options.cacheTTL = ttl }
+}
+
+// WithMaxResponseBytes sets the largest response body the client reads; a
+// larger one is an error. The default is DefaultMaxResponseBytes.
+func WithMaxResponseBytes(limit int64) Option {
+	return func(options *options) { options.maxResponseBytes = limit }
+}
+
+// WithMaxConcurrency bounds the requests the client has in flight.
+func WithMaxConcurrency(limit int) Option {
+	return func(options *options) { options.maxConcurrency = limit }
+}
+
 // resolve applies the options and fills production defaults.
 func resolve(setters []Option) options {
 	resolved := options{}
@@ -129,6 +167,14 @@ func resolve(setters []Option) options {
 
 	if resolved.clock == nil {
 		resolved.clock = time.Now
+	}
+
+	if resolved.maxResponseBytes <= 0 {
+		resolved.maxResponseBytes = DefaultMaxResponseBytes
+	}
+
+	if resolved.maxConcurrency <= 0 {
+		resolved.maxConcurrency = DefaultMaxConcurrency
 	}
 
 	return resolved

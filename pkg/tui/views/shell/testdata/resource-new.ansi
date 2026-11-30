@@ -1,1 +1,1 @@
-[38;2;71;151;255m●[m [1;38;2;71;151;255mNew network "Lab". It is created on `commit` or when you leave the mode; `abort` discards it.[m
+[38;2;71;151;255m●[m [1;38;2;71;151;255mNew network "Lab". Only `commit` creates it; leaving the mode without it discards it.[m

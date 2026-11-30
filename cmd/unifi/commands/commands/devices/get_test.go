@@ -70,6 +70,17 @@ func TestGet(t *testing.T) {
 			wants: []string{"Dream Machine Pro Max"},
 		},
 		{
+			name:     "a negative limit",
+			args:     []string{"devices", "get", "--limit", "-1"},
+			wantCode: 1,
+			wants:    []string{"`--limit -1` is not a number of devices."},
+		},
+		{
+			name:     "the filter has no short flag",
+			args:     []string{"devices", "get", "-f", "type=switch"},
+			wantCode: 1,
+		},
+		{
 			name:     "unknown type",
 			args:     []string{"devices", "get", "--type", "toaster"},
 			wantCode: 1,

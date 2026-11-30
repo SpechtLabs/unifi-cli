@@ -49,7 +49,7 @@ func TestConsoles(t *testing.T) {
 		{
 			name:       "describe by ID",
 			args:       []string{"describe", cloud.ConsoleHomeID, "--context", "cloud"},
-			wantStdout: []string{"Dream Machine Pro Max ● online ● current context", "Model UDM Pro Max", "ID " + cloud.ConsoleHomeID, "WAN address 203.0.113.10", "Access owner"},
+			wantStdout: []string{"Dream Machine Pro Max ● Online ● current context", "Model UDM Pro Max", "ID " + cloud.ConsoleHomeID, "WAN address 203.0.113.10", "Access owner"},
 		},
 		{
 			name:       "a local account has no consoles and says what to do",

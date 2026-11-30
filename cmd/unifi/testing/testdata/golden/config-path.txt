@@ -5,4 +5,5 @@ Config file       /config/config.yaml
 Themes            /config/themes
 Log file          /state/unifi.log
 Credentials file  /config/credentials.yaml
+Cache             off
 --- stderr ---

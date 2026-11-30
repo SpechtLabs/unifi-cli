@@ -33,8 +33,8 @@ $ unifi settings updates set --hour 4 --controller=true
 exit: 0
 --- stdout ---
 ✓ Updated automatic updates.
-  ~ mgmt.auto_upgrade_hour: 3 → 4
-  ~ super_mgmt.auto_upgrade: false → true
+  ~ Device update hour: 3 → 4
+  ~ Controller auto-update: false → true
 --- stderr ---
 
 $ unifi settings updates get -o yaml

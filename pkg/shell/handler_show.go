@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -15,6 +16,10 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 	"github.com/spechtlabs/unifi-cli/pkg/topology"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	clientview "github.com/spechtlabs/unifi-cli/pkg/tui/views/clients"
+	deviceview "github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
+	portview "github.com/spechtlabs/unifi-cli/pkg/tui/views/ports"
 )
 
 // defaultEventCount is the number of events `show events` prints.
@@ -31,33 +36,37 @@ const (
 // maxEventCount caps the number of events one command asks for.
 const maxEventCount = 1000
 
-// loadDevices lists the site's devices and remembers them for completion.
+// loadDevices lists the site's devices, sorted like `unifi devices get`,
+// and remembers them for completion. Devices that were already listed for
+// the current line, for example to resolve a name, are reused.
 func (shell *Shell) loadDevices(ctx context.Context) ([]api.Device, humane.Error) {
-	devices, listErr := shell.backend.Client().Devices(ctx, shell.backend.Site())
-	if listErr != nil {
-		return nil, humane.Wrap(listErr, "The devices could not be listed.",
+	if devices, listed := shell.cache.devicesOf(shell.line); listed {
+		return devices, nil
+	}
+
+	if loadErr := shell.load(ctx, []cacheKey{keyDevices}, shell.line); loadErr != nil {
+		return nil, humane.Wrap(loadErr, "The devices could not be listed.",
 			"Check that the controller is reachable, then try again.")
 	}
 
-	// The same order as `unifi devices get`: by role, then by name.
-	if sortErr := query.SortDevices(devices, "", false); sortErr != nil {
-		return nil, humane.Wrap(sortErr, "The devices could not be sorted.", "Run the command again.")
-	}
-
-	shell.cache.setDevices(devices)
+	devices, _ := shell.cache.devicesOf(shell.line)
 
 	return devices, nil
 }
 
 // loadClients lists the site's clients and remembers them for completion.
+// Clients that were already listed for the current line are reused.
 func (shell *Shell) loadClients(ctx context.Context) ([]api.Client, humane.Error) {
-	clients, listErr := shell.backend.Client().Clients(ctx, shell.backend.Site())
-	if listErr != nil {
-		return nil, humane.Wrap(listErr, "The clients could not be listed.",
+	if clients, listed := shell.cache.clientsOf(shell.line); listed {
+		return clients, nil
+	}
+
+	if loadErr := shell.load(ctx, []cacheKey{keyClients}, shell.line); loadErr != nil {
+		return nil, humane.Wrap(loadErr, "The clients could not be listed.",
 			"Check that the controller is reachable, then try again.")
 	}
 
-	shell.cache.setClients(clients)
+	clients, _ := shell.cache.clientsOf(shell.line)
 
 	return clients, nil
 }
@@ -113,15 +122,14 @@ func (shell *Shell) showClients(ctx context.Context, args arguments) outcome {
 		rows = append(rows, clientRow(client))
 	}
 
-	return outcome{data: clients, blocks: []Block{Table{
+	return outcome{data: clients, records: recordsOf(clients), blocks: []Block{Table{
 		Columns: []Column{
-			{Header: labelName}, {Header: "IP"}, {Header: labelMAC}, {Header: "Link"},
+			{Header: labelName}, {Header: "IP"}, {Header: "Connection"},
 			{Header: "Network", Flex: true}, {Header: labelUplink, Flex: true},
 			{Header: "Down", Right: true}, {Header: "Up", Right: true},
 		},
-		Rows:   rows,
-		Empty:  "No clients match.",
-		Footer: fmt.Sprintf("%d clients", len(clients)),
+		Rows:  rows,
+		Empty: "No clients match.",
 	}}}
 }
 
@@ -134,30 +142,53 @@ func clientRow(client api.Client) []Cell {
 
 	return []Cell{
 		toned(client.Name, nameTone),
-		plain(orPlaceholder(client.IP)),
-		toned(client.MAC, ToneMuted),
+		plain(format.OrPlaceholder(client.IP)),
 		clientConnection(client),
-		plain(orPlaceholder(client.Network)),
+		plain(format.OrPlaceholder(client.Network)),
 		toned(clientUplink(client), ToneMuted),
-		plain(format.Rate(client.TxRateBps)),
-		plain(format.Rate(client.RxRateBps)),
+		clientRate(client, client.TxRateBps),
+		clientRate(client, client.RxRateBps),
 	}
 }
 
-// clientConnection describes how a client is connected.
-func clientConnection(client api.Client) Cell {
-	switch {
-	case client.Blocked:
-		return toned("blocked", ToneBad)
-	case client.Type == api.ClientWireless && client.Band != "":
-		return toned(client.Band, ToneInfo)
-	case client.Type == api.ClientWireless:
-		return toned("WiFi", ToneInfo)
-	case client.Type == api.ClientVPN:
-		return toned("VPN", ToneInfo)
+// clientRate renders a current rate, quiet for clients that are not
+// connected, like `unifi clients get`.
+func clientRate(client api.Client, bitsPerSecond int64) Cell {
+	if !client.Online && bitsPerSecond <= 0 {
+		return toned(format.Placeholder, ToneMuted)
 	}
 
-	return toned("wired", ToneAccent)
+	return plain(format.Rate(bitsPerSecond))
+}
+
+// toneOf maps a tone of the views onto the shell's tones, so labels taken
+// from the views keep their meaning.
+func toneOf(tone theme.Tone) Tone {
+	switch tone {
+	case theme.ToneMuted, theme.ToneSubtle:
+		return ToneMuted
+	case theme.TonePrimary:
+		return ToneAccent
+	case theme.ToneSuccess:
+		return ToneGood
+	case theme.ToneWarning:
+		return ToneWarn
+	case theme.ToneDanger:
+		return ToneBad
+	case theme.ToneSecondary, theme.ToneInfo:
+		return ToneInfo
+	case theme.ToneText:
+	}
+
+	return TonePlain
+}
+
+// clientConnection describes how a client is connected, in the words of
+// `unifi clients get`.
+func clientConnection(client api.Client) Cell {
+	label, tone := clientview.ConnectionLabel(client)
+
+	return toned(label, toneOf(tone))
 }
 
 // clientUplink names the device, and for wired clients the port, a client
@@ -174,15 +205,6 @@ func clientUplink(client api.Client) string {
 	return client.UplinkDeviceName
 }
 
-// orPlaceholder returns the placeholder for an empty text.
-func orPlaceholder(text string) string {
-	if text == "" {
-		return format.Placeholder
-	}
-
-	return text
-}
-
 // showDevices lists the devices.
 func (shell *Shell) showDevices(ctx context.Context, _ arguments) outcome {
 	devices, loadErr := shell.loadDevices(ctx)
@@ -196,7 +218,7 @@ func (shell *Shell) showDevices(ctx context.Context, _ arguments) outcome {
 			plain(device.Name),
 			plain(device.Model),
 			toned(string(device.Type), ToneMuted),
-			plain(orPlaceholder(device.IP)),
+			plain(format.OrPlaceholder(device.IP)),
 			deviceState(device),
 			firmware(device),
 			plain(format.Duration(device.Uptime)),
@@ -204,35 +226,20 @@ func (shell *Shell) showDevices(ctx context.Context, _ arguments) outcome {
 		})
 	}
 
-	return outcome{data: devices, blocks: []Block{Table{
+	return outcome{data: devices, records: recordsOf(devices), blocks: []Block{Table{
 		Columns: []Column{
 			{Header: labelName}, {Header: "Model", Flex: true}, {Header: "Type"}, {Header: "IP"},
 			{Header: "State"}, {Header: "Version"}, {Header: "Uptime", Right: true}, {Header: labelClients, Right: true},
 		},
-		Rows:   rows,
-		Empty:  "The site has no devices.",
-		Footer: fmt.Sprintf("%d devices", len(devices)),
+		Rows:  rows,
+		Empty: "The site has no devices.",
 	}}}
 }
 
 // deviceState renders a device's state in the words of `unifi devices
 // get`, with its tone.
 func deviceState(device api.Device) Cell {
-	switch device.State {
-	case api.DeviceOnline:
-		return toned("Online", ToneGood)
-	case api.DeviceOffline:
-		return toned("Offline", ToneBad)
-	case api.DevicePendingAdoption:
-		return toned("Pending", ToneWarn)
-	case api.DeviceUpdating:
-		return toned("Updating", ToneInfo)
-	case api.DeviceAdopting:
-		return toned("Adopting", ToneInfo)
-	case api.DeviceUnknown:
-	}
-
-	return toned("Unknown", ToneMuted)
+	return toned(deviceview.StateWord(device.State), toneOf(deviceview.StateTone(device.State)))
 }
 
 // firmware renders a device's firmware version, marked when an update is
@@ -242,7 +249,7 @@ func firmware(device api.Device) Cell {
 		return toned(device.Version+" *", ToneWarn)
 	}
 
-	return plain(orPlaceholder(device.Version))
+	return plain(format.OrPlaceholder(device.Version))
 }
 
 // showDevice shows one device in detail.
@@ -267,7 +274,7 @@ func deviceBlocks(device api.Device) []Block {
 	items := []Pair{
 		{Label: "Model", Value: device.Model},
 		{Label: "State", Value: state.Text, Tone: state.Tone},
-		{Label: "Address", Value: orPlaceholder(device.IP)},
+		{Label: "Address", Value: format.OrPlaceholder(device.IP)},
 		{Label: labelMAC, Value: device.MAC},
 		{Label: "Firmware", Value: version},
 		{Label: "Uptime", Value: format.Duration(device.Uptime)},
@@ -428,7 +435,7 @@ func faceplateOf(device api.Device) Faceplate {
 		})
 	}
 
-	return Faceplate{Title: device.Name, Subtitle: device.Model + " " + orPlaceholder(device.IP), Ports: ports}
+	return Faceplate{Title: device.Name, Subtitle: device.Model + " " + format.OrPlaceholder(device.IP), Ports: ports}
 }
 
 // portTable lists the ports of a device the way `show interfaces status`
@@ -440,11 +447,11 @@ func portTable(title string, device api.Device) Table {
 			plain(strconv.Itoa(port.Idx)),
 			plain(port.Name),
 			portStatus(port),
-			plain(orPlaceholder(port.NativeNetwork)),
-			plain(orPlaceholder(port.Profile)),
-			plain(portSpeed(port)),
+			plain(format.OrPlaceholder(port.NativeNetwork)),
+			plain(format.OrPlaceholder(port.Profile)),
+			portSpeed(port),
 			portPoE(port),
-			toned(orPlaceholder(port.ConnectedTo), ToneMuted),
+			toned(format.OrPlaceholder(port.ConnectedTo), ToneMuted),
 		})
 	}
 
@@ -470,39 +477,30 @@ func portStatus(port api.Port) Cell {
 	return toned("notconnect", ToneMuted)
 }
 
-// portSpeed renders a port's negotiated speed, "auto" while it has no link.
-func portSpeed(port api.Port) string {
-	if !port.Up || port.SpeedMbps <= 0 {
-		return "auto"
-	}
+// portSpeed renders a port's negotiated speed like `unifi ports get`: the
+// placeholder while it has no link.
+func portSpeed(port api.Port) Cell {
+	label, tone := portview.SpeedLabel(port)
 
-	return format.Speed(port.SpeedMbps)
+	return toned(label, toneOf(tone))
 }
 
-// portPoE renders a port's PoE mode and draw.
+// portPoE renders a port's PoE mode and draw in the words of `unifi ports
+// get`.
 func portPoE(port api.Port) Cell {
-	if !port.PoECapable {
-		return toned(format.Placeholder, ToneMuted)
+	switch {
+	case !port.PoECapable:
+		return toned(portview.PoELabel(port), ToneMuted)
+	case port.PoEActive:
+		return toned(portview.PoELabel(port), ToneWarn)
 	}
 
-	mode := poeWord(port.PoEMode)
-	if port.PoEActive {
-		return toned(fmt.Sprintf("%s %.1f W", mode, port.PoEWatts), ToneWarn)
-	}
-
-	return plain(mode)
+	return plain(portview.PoELabel(port))
 }
 
-// poeWord returns the word the shell uses for a PoE mode.
+// poeWord returns the word `unifi ports get` uses for a PoE mode.
 func poeWord(mode api.PoEMode) string {
-	switch mode {
-	case api.PoE24V:
-		return "24v"
-	case api.PoEAuto, api.PoEOff, api.PoEPassthrough:
-		return string(mode)
-	}
-
-	return orPlaceholder(string(mode))
+	return portview.PoELabel(api.Port{PoECapable: true, PoEMode: mode})
 }
 
 // showInterface shows one port in detail.
@@ -546,11 +544,11 @@ func portPairs(device api.Device, port api.Port) Pairs {
 		Items: []Pair{
 			{Label: "Status", Value: status.Text, Tone: status.Tone},
 			admin,
-			{Label: "Link", Value: link + ", max " + format.Speed(port.MaxSpeedMbps) + ", " + orPlaceholder(port.Connector)},
-			{Label: "Profile", Value: orPlaceholder(port.Profile)},
-			{Label: "Native network", Value: orPlaceholder(port.NativeNetwork)},
+			{Label: "Link", Value: link + ", max " + format.Speed(port.MaxSpeedMbps) + ", " + format.OrPlaceholder(port.Connector)},
+			{Label: "Profile", Value: format.OrPlaceholder(port.Profile)},
+			{Label: "Native network", Value: format.OrPlaceholder(port.NativeNetwork)},
 			{Label: "PoE", Value: poe.Text, Tone: poe.Tone},
-			{Label: "Connected to", Value: orPlaceholder(port.ConnectedTo)},
+			{Label: "Connected to", Value: format.OrPlaceholder(port.ConnectedTo)},
 			{Label: "Input rate", Value: format.Rate(port.RxRateBps) + ", " + format.Bytes(port.RxBytes) + " total"},
 			{Label: "Output rate", Value: format.Rate(port.TxRateBps) + ", " + format.Bytes(port.TxBytes) + " total"},
 		},
@@ -652,31 +650,69 @@ func (shell *Shell) showFirewallPolicies(ctx context.Context, _ arguments) outco
 
 // showKind lists the objects of a kind.
 func (shell *Shell) showKind(ctx context.Context, kind api.Kind) outcome {
-	descriptor, manifests, listErr := shell.listKind(ctx, string(kind))
+	descriptor, manifests, listErr := shell.summarizeKind(ctx, string(kind))
 	if listErr != nil {
 		return failed(listErr)
 	}
 
-	return outcome{data: manifests, blocks: []Block{Objects{
+	// The list endpoint of the official API leaves out nested fields. When
+	// a column of the table needs one, such as a network's subnet, the
+	// objects are read in full, like `unifi <kind> get` does.
+	// manifest.SummariesSuffice is the decision `unifi <kind> get` makes too.
+	if !manifest.SummariesSuffice(descriptor, manifests) {
+		full, fullErr := shell.backend.Client().ListResources(ctx, shell.backend.Site(), descriptor)
+		if fullErr != nil {
+			return failed(humane.Wrap(fullErr, fmt.Sprintf("The %s could not be read in full.", descriptor.HumanPlural()),
+				"Check that the controller is reachable, then try again."))
+		}
+
+		manifests = full
+	}
+
+	// Nothing that leaves the engine carries a secret.
+	manifests = manifest.RedactManifests(manifests)
+
+	return outcome{data: manifests, records: recordsOf(manifests), blocks: []Block{Objects{
 		Descriptor: descriptor, Manifests: manifests, References: shell.references(ctx, descriptor),
 	}}}
 }
 
-// listKind lists the objects of a kind by any of its names.
-func (shell *Shell) listKind(ctx context.Context, kindName string) (resource.Descriptor, []api.Manifest, humane.Error) {
+// recordsOf returns the items of a list as the records behind the rows of
+// its table.
+func recordsOf(list any) []any {
+	value := reflect.ValueOf(list)
+	if value.Kind() != reflect.Slice {
+		return nil
+	}
+
+	records := make([]any, 0, value.Len())
+	for index := range value.Len() {
+		records = append(records, value.Index(index).Interface())
+	}
+
+	return records
+}
+
+// summarizeKind lists the objects of a kind, by any of its names, with one
+// list call, and remembers their names. The manifests carry the fields
+// tables show, not the nested configuration: the one object that is edited
+// is read in full with GetResource.
+func (shell *Shell) summarizeKind(ctx context.Context, kindName string) (resource.Descriptor, []api.Manifest, humane.Error) {
 	descriptor, known := shell.backend.Registry().Lookup(kindName)
 	if !known {
 		return resource.Descriptor{}, nil, humane.New(fmt.Sprintf("%q is not a known kind.", kindName),
 			fmt.Sprintf("Use one of: %s.", strings.Join(shell.backend.Registry().Kinds(), ", ")))
 	}
 
-	manifests, listErr := shell.backend.Client().ListResources(ctx, shell.backend.Site(), descriptor)
+	generation := shell.cache.current()
+
+	manifests, listErr := shell.backend.Client().ListResourceSummaries(ctx, shell.backend.Site(), descriptor)
 	if listErr != nil {
 		return descriptor, nil, humane.Wrap(listErr, fmt.Sprintf("The %s could not be listed.", descriptor.HumanPlural()),
 			"Check that the controller is reachable and supports this kind.")
 	}
 
-	shell.cache.setObjects(descriptor.Kind, manifests)
+	shell.cache.setObjects(generation, descriptor.Kind, manifests, stamp{at: shell.options.now(), line: shell.line})
 
 	return descriptor, manifests, nil
 }
@@ -696,7 +732,7 @@ func (shell *Shell) references(ctx context.Context, descriptor resource.Descript
 			continue
 		}
 
-		_, manifests, listErr := shell.listKind(ctx, string(column.Reference))
+		_, manifests, listErr := shell.summarizeKind(ctx, string(column.Reference))
 		if listErr != nil {
 			continue
 		}
@@ -740,12 +776,12 @@ func (shell *Shell) showEvents(ctx context.Context, args arguments) outcome {
 			toned(format.Since(now, event.Time), ToneMuted),
 			severityCell(event.Severity),
 			toned(string(event.Category), ToneMuted),
-			plain(orPlaceholder(event.Subject)),
+			plain(format.OrPlaceholder(event.Subject)),
 			plain(event.Message),
 		})
 	}
 
-	return outcome{data: events, blocks: []Block{Table{
+	return outcome{data: events, records: recordsOf(events), blocks: []Block{Table{
 		Columns: []Column{
 			{Header: "When", Right: true}, {Header: "Severity"}, {Header: "Category"},
 			{Header: "Subject", Flex: true}, {Header: "Message", Flex: true},
@@ -819,11 +855,11 @@ func linkText(current topology.Node) string {
 	parts := []string{}
 
 	if current.Device != nil {
-		parts = append(parts, current.Device.Model, orPlaceholder(current.Device.IP))
+		parts = append(parts, current.Device.Model, format.OrPlaceholder(current.Device.IP))
 	}
 
 	if current.Client != nil {
-		parts = append(parts, orPlaceholder(current.Client.IP))
+		parts = append(parts, format.OrPlaceholder(current.Client.IP))
 	}
 
 	switch {
@@ -846,7 +882,7 @@ func (shell *Shell) showSites(ctx context.Context, _ arguments) outcome {
 			"Check that the controller is reachable, then try again."))
 	}
 
-	shell.cache.setSites(sites)
+	shell.cache.setSites(shell.cache.current(), sites, stamp{at: shell.options.now(), line: shell.line})
 
 	current := shell.backend.Site()
 	rows := make([][]Cell, 0, len(sites))
@@ -860,7 +896,7 @@ func (shell *Shell) showSites(ctx context.Context, _ arguments) outcome {
 		rows = append(rows, []Cell{marker, plain(site.Name), toned(site.InternalReference, ToneMuted), toned(site.ID, ToneMuted)})
 	}
 
-	return outcome{data: sites, blocks: []Block{Table{
+	return outcome{data: sites, records: recordsOf(sites), blocks: []Block{Table{
 		Columns: []Column{{Header: ""}, {Header: labelName, Flex: true}, {Header: "Reference"}, {Header: "ID"}},
 		Rows:    rows,
 		Footer:  "* current site; switch with `site <name>`",

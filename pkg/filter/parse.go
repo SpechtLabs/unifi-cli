@@ -194,6 +194,7 @@ func parseTerm(text string) (term, *syntaxFault) {
 // operator.
 func newTerm(text string, field string, operator operator, value string) (term, *syntaxFault) {
 	number, numeric := parseQuantity(value)
+	address, isAddress := parseAddress(value)
 
 	if value == "" && operator != opEqual && operator != opNotEqual {
 		return term{}, &syntaxFault{
@@ -204,13 +205,16 @@ func newTerm(text string, field string, operator operator, value string) (term, 
 	}
 
 	return term{
-		field:    field,
-		path:     normalizePath(field),
-		operator: operator,
-		value:    value,
-		lowered:  strings.ToLower(value),
-		number:   number,
-		numeric:  numeric,
+		field:     field,
+		path:      normalizePath(field),
+		written:   strings.Split(field, pathSeparator),
+		operator:  operator,
+		value:     value,
+		lowered:   strings.ToLower(value),
+		quantity:  number,
+		numeric:   numeric,
+		address:   address,
+		isAddress: isAddress,
 	}, nil
 }
 

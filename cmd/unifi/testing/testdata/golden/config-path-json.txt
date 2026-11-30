@@ -5,6 +5,7 @@ exit: 0
   "configFile": "/config/config.yaml",
   "themesDir": "/config/themes",
   "logFile": "/state/unifi.log",
-  "credentialsFile": "/config/credentials.yaml"
+  "credentialsFile": "/config/credentials.yaml",
+  "cacheDir": ""
 }
 --- stderr ---

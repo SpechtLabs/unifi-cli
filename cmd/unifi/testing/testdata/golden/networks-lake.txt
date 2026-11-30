@@ -2,6 +2,6 @@ $ unifi --context lake networks get
 exit: 0
 --- stdout ---
 NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
-Default     1  GATEWAY     192.168.50.1/24  yes
-Guest      30  GATEWAY     192.168.53.1/24  yes
+Default     1  Gateway     192.168.50.1/24  yes
+Guest      30  Gateway     192.168.53.1/24  yes
 --- stderr ---

@@ -1,11 +1,73 @@
-$ unifi wifi create 'Nordlicht Lab' --set type=STANDARD --set network.type=NATIVE
+$ unifi wifi create 'Nordlicht Lab' --security WPA2_PERSONAL --network Trusted
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The WiFi network needs a WiFi passphrase, and no terminal is attached to ask for it.
+
+  Advice:
+    • Pipe it in and pass `--passphrase-stdin`.
+    • It is never taken from a flag's value: command lines are visible to others and kept in shell
+      history.
+
+$ unifi wifi create 'Nordlicht Lab' --security WPA2_PERSONAL --network Trusted --passphrase-stdin << 'EOF'
+short
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The WiFi passphrase has 5 characters; it needs 8 to 63.
+
+  Advice:
+    • Supply a longer or shorter one and run the command again.
+
+$ unifi wifi create 'Nordlicht Lab' --security WPA2_PERSONAL --network Trusted --passphrase-stdin << 'EOF'
+correct-horse-battery
+EOF
 exit: 0
 --- stdout ---
 ✓ Created the WiFi network "Nordlicht Lab".
   → Inspect it with `unifi wifi describe "Nordlicht Lab"`.
 --- stderr ---
 
+$ unifi wifi create 'Nordlicht Open' --security OPEN --network Guest
+exit: 0
+--- stdout ---
+✓ Created the WiFi network "Nordlicht Open".
+  → Inspect it with `unifi wifi describe "Nordlicht Open"`.
+--- stderr ---
+
+$ unifi wifi describe 'Nordlicht Lab'
+exit: 0
+--- stdout ---
+Nordlicht Lab · WifiBroadcast
+
+Site              Default
+ID                03fb628a-110c-4fc5-afd7-a9c17f731182
+
+WiFi
+Type              Standard
+Enabled           yes
+Hidden            no
+Network           Trusted
+
+Security
+Mode              WPA2 Personal
+Passphrase        <redacted>
+
+Clients
+Client isolation  no
+--- stderr ---
+
 $ unifi wifi disable 'Nordlicht Guest'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ unifi wifi disable 'Nordlicht Guest' --yes
 exit: 0
 --- stdout ---
 ✓ Disabled the WiFi network "Nordlicht Guest".
@@ -16,8 +78,9 @@ $ unifi wifi get
 exit: 0
 --- stdout ---
 NAME             TYPE      SECURITY       NETWORK  ENABLED
-Nordlicht        STANDARD  WPA3_PERSONAL  Trusted  yes
-Nordlicht Guest  STANDARD  OPEN           Guest    no
-Nordlicht IoT    STANDARD  WPA2_PERSONAL  IoT      yes
-Nordlicht Lab    STANDARD  -              NATIVE   yes
+Nordlicht        Standard  WPA3 Personal  Trusted  yes
+Nordlicht Guest  Standard  Open           Guest    no
+Nordlicht IoT    Standard  WPA2 Personal  IoT      yes
+Nordlicht Lab    Standard  WPA2 Personal  Trusted  yes
+Nordlicht Open   Standard  Open           Guest    yes
 --- stderr ---

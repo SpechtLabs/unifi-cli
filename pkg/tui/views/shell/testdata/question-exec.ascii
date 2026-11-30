@@ -12,3 +12,4 @@
   quit       Leave the shell
   logout     Leave the shell
   help       Explain how the shell works
+  clear      Clear the screen

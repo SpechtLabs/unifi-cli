@@ -1,0 +1,9 @@
+        AGE  TIME                 CATEGORY  MESSAGE                                         SUBJECT                ACTOR
+●  just now  2026-03-14 20:29:57  client    iPad Air connected to Nordlicht on AP Living …  iPad Air               -
+✗   11m ago  2026-03-14 20:19:00  security  Blocked ET SCAN Suspicious inbound to MSSQL p…  Dream Machine Pro Max  -
+●   35m ago  2026-03-14 19:55:00  admin     admin signed in from 192.168.10.20.             admin                  admin
+✗   58m ago  2026-03-14 19:32:00  device    AP Garden was disconnected.                     AP Garden              -
+▲   59m ago  2026-03-14 19:31:00  device    Port 1 (AP Garden) of Garage Switch stopped s…  Garage Switch          -
+●    7h ago  2026-03-14 13:30:00  update    Firmware 2.1.8 is available for Office Switch.  Office Switch          -
+●   10h ago  2026-03-14 10:30:00  system    The weekly configuration backup completed and…  -                      -
+●    2d ago  2026-03-12 18:30:00  admin     admin updated firewall/policies "Reject Camer…  -                      admin

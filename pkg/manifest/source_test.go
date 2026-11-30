@@ -275,11 +275,11 @@ func TestWriteTree(t *testing.T) {
 	}{
 		{name: "yaml", encoding: manifest.EncodingYAML, want: []string{
 			"default/networks/iot.yaml", "lake-house/networks/guest-net.yaml",
-			"default/wifi-broadcasts/guest-net.yaml", "default/wifi-broadcasts/guest-net-2.yaml",
+			"default/wifi/guest-net.yaml", "default/wifi/guest-net-2.yaml",
 		}},
 		{name: "json", encoding: manifest.EncodingJSON, want: []string{
 			"default/networks/iot.json", "lake-house/networks/guest-net.json",
-			"default/wifi-broadcasts/guest-net.json", "default/wifi-broadcasts/guest-net-2.json",
+			"default/wifi/guest-net.json", "default/wifi/guest-net-2.json",
 		}},
 	}
 

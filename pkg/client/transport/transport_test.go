@@ -107,7 +107,7 @@ func TestDoStatusMapping(t *testing.T) {
 		{name: "not found", status: 404, body: `{"error":{"message":"no route"}}`, wantProblem: "does not know", wantAdvice: "Network 9.0", wantMessage: "no route"},
 		{name: "rate limited", status: 429, body: `{"error":"slow down"}`, wantProblem: "rate limiting", wantAdvice: "Wait", wantMessage: "slow down"},
 		{name: "server error", status: 500, body: `<html>boom</html>`, wantProblem: "failed to handle", wantAdvice: "restarting", wantMessage: ""},
-		{name: "bad request", status: 400, body: `plain text`, wantProblem: "rejected the request", wantAdvice: "correct the values", wantMessage: "plain text"},
+		{name: "bad request", status: 400, body: `plain text`, wantProblem: "rejected the request", wantAdvice: "Correct the values", wantMessage: "plain text"},
 	}
 
 	for _, tc := range cases {
@@ -167,7 +167,9 @@ func TestDoRetry(t *testing.T) {
 	}{
 		{name: "get recovers after 503", method: http.MethodGet, failStatus: 503, failures: 2, wantAttempts: 3},
 		{name: "get recovers after 429 with retry-after", method: http.MethodGet, failStatus: 429, failures: 1, retryAfter: "0", wantAttempts: 2},
-		{name: "get gives up after three attempts", method: http.MethodGet, failStatus: 502, failures: 5, wantAttempts: 3, wantErr: true},
+		{name: "get gives up after four attempts", method: http.MethodGet, failStatus: 502, failures: 5, wantAttempts: 4, wantErr: true},
+		{name: "post is retried when rate limited", method: http.MethodPost, failStatus: 429, failures: 2, wantAttempts: 3},
+		{name: "delete gives up when rate limiting persists", method: http.MethodDelete, failStatus: 429, failures: 9, wantAttempts: 4, wantErr: true},
 		{name: "get does not retry 500", method: http.MethodGet, failStatus: 500, failures: 5, wantAttempts: 1, wantErr: true},
 		{name: "get does not retry 404", method: http.MethodGet, failStatus: 404, failures: 5, wantAttempts: 1, wantErr: true},
 		{name: "post is never retried", method: http.MethodPost, failStatus: 503, failures: 1, wantAttempts: 1, wantErr: true},

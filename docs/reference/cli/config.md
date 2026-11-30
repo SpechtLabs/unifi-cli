@@ -11,7 +11,9 @@ View and edit the configuration of unifi-cli.
 The configuration file holds your accounts, controllers and contexts
 (managed with `unifi login` and `unifi ctx`) and your preferences: theme,
 output format, dashboard layout, logging and the prompt segment. API keys
-are never stored in it; they live in the OS keychain.
+are never stored in it; they live in the OS keychain or, on machines
+without one or with UNIFI\_CREDENTIAL\_STORE=file, in the credentials file
+next to it, which only you can read.
 
 ## Commands
 
@@ -36,9 +38,10 @@ unifi config edit [flags]
 Open the configuration file in your editor and validate it when the
 editor exits.
 
-The editor is taken from $VISUAL, then $EDITOR, and falls back to vi. An
-edit that does not validate is not kept: the previous file is restored,
-the error is shown, and the rejected text is saved next to the file with
+The editor is taken from $VISUAL, then $EDITOR, and falls back to vi. You
+edit a copy: the configuration file is replaced, in one step, only when
+the copy validates. Otherwise the file stays as it was, the error is
+shown, and the rejected text is saved next to the file with
 the suffix .rejected so nothing you typed is lost. When no
 configuration file exists yet, the commented starter configuration of
 `unifi config init` is opened.
@@ -49,6 +52,12 @@ configuration file exists yet, the commented starter configuration of
 unifi config edit
 EDITOR='code --wait' unifi config edit
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi config get
 
@@ -126,6 +135,7 @@ unifi config init && unifi config edit
 | Flag | Description |
 | --- | --- |
 | `--force` | rewrite an existing configuration file |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi config path
 
@@ -140,11 +150,17 @@ unifi config path [flags]
 **Aliases:** `paths`
 
 Show where unifi-cli keeps its files: the configuration file, the themes
-directory, the log file and the credentials file that is used when the
-machine has no OS keychain.
+directory, the log file, the credentials file that is used when the
+machine has no OS keychain, and the cache.
 
 Relocate the configuration with the UNIFI\_CONFIG or XDG\_CONFIG\_HOME
-environment variables, and the log with XDG\_STATE\_HOME.
+environment variables, and the log and the cache with XDG\_STATE\_HOME.
+
+The cache holds answers that are slow to fetch and rarely change, such as
+a controller's sites and the candidates of shell completions, for minutes
+at most; it never holds an API key or another secret. Nothing in it is
+needed: delete the directory to clear it. `--no-cache` on any command, or
+UNIFI\_NO\_CACHE=1 in the environment, bypasses it.
 
 **Examples**
 
@@ -228,6 +244,12 @@ unifi config set telemetry.otlpEndpoint http://localhost:4318
 unifi config set telemetry.otlpEndpoint ""
 ```
 
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
+
 ## unifi config view
 
 Print the effective configuration.
@@ -259,6 +281,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

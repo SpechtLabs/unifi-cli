@@ -37,10 +37,10 @@ exit: 1
 $ unifi ports get 'Core Switch' 25
 exit: 0
 --- stdout ---
-Uplink UDM  port 25 of Core Switch  ● up · uplink
+Uplink UDM  port 25 of Core Switch  ● Up · uplink
 
 Port                                        Link
-Number          25                          Status     up
+Number          25                          Status     Up
 Connector       SFP+                        Enabled    yes
 Profile         Trunk                       Speed      10 GbE
 Native network  Default                     Max speed  10 GbE

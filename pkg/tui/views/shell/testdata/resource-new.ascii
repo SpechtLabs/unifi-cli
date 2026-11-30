@@ -1,1 +1,1 @@
-● New network "Lab". It is created on `commit` or when you leave the mode; `abort` discards it.
+● New network "Lab". Only `commit` creates it; leaving the mode without it discards it.

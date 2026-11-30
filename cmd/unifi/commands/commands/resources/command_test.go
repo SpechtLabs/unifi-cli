@@ -40,8 +40,9 @@ func TestResources(t *testing.T) {
 				{Args: []string{"resources", "get", "--api", "official"}, WantStdout: []string{"Network", "Voucher"}, NotStdout: []string{"PortProfile", "internal"}},
 				{Args: []string{"resources", "get", "--api", "internal"}, WantStdout: []string{"PortProfile"}, NotStdout: []string{"WifiBroadcast"}},
 				{Args: []string{"resources", "get", "wifi-broadcasts", "--output", "yaml"}, WantStdout: []string{"kind: WifiBroadcast\n", "command: unifi wifi", "api: official", "- get"}, NotStdout: []string{"- kind:"}},
+				{Args: []string{"resources", "get", "wan", "--output", "yaml"}, WantStdout: []string{"kind: Internet\n", "command: unifi internet"}},
 				{Args: []string{"resources", "get", "--api", "public"}, WantCode: support.ExitError, WantStderr: []string{`"public" is not an API.`}},
-				{Args: []string{"resources", "get", "Nope"}, WantCode: support.ExitError, WantStderr: []string{`"Nope" is not a known kind.`, "Use one of: Network"}},
+				{Args: []string{"resources", "get", "Nope"}, WantCode: support.ExitError, WantStderr: []string{`"Nope" is not a known kind.`, "Use one of: networks, wifi"}},
 			},
 		},
 	}

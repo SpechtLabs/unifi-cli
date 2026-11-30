@@ -44,12 +44,22 @@ func newDeleteCommand(opts *options) *cobra.Command {
 				return confirmErr
 			}
 
+			// A removal that happened is reported even when a key could not
+			// be deleted afterwards; that failure follows as the error.
 			removal, removeErr := support.RemoveContexts(scope.Context(), opts.application, []string{selected.Name})
+			if removeErr != nil && len(removal.Contexts) == 0 {
+				return removeErr
+			}
+
+			if successErr := scope.Success(removal, fmt.Sprintf("Deleted the context %q.", selected.Name), support.RemovalHints(removal)...); successErr != nil {
+				return successErr
+			}
+
 			if removeErr != nil {
 				return removeErr
 			}
 
-			return scope.Success(removal, fmt.Sprintf("Deleted the context %q.", selected.Name), support.RemovalHints(removal)...)
+			return nil
 		},
 	}
 

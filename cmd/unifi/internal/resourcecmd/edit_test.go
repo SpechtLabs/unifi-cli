@@ -324,7 +324,9 @@ func TestEditKeepsSecretsOutOfTheDraft(t *testing.T) {
 				return tc.rewrite(draft)
 			}))
 
-			created := env.RunCommands(t, build, "radius", "create", "Office", "--set", "auth_servers=[{ip: 192.168.40.5, port: 1812, x_secret: "+secret+"}]")
+			env.Stdin = "auth_servers:\n  - ip: 192.168.40.5\n    port: 1812\n    x_secret: " + secret + "\n"
+
+			created := env.RunCommands(t, build, "radius", "create", "Office", "-f", "-")
 			if created.Code != support.ExitOK {
 				t.Fatalf("create failed: %s", created.Stderr)
 			}

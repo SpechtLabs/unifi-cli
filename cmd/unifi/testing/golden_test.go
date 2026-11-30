@@ -13,11 +13,14 @@ package golden_test
 
 import (
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"
@@ -32,6 +35,9 @@ const (
 	// changes with every run. It is as long as "http://127.0.0.1:12345", so
 	// columns that hold the address keep their width.
 	controllerPlaceholder = "http://controller.test"
+
+	// themesPlaceholder replaces the temporary themes directory of a case.
+	themesPlaceholder = "<themes>"
 
 	// envColumns is the variable that fixes the terminal width.
 	envColumns = "COLUMNS"
@@ -93,6 +99,10 @@ type goldenCase struct {
 	// changing name, and run one after the other because the working
 	// directory belongs to the whole process.
 	workdir bool
+
+	// themes gives the case a real, empty themes directory, for the theme
+	// commands that write files. Its path reads "<themes>" in the golden.
+	themes bool
 
 	// setup prepares the environment before the first step.
 	setup func(t *testing.T, env *clitest.Env)
@@ -206,6 +216,10 @@ func (tc goldenCase) record(t *testing.T) string {
 
 	maps.Copy(env.Environment, environ)
 
+	if tc.themes {
+		env.ThemesDir = filepath.Join(t.TempDir(), "themes")
+	}
+
 	if tc.setup != nil {
 		tc.setup(t, env)
 	}
@@ -215,7 +229,12 @@ func (tc goldenCase) record(t *testing.T) string {
 		steps = []step{{args: tc.args, stdin: tc.stdin}}
 	}
 
-	replacer := strings.NewReplacer(env.URL, controllerPlaceholder)
+	replacements := []string{env.URL, controllerPlaceholder}
+	if env.ThemesDir != "" {
+		replacements = append(replacements, env.ThemesDir, themesPlaceholder)
+	}
+
+	replacer := strings.NewReplacer(replacements...)
 	expander := strings.NewReplacer("<url>", env.URL)
 
 	var transcript strings.Builder
@@ -333,4 +352,87 @@ func firstLines(text string, count int) string {
 	}
 
 	return strings.Join(lines[:count], "")
+}
+
+// TestASCIIGlyphGoldens checks what the eye cannot: with `glyphs: ascii`
+// configured, the output holds nothing but 7-bit characters, so it survives
+// terminals, fonts and log collectors without Unicode.
+func TestASCIIGlyphGoldens(t *testing.T) {
+	t.Parallel()
+
+	checked := 0
+
+	for _, tc := range goldenCases() {
+		if !strings.HasPrefix(tc.name, "ascii-") {
+			continue
+		}
+
+		checked++
+
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			transcript := tc.record(t)
+
+			for number, line := range strings.Split(transcript, "\n") {
+				for column, char := range []byte(line) {
+					if char >= 0x80 {
+						t.Errorf("line %d, byte %d is not 7-bit ASCII: %q", number+1, column+1, line)
+
+						break
+					}
+				}
+			}
+		})
+	}
+
+	if checked == 0 {
+		t.Fatal("no golden case is named ascii-*; the check would pass without checking anything")
+	}
+}
+
+// TestRedirectToAnotherOriginIsRefused covers what a golden cannot hold
+// still: a controller address that redirects to another origin. The command
+// has to stop there, say so, and never send the API key to the other server.
+func TestRedirectToAnotherOriginIsRefused(t *testing.T) {
+	t.Parallel()
+
+	var leaked atomic.Bool
+
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("X-API-KEY") != "" {
+			leaked.Store(true)
+		}
+
+		writer.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(elsewhere.Close)
+
+	redirecting := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		http.Redirect(writer, request, elsewhere.URL+request.URL.Path, http.StatusFound)
+	}))
+	t.Cleanup(redirecting.Close)
+
+	env := clitest.New(t)
+	env.AddLocalContext("moved", redirecting.URL, "demo-api-key")
+
+	result := env.Run(t, "clients", "get", "--context", "moved")
+
+	if result.Code != 1 {
+		t.Errorf("exit code: got %d, want 1\nstdout:\n%s\nstderr:\n%s", result.Code, result.Stdout, result.Stderr)
+	}
+
+	if result.Stdout != "" {
+		t.Errorf("standard output: got %q, want nothing", result.Stdout)
+	}
+
+	for _, want := range []string{"redirected the request", elsewhere.URL, "API key is not sent"} {
+		if !strings.Contains(strings.Join(strings.Fields(result.Stderr), " "), want) {
+			t.Errorf("standard error lacks %q:\n%s", want, result.Stderr)
+		}
+	}
+
+	if leaked.Load() {
+		t.Error("the API key was sent to the server the controller redirected to")
+	}
 }

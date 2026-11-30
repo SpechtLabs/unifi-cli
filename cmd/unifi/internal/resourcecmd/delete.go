@@ -14,6 +14,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 )
 
 // newDeleteCommand returns `delete <name>...`.
@@ -48,6 +49,7 @@ func newDeleteCommand(config *config) *cobra.Command {
 
 	support.AddYesFlag(cmd)
 	addIDFlag(cmd)
+	config.addKeyFlags(cmd)
 
 	return cmd
 }
@@ -59,12 +61,16 @@ func runDelete(cmd *cobra.Command, config *config, references []string) error {
 		return scopeErr
 	}
 
+	defer scope.Working("Looking up what to delete").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	manifests, listErr := config.list(scope.Context(), session)
+	// Names, identifiers and the markers of protected objects are all a
+	// deletion needs to know.
+	manifests, listErr := config.summaries(scope.Context(), session)
 	if listErr != nil {
 		return listErr
 	}
@@ -92,10 +98,21 @@ func runDelete(cmd *cobra.Command, config *config, references []string) error {
 	}
 
 	if len(doomed) == 1 {
-		return scope.Done("Deleted the %s.", config.label(doomed[0].Metadata.Name))
+		return scope.Acted(config.acted(support.StatusOK, verbDelete, doomed[0], nil, fmt.Sprintf("Deleted the %s.", config.label(doomed[0].Metadata.Name))))
 	}
 
-	return scope.Done("Deleted %d %s: %s.", len(doomed), config.descriptor.HumanPlural(), strings.Join(quotedNames(doomed), ", "))
+	// Several objects are one line for people and one result each for
+	// programs.
+	results := make([]support.ActionResult, 0, len(doomed))
+	for _, target := range doomed {
+		results = append(results, config.acted(support.StatusOK, verbDelete, target, nil, fmt.Sprintf("Deleted the %s.", config.label(target.Metadata.Name))))
+	}
+
+	return scope.Emit(results, func() string {
+		message := fmt.Sprintf("Deleted %d %s: %s.", len(doomed), config.descriptor.HumanPlural(), strings.Join(quotedNames(doomed), ", "))
+
+		return notice.Success(scope.Theme, message).Render(scope.Width)
+	})
 }
 
 // pickAll resolves every selector to an object that may be deleted, once
@@ -132,22 +149,25 @@ func (config *config) pickAll(ctx context.Context, session app.Session, manifest
 // --id picks one object, so it goes with at most one name.
 func deleteSelectors(cmd *cobra.Command, references []string) ([]selector, humane.Error) {
 	id, _ := cmd.Flags().GetString(flagID)
-	if id == "" {
+	if id == "" && len(references) != 1 {
 		selectors := make([]selector, 0, len(references))
 		for _, reference := range references {
-			selectors = append(selectors, selector{reference: reference})
+			selectors = append(selectors, selector{reference: reference, doomed: true})
 		}
 
 		return selectors, nil
 	}
 
-	if len(references) > 1 {
+	if id != "" && len(references) > 1 {
 		return nil, humane.New("`--id` picks one object, but several names were given.",
 			"Pass `--id` alone, or with the one name it belongs to.",
 			"Delete the other objects in a second command.")
 	}
 
-	return []selector{selectorOf(cmd, references)}, nil
+	selected := selectorOf(cmd, references)
+	selected.doomed = true
+
+	return []selector{selected}, nil
 }
 
 // deleteQuestion words the confirmation of a deletion.

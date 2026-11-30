@@ -104,13 +104,14 @@ unifi settings cybersecure set --mode ips --ad-blocking=true --dry-run
 
 | Flag | Description |
 | --- | --- |
-| `--ad-blocking` | whether ads are blocked by DNS |
+| `--ad-blocking` | whether ads are blocked by DNS; turn it off with --ad-blocking=false |
 | `--categories <strings>` | threat categories to watch for (comma-separated) |
-| `--dns-filtering` | whether DNS content filtering is on |
+| `--dns-filtering` | whether DNS content filtering is on; turn it off with --dns-filtering=false |
 | `--dry-run` | show what would change without changing it |
-| `--honeypot` | whether the internal honeypot is on |
-| `--memory-optimized` | whether a smaller signature set is used to save memory |
+| `--honeypot` | whether the internal honeypot is on; turn it off with --honeypot=false |
+| `--memory-optimized` | whether a smaller signature set is used to save memory; turn it off with --memory-optimized=false |
 | `--mode <string>` | detection mode: disabled, ids, ips, ipsInline |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi settings describe
 
@@ -124,8 +125,10 @@ unifi settings describe <key> [flags]
 
 Show every field of one setting.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi settings set <key> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi settings set <key> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -179,7 +182,9 @@ unifi settings edit mgmt   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi settings get
 
@@ -204,7 +209,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name,
 or any field path.
 
 **Examples**
@@ -221,7 +226,7 @@ unifi settings get --output yaml > settings.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -289,12 +294,13 @@ unifi settings ha set --enabled=true --failover-delay 15 --dry-run
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
-| `--enabled` | whether shadow mode is on |
+| `--enabled` | whether shadow mode is on; turn it off with --enabled=false |
 | `--failover-delay <int>` | seconds the primary must be gone before the secondary takes over |
 | `--peer <string>` | MAC address of the other gateway |
 | `--role <string>` | role of this gateway in the pair, such as primary |
 | `--sync-interval <int>` | seconds between configuration syncs |
 | `--vrrp-id <int>` | VRRP group the pair uses |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi settings management
 
@@ -360,18 +366,19 @@ unifi settings management set --led=false --ssh=true --dry-run
 
 | Flag | Description |
 | --- | --- |
-| `--advanced-features` | whether advanced features are shown and usable |
-| `--alerts` | whether the controller raises alerts |
-| `--boot-sound` | whether devices play a sound when they boot |
-| `--debug-tools` | whether the devices' debug tools are available |
-| `--direct-connect` | whether remote access may connect directly |
+| `--advanced-features` | whether advanced features are shown and usable; turn it off with --advanced-features=false |
+| `--alerts` | whether the controller raises alerts; turn it off with --alerts=false |
+| `--boot-sound` | whether devices play a sound when they boot; turn it off with --boot-sound=false |
+| `--debug-tools` | whether the devices' debug tools are available; turn it off with --debug-tools=false |
+| `--direct-connect` | whether remote access may connect directly; turn it off with --direct-connect=false |
 | `--dry-run` | show what would change without changing it |
-| `--led` | whether the devices' status LEDs are lit |
-| `--outdoor-mode` | whether outdoor access points use outdoor channels |
-| `--ssh` | whether devices accept SSH |
-| `--ssh-password-auth` | whether SSH accepts passwords, not only keys |
+| `--led` | whether the devices' status LEDs are lit; turn it off with --led=false |
+| `--outdoor-mode` | whether outdoor access points use outdoor channels; turn it off with --outdoor-mode=false |
+| `--ssh` | whether devices accept SSH; turn it off with --ssh=false |
+| `--ssh-password-auth` | whether SSH accepts passwords, not only keys; turn it off with --ssh-password-auth=false |
 | `--ssh-username <string>` | user name for SSH on the devices |
-| `--wifiman` | whether the WiFiman speed test server is on |
+| `--wifiman` | whether the WiFiman speed test server is on; turn it off with --wifiman=false |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi settings set
 
@@ -390,7 +397,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi settings describe <key>`.
+Find the field paths with `unifi settings get <key> --output yaml`.
 
 **Examples**
 
@@ -405,9 +412,12 @@ unifi settings set mgmt --unset <path>
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--unset <path>` | clear a field by its path, repeatable: the controller's internal API keeps the key and stores an empty value |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi settings updates
 
@@ -472,11 +482,12 @@ unifi settings updates set --devices=true --hour 3 --dry-run
 | Flag | Description |
 | --- | --- |
 | `--channel <string>` | release channel updates come from, such as release |
-| `--controller` | whether the Network application updates on its own |
+| `--controller` | whether the Network application updates on its own; turn it off with --controller=false |
 | `--controller-hour <int>` | hour of the day at which the application updates (0 to 23) |
-| `--devices` | whether devices install firmware updates on their own |
+| `--devices` | whether devices install firmware updates on their own; turn it off with --devices=false |
 | `--dry-run` | show what would change without changing it |
 | `--hour <int>` | hour of the day at which devices update (0 to 23) |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## Global flags
 
@@ -486,6 +497,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

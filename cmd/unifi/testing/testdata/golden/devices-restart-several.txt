@@ -1,0 +1,60 @@
+$ unifi devices restart 'AP Office' 'AP Living Room' --yes
+exit: 0
+--- stdout ---
+✓ Restarting AP Office.
+✓ Restarting AP Living Room.
+  → Watch it come back with `unifi devices get`.
+--- stderr ---
+
+$ unifi devices restart 'AP Office' 'Attic Switch' --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No device matches "Attic Switch".
+
+  Advice:
+    • List the devices with `unifi devices get`.
+    • Refer to it by name, MAC address, IP address or ID.
+
+$ unifi devices restart 'AP Office' 'AP Garden' --yes
+exit: 1
+--- stdout ---
+✓ Restarting AP Office.
+  → Watch it come back with `unifi devices get`.
+✗ The device "AP Garden" is offline, so it cannot be restarted.
+--- stderr ---
+
+$ unifi devices restart 'AP Office' 'AP Living Room' --yes -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "status": "ok",
+    "action": "restart",
+    "target": {
+      "kind": "device",
+      "name": "AP Office",
+      "id": "cb3489b1-0214-4063-ae91-8cc6b96baa55",
+      "mac": "02:15:6d:00:01:12"
+    },
+    "changes": [
+      "Restarting AP Office."
+    ],
+    "message": "Restarting AP Office."
+  },
+  {
+    "status": "ok",
+    "action": "restart",
+    "target": {
+      "kind": "device",
+      "name": "AP Living Room",
+      "id": "6a2f6fb2-d825-4f21-aa48-ad5eafc5d0bd",
+      "mac": "02:15:6d:00:01:11"
+    },
+    "changes": [
+      "Restarting AP Living Room."
+    ],
+    "message": "Restarting AP Living Room."
+  }
+]
+--- stderr ---

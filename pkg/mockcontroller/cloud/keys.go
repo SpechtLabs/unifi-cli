@@ -67,7 +67,7 @@ func knownApplications() []string {
 func (server *Server) signedIn(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		cookie, cookieErr := request.Cookie(SessionCookieName)
-		if cookieErr != nil || cookie.Value != DemoSessionToken {
+		if cookieErr != nil || !server.validSession(cookie.Value) {
 			writeKeyError(writer, http.StatusUnauthorized, "unauthorized")
 
 			return

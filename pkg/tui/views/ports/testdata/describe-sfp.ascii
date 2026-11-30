@@ -1,7 +1,7 @@
-NAS  port 18 of Core Switch  ● up
+NAS  port 18 of Core Switch  ● Up
 
 Port                                      Link
-Number          18                        Status     up
+Number          18                        Status     Up
 Connector       SFP+                      Enabled    yes
 Profile         All                       Speed      10 GbE
 Native network  Servers                   Max speed  10 GbE

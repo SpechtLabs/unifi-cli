@@ -3,6 +3,8 @@ package login
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,11 +70,16 @@ func (session *signIn) sso(ctx context.Context) (identity, humane.Error) {
 
 	session.progressf("Signed in as %s.", email)
 
+	name, nameErr := session.freeKeyName(ctx, client, signedIn)
+	if nameErr != nil {
+		return identity{}, nameErr
+	}
+
 	callCtx, cancel := context.WithTimeout(ctx, validationTimeout)
 	defer cancel()
 
 	created, createErr := client.CreateAPIKey(callCtx, signedIn, sso.APIKeyRequest{
-		Name:       session.keyName(),
+		Name:       name,
 		Expiration: sso.KeyExpiration(session.values.keyExpiration),
 	})
 	if createErr == nil {
@@ -95,6 +102,90 @@ func (session *signIn) sso(ctx context.Context) (identity, humane.Error) {
 	session.scope.Note(loginview.Guide(session.scope.Theme, loginview.ModeCloud, session.scope.Width) + "\n")
 
 	return identity{email: email, cookie: signedIn.Cookie}, nil
+}
+
+// freeKeyName returns the name for the key that is about to be created, and
+// deals with a key of that name the account already has. Every sign-in from
+// this machine wants the same name, and without care each one would leave
+// another identically named key behind.
+//
+// The secret of an existing key cannot be read back, so reusing it means
+// replacing it: the old key is deleted and a new one created under its
+// name. On the wizard the user decides; scripts replace with --replace-key.
+// Otherwise the old key is kept and the new one gets a number, "unifi-cli
+// (laptop) 2". A list of keys that cannot be read changes nothing: the key
+// is created under the plain name, as before.
+func (session *signIn) freeKeyName(ctx context.Context, client sso.Client, signedIn sso.Session) (string, humane.Error) {
+	name := session.keyName()
+
+	callCtx, cancel := context.WithTimeout(ctx, validationTimeout)
+	defer cancel()
+
+	existing, listErr := client.ListAPIKeys(callCtx, signedIn)
+	if listErr != nil {
+		session.cfg.application.Logger().Debug("the account's API keys could not be listed", "error", listErr.Error())
+
+		return name, nil
+	}
+
+	namesake := slices.IndexFunc(existing, func(key sso.APIKeyInfo) bool { return key.Name == name })
+	if namesake < 0 {
+		return name, nil
+	}
+
+	replace := session.values.replaceKey
+
+	if !replace && session.interactive() {
+		answer, askErr := session.prompter.Confirm(ctx, support.ConfirmRequest{
+			Title: fmt.Sprintf("A key named %q already exists (%s). Replace it?", name, keyHistory(existing[namesake])),
+			Description: []string{
+				"Replacing deletes the old key at Ubiquiti: whatever still uses it stops working. Contexts of this account on this machine get the new key.",
+				"Otherwise the old key stays and the new one is numbered.",
+			},
+			Default: true,
+		})
+		if askErr != nil {
+			return "", askErr
+		}
+
+		replace = answer
+	}
+
+	if !replace {
+		return numbered(name, existing), nil
+	}
+
+	if deleteErr := client.DeleteAPIKey(callCtx, signedIn, existing[namesake].ID); deleteErr != nil {
+		return "", humane.Wrap(deleteErr, fmt.Sprintf("The existing API key %q could not be replaced.", name),
+			"Delete it at "+loginview.CloudKeysURL+" and sign in again.",
+			"Or sign in without `--"+flagReplaceKey+"` to keep it and create a numbered key.")
+	}
+
+	session.progressf("Deleted the old API key %q.", name)
+
+	return name, nil
+}
+
+// keyHistory says when a key was created and last used.
+func keyHistory(key sso.APIKeyInfo) string {
+	created := "created at an unknown time"
+	if !key.CreatedAt.IsZero() {
+		created = "created " + key.CreatedAt.UTC().Format(expiryLayout)
+	}
+
+	if key.LastUsedAt.IsZero() {
+		return created + ", never used"
+	}
+
+	return created + ", last used " + key.LastUsedAt.UTC().Format(expiryLayout)
+}
+
+// numbered returns name with the lowest number from 2 that no existing key
+// has.
+func numbered(name string, existing []sso.APIKeyInfo) string {
+	return unique(name, func(candidate string) bool {
+		return slices.ContainsFunc(existing, func(key sso.APIKeyInfo) bool { return key.Name == candidate })
+	}, " ")
 }
 
 // keyName labels the API key after this machine, "unifi-cli (<short host
@@ -182,8 +273,11 @@ func (session *signIn) ssoLogin(ctx context.Context, client sso.Client, credenti
 		needsCode := errors.As(loginErr, &codeRequired)
 
 		switch {
-		case needsCode && !session.interactive() && credentials.OneTimeCode != "":
-			return sso.Session{}, signInFailure(loginErr, "The one-time code was not accepted.",
+		case codeRequired.Rejected && !session.interactive():
+			// The client says that the code was not accepted; the sign-in
+			// adds how a script passes the next one, not the sentence again.
+			// Its cause only says the same in other words and is left out.
+			return sso.Session{}, humane.New(loginErr.Error(),
 				"Codes are valid for about 30 seconds: pass the current one with `--"+flagOneTimeCode+" <code>`.")
 		case needsCode && !session.interactive():
 			return sso.Session{}, signInFailure(loginErr, "The UI account is protected by two-factor authentication and needs a one-time code.",
@@ -192,7 +286,7 @@ func (session *signIn) ssoLogin(ctx context.Context, client sso.Client, credenti
 			return sso.Session{}, signInFailure(loginErr, "The sign-in to the UI account failed.",
 				"Check the e-mail address, the password and the one-time code.",
 				"Or skip the experimental sign-in: create an API key at "+loginview.CloudKeysURL+" and run `unifi login`.")
-		case credentials.OneTimeCode != "":
+		case codeRequired.Rejected:
 			session.warn(humane.New("The one-time code was not accepted.", "Wait for the next code and type it again."))
 		}
 

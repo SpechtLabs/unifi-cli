@@ -22,6 +22,7 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -29,6 +30,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -51,6 +53,8 @@ type Client struct {
 	logger    *slog.Logger
 	clock     func() time.Time
 	pageSize  int
+	blocked   bool
+	fallbacks *fallbackLog
 }
 
 var _ contract.Client = (*Client)(nil)
@@ -61,6 +65,15 @@ var _ contract.Client = (*Client)(nil)
 // cloud connector.
 func New(baseURL string, setters ...Option) *Client {
 	resolved := resolve(setters)
+
+	// The Network and the users application live on the same host: one HTTP
+	// client gives them one connection pool and one TLS session cache. When
+	// it cannot be built, each transport reports why on its first request.
+	if resolved.httpClient == nil {
+		if shared, buildErr := transport.HTTPClient(resolved.transportOptions()...); buildErr == nil {
+			resolved.httpClient = shared
+		}
+	}
 
 	// On a UniFi OS console the administrators live in the users application
 	// next to the Network application.
@@ -75,6 +88,8 @@ func New(baseURL string, setters ...Option) *Client {
 		logger:    resolved.logger,
 		clock:     resolved.clock,
 		pageSize:  resolved.pageSize,
+		blocked:   !resolved.skipBlocked,
+		fallbacks: &fallbackLog{seen: map[string]bool{}},
 	}
 }
 
@@ -103,98 +118,247 @@ func internalReference(site api.Site) string {
 	return site.InternalReference
 }
 
-// page is the list envelope of the official API.
-type page struct {
-	Offset     int               `json:"offset"`
-	Limit      int               `json:"limit"`
-	Count      int               `json:"count"`
-	TotalCount int               `json:"totalCount"`
-	Data       []json.RawMessage `json:"data"`
+// maxPages bounds a paged listing, so a server that ignores the offset
+// cannot keep the client fetching forever.
+const maxPages = 1000
+
+// pageSink receives the pages of an official list endpoint. Each page is
+// decoded straight into the slice chunk points at; keep then adds that
+// slice to the result and reports how many items it held.
+type pageSink interface {
+	chunk() any
+	keep() int
 }
 
-// listAll fetches every page of an official list endpoint.
-func (client *Client) listAll(ctx context.Context, path string) ([]json.RawMessage, humane.Error) {
-	items := []json.RawMessage{}
+// rawSink collects undecoded items.
+type rawSink struct {
+	all  []json.RawMessage
+	part []json.RawMessage
+}
 
-	for offset := 0; ; {
+func (sink *rawSink) chunk() any {
+	sink.part = nil
+
+	return &sink.part
+}
+
+func (sink *rawSink) keep() int {
+	sink.all = append(sink.all, sink.part...)
+
+	return len(sink.part)
+}
+
+// listAll fetches every page of an official list endpoint as raw items.
+func (client *Client) listAll(ctx context.Context, path string) ([]json.RawMessage, humane.Error) {
+	sink := &rawSink{all: []json.RawMessage{}}
+	if err := client.listInto(ctx, path, sink); err != nil {
+		return nil, err
+	}
+
+	return sink.all, nil
+}
+
+// listInto fetches every page of an official list endpoint into sink.
+//
+// The envelope normally says how many items there are in total. When it
+// does not, paging goes on until a page comes back shorter than asked for.
+func (client *Client) listInto(ctx context.Context, path string, sink pageSink) humane.Error {
+	offset := 0
+
+	for range maxPages {
 		query := url.Values{"offset": {strconv.Itoa(offset)}, "limit": {strconv.Itoa(client.pageSize)}}
 
 		var raw json.RawMessage
 		if err := client.transport.Do(ctx, http.MethodGet, path, query, nil, &raw); err != nil {
-			return nil, err
+			return err
 		}
 
-		current, bare := decodePage(raw)
-		items = append(items, current.Data...)
-		offset += len(current.Data)
+		total, bare, decodeErr := decodePage(raw, sink.chunk())
+		if decodeErr != nil {
+			return decodeErr
+		}
 
-		if bare || len(current.Data) == 0 || offset >= current.TotalCount {
-			return items, nil
+		count := sink.keep()
+		offset += count
+
+		if bare || count == 0 || (total > 0 && offset >= total) || (total == 0 && count < client.pageSize) {
+			return nil
 		}
 	}
+
+	return nil
 }
 
-// decodePage reads a list response. Some endpoints answer with a bare array
-// instead of the envelope; those are complete in one response.
-func decodePage(raw json.RawMessage) (page, bool) {
-	var current page
-	if json.Unmarshal(raw, &current) == nil && current.Data != nil {
-		return current, false
+// decodePage decodes a list response into target and returns the total the
+// envelope names. Some endpoints answer with a bare array instead of the
+// envelope; those are complete in one response. Anything else, such as an
+// HTML page answered with status 200, is an error and never an empty list.
+func decodePage(raw json.RawMessage, target any) (int, bool, humane.Error) {
+	trimmed := bytes.TrimSpace(raw)
+
+	var (
+		envelope struct {
+			TotalCount int `json:"totalCount"`
+			Data       any `json:"data"`
+		}
+		decodeErr error
+		bare      bool
+	)
+
+	switch {
+	case bytes.HasPrefix(trimmed, []byte("[")):
+		bare = true
+		decodeErr = json.Unmarshal(trimmed, target)
+	case bytes.HasPrefix(trimmed, []byte("{")) && bytes.Contains(trimmed, []byte(`"data"`)):
+		envelope.Data = target
+		decodeErr = json.Unmarshal(trimmed, &envelope)
+	default:
+		decodeErr = notAListError{}
 	}
 
-	var bare []json.RawMessage
-	if json.Unmarshal(raw, &bare) == nil {
-		return page{Data: bare}, true
+	if decodeErr != nil {
+		return 0, false, unexpectedShape(decodeErr)
 	}
 
-	return page{}, true
+	return envelope.TotalCount, bare, nil
+}
+
+// notAListError is the cause of a list response that is neither the list
+// envelope nor an array.
+type notAListError struct{}
+
+// Error implements error.
+func (notAListError) Error() string {
+	return "the response is neither a list envelope nor an array"
+}
+
+// unexpectedShape explains an answer that is JSON, or was answered with
+// status 200, but is not what the endpoint should return.
+func unexpectedShape(cause error) humane.Error {
+	return humane.Wrap(cause, "The controller's answer is not the JSON this version of unifi-cli expects.",
+		"Check that the context's address points at the UniFi Network application and not at a login page or another service.",
+		"Set `UNIFI_LOG_LEVEL=debug` (or `unifi config set log.level debug`), rerun, and report the logged request.",
+		"Update unifi-cli; the controller may be newer than this version understands.")
+}
+
+// legacyMeta is the status part of every answer of the internal API.
+type legacyMeta struct {
+	RC  string `json:"rc"`
+	Msg string `json:"msg"`
 }
 
 // legacyEnvelope wraps every answer of the internal API.
 type legacyEnvelope struct {
-	Meta struct {
-		RC  string `json:"rc"`
-		Msg string `json:"msg"`
-	} `json:"meta"`
+	Meta legacyMeta        `json:"meta"`
 	Data []json.RawMessage `json:"data"`
 }
 
-// legacy calls the internal API and unwraps its envelope.
+// legacyTyped is the envelope with its data decoded straight into the
+// caller's slice, without an intermediate copy.
+type legacyTyped struct {
+	Meta legacyMeta `json:"meta"`
+	Data any        `json:"data"`
+}
+
+// legacy calls the internal API and unwraps its envelope. A GET is a read;
+// every other method is a write.
 func (client *Client) legacy(ctx context.Context, method, path string, body any) ([]json.RawMessage, humane.Error) {
 	var envelope legacyEnvelope
 	if err := client.transport.Do(ctx, method, path, nil, body, &envelope); err != nil {
 		return nil, explainLegacy(err)
 	}
 
-	if envelope.Meta.RC == "error" {
+	if envelope.Meta.RC == legacyFailed {
 		return nil, legacyProblem(envelope.Meta.Msg, nil)
 	}
 
 	return envelope.Data, nil
 }
 
-// legacyInto calls the internal API and decodes its data array into out.
-func (client *Client) legacyInto(ctx context.Context, method, path string, body, out any) humane.Error {
-	data, err := client.legacy(ctx, method, path, body)
-	if err != nil {
-		return err
+// legacyFailed is the result code of a failed internal API call.
+const legacyFailed = "error"
+
+// legacyGet reads from the internal API and decodes its data array into out.
+func (client *Client) legacyGet(ctx context.Context, path string, out any) humane.Error {
+	envelope := legacyTyped{Data: out}
+	if err := client.transport.Do(ctx, http.MethodGet, path, nil, nil, &envelope); err != nil {
+		return explainLegacy(err)
 	}
 
-	return decodeItems(data, out)
-}
-
-// decodeItems decodes a list of raw items into a slice.
-func decodeItems(items []json.RawMessage, out any) humane.Error {
-	joined, marshalErr := json.Marshal(items)
-	if marshalErr == nil {
-		marshalErr = json.Unmarshal(joined, out)
-	}
-
-	if marshalErr != nil {
-		return humane.Wrap(marshalErr, "The controller's answer has an unexpected shape.",
-			"Update unifi-cli; the controller may be newer than this version understands.",
-			"Run the command with `--log-level debug` and report the logged request as a bug.")
+	if envelope.Meta.RC == legacyFailed {
+		return legacyProblem(envelope.Meta.Msg, nil)
 	}
 
 	return nil
+}
+
+// legacyQuery posts a query to the internal API: a request that carries its
+// parameters in the body but only reads, such as a statistics report. Unlike
+// a write it is shared, reused and retried like a GET.
+func (client *Client) legacyQuery(ctx context.Context, path string, body, out any) humane.Error {
+	envelope := legacyTyped{Data: out}
+	if err := client.transport.Query(ctx, http.MethodPost, path, nil, body, &envelope); err != nil {
+		return explainLegacy(err)
+	}
+
+	if envelope.Meta.RC == legacyFailed {
+		return legacyProblem(envelope.Meta.Msg, nil)
+	}
+
+	return nil
+}
+
+// fallbackLog remembers which fallbacks were already announced.
+type fallbackLog struct {
+	mutex sync.Mutex
+	seen  map[string]bool
+}
+
+// first reports whether endpoint is announced for the first time.
+func (log *fallbackLog) first(endpoint string) bool {
+	log.mutex.Lock()
+	defer log.mutex.Unlock()
+
+	if log.seen[endpoint] {
+		return false
+	}
+
+	log.seen[endpoint] = true
+
+	return true
+}
+
+// optional marks the requests of a source the client can do without. See
+// transport.ExpectMiss.
+func optional(ctx context.Context) context.Context {
+	return transport.ExpectMiss(ctx)
+}
+
+// degraded records that a source the client can do without did not answer.
+// A controller that simply does not have the endpoint (an official-API-only
+// connection, no v2 system log) is announced once per client at info and
+// then stays silent; any other failure is a warning every time.
+func (client *Client) degraded(ctx context.Context, err humane.Error, endpoint, using string) {
+	if !isMissing(err) {
+		client.logger.WarnContext(ctx, endpoint+" is unavailable; using "+using, "error", err.Error())
+
+		return
+	}
+
+	if client.fallbacks.first(endpoint) {
+		client.logger.InfoContext(ctx, "the controller does not serve "+endpoint+"; using "+using)
+	}
+}
+
+// parallel runs independent tasks at the same time and waits for all of
+// them. The transport bounds how many requests are in flight, so a call
+// costs about its slowest request instead of the sum of all.
+func parallel(tasks ...func()) {
+	var group sync.WaitGroup
+
+	for _, task := range tasks {
+		group.Go(task)
+	}
+
+	group.Wait()
 }

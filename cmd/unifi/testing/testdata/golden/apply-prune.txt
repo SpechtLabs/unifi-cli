@@ -4,7 +4,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
+# Objects:    5
 --- stderr ---
 
 $ unifi port-profiles create Cameras --set forward=native --set poe_mode=auto
@@ -17,9 +17,6 @@ exit: 0
 $ unifi diff -f - < (standard output of the export above)
 exit: 0
 --- stdout ---
-Site Default
-  in sync, 5 objects unchanged
-
 No differences: 5 objects in sync.
 --- stderr ---
 
@@ -65,17 +62,10 @@ Site Default
 
 1 deleted, 5 unchanged
 --- stderr ---
-Site Default
-  - delete  PortProfile "Cameras"
-
-1 to delete, 5 unchanged
 
 $ unifi apply -f - --prune --yes < (standard output of the export above)
 exit: 0
 --- stdout ---
-Site Default
-  nothing to change
-
 Nothing to change: 5 objects unchanged.
 --- stderr ---
 
@@ -83,9 +73,9 @@ $ unifi port-profiles get
 exit: 0
 --- stdout ---
 NAME      FORWARD   POE
-All       all       auto
-Disabled  disabled  off
-IoT       native    auto
-Trunk     all       auto
-Trusted   native    auto
+All       All       auto
+Disabled  Disabled  off
+IoT       Native    auto
+Trunk     All       auto
+Trusted   Native    auto
 --- stderr ---

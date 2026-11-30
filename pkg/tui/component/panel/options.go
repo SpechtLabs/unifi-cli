@@ -14,6 +14,7 @@ type options struct {
 	padding         int
 	verticalPadding int
 	tone            theme.Tone
+	focused         bool
 	subtitleTone    theme.Tone
 }
 
@@ -57,6 +58,13 @@ func WithPadding(cells int) Option {
 // bottom borders and the body. The default is none.
 func WithVerticalPadding(lines int) Option {
 	return func(options *options) { options.verticalPadding = max(0, lines) }
+}
+
+// WithFocus marks the panel as the one that has the keyboard focus: its
+// border and title take the primary tone, and a mark is set before the
+// title, so the focus stays visible without color.
+func WithFocus(focused bool) Option {
+	return func(options *options) { options.focused = focused }
 }
 
 // WithTone colors the border and the title in a tone, to mark a focused

@@ -1,9 +1,9 @@
 $ unifi vouchers get
 exit: 0
 --- stdout ---
-NAME              CODE        MINUTES  GUESTS  EXPIRED
-Babysitter        7720316495      480       1  no
-Craftsman         1853097264      240       1  yes
-Weekend guests 1  4861409510     2880       1  no
-Weekend guests 2  0937215648     2880       1  no
+NAME              CODE         DURATION  GUESTS  EXPIRED
+Babysitter        77203-16495  8h             1  no
+Craftsman         18530-97264  4h             1  yes
+Weekend guests 1  48614-09510  2d             1  no
+Weekend guests 2  09372-15648  2d             1  no
 --- stderr ---

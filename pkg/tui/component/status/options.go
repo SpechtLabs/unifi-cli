@@ -6,7 +6,6 @@ import "github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 type options struct {
 	text  string
 	tone  theme.Tone
-	glyph string
 	badge bool
 }
 
@@ -21,12 +20,6 @@ func WithText(text string) Option {
 // WithTone sets the state's tone, which selects the mark and its color.
 func WithTone(tone theme.Tone) Option {
 	return func(options *options) { options.tone = tone }
-}
-
-// WithGlyph overrides the mark the tone selects, such as an arrow for an
-// uplink.
-func WithGlyph(glyph string) Option {
-	return func(options *options) { options.glyph = glyph }
 }
 
 // WithBadge renders the text as a compact pill without a mark.

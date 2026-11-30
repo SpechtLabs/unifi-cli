@@ -117,3 +117,22 @@ func TestFilterDevicesByUptime(t *testing.T) {
 		})
 	}
 }
+
+func TestAFilterThatCannotBeParsedHasOneMessage(t *testing.T) {
+	t.Parallel()
+
+	_, filterErr := query.FilterClients(nil, "name=nas,,type=WIRED")
+	if filterErr == nil {
+		t.Fatalf("an empty term was accepted")
+	}
+
+	// The listing adds its advice to the parser's message; it does not put
+	// a second message above it.
+	if inner, isHumane := filterErr.Cause().(interface{ Error() string }); !isHumane || inner.Error() != filterErr.Error() {
+		t.Errorf("the message %q differs from its cause %v", filterErr.Error(), filterErr.Cause())
+	}
+
+	if len(filterErr.Advice()) == 0 || filterErr.Error() == "The filter could not be understood." {
+		t.Errorf("message %q, advice %q", filterErr.Error(), filterErr.Advice())
+	}
+}

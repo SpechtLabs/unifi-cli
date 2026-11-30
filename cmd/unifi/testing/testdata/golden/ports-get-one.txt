@@ -1,10 +1,10 @@
 $ unifi ports get 'Core Switch' NAS
 exit: 0
 --- stdout ---
-NAS  port 26 of Core Switch  ● up
+NAS  port 26 of Core Switch  ● Up
 
 Port                                        Link
-Number          26                          Status     up
+Number          26                          Status     Up
 Connector       SFP+                        Enabled    yes
 Profile         All                         Speed      10 GbE
 Native network  Servers                     Max speed  10 GbE

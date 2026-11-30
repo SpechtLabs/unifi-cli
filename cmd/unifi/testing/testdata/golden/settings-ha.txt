@@ -15,7 +15,7 @@ $ unifi settings ha set --enabled=true --failover-delay 15
 exit: 0
 --- stdout ---
 ✓ Updated high availability.
-  ~ shadow_mode.enabled: false → true
+  ~ Enabled: false → true
 --- stderr ---
 
 $ unifi settings ha get -o yaml

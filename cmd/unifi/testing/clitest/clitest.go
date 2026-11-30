@@ -8,9 +8,11 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -64,6 +66,10 @@ type Env struct {
 
 	// Themes holds the user's theme files.
 	Themes fstest.MapFS
+
+	// ThemesDir, when set, is a real directory that replaces Themes: the
+	// theme commands that write files (create, edit, delete) need one.
+	ThemesDir string
 
 	// Stdin is what commands read from standard input.
 	Stdin string
@@ -132,6 +138,19 @@ func (env *Env) App() *app.App {
 		environ = append(environ, key+"="+value)
 	}
 
+	paths := config.Paths{
+		ConfigDir: "/config", ConfigFile: "/config/config.yaml", ThemesDir: "/config/themes",
+		CredentialsFile: "/config/credentials.yaml", StateDir: "/state", LogFile: "/state/unifi.log",
+		HistoryFile: "/state/history",
+	}
+
+	var themes fs.FS = env.Themes
+
+	if env.ThemesDir != "" {
+		paths.ThemesDir = env.ThemesDir
+		themes = os.DirFS(env.ThemesDir)
+	}
+
 	return app.New(
 		app.WithBuild(env.Build),
 		app.WithEnvironment(func(key string) (string, bool) {
@@ -139,16 +158,12 @@ func (env *Env) App() *app.App {
 			return value, set
 		}),
 		app.WithEnviron(environ),
-		app.WithPaths(config.Paths{
-			ConfigDir: "/config", ConfigFile: "/config/config.yaml", ThemesDir: "/config/themes",
-			CredentialsFile: "/config/credentials.yaml", StateDir: "/state", LogFile: "/state/unifi.log",
-			HistoryFile: "/state/history",
-		}),
+		app.WithPaths(paths),
 		app.WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
 		app.WithClock(mockcontroller.DemoTime),
 		app.WithConfigStore(env.Config),
 		app.WithCredentials(env.Credentials),
-		app.WithThemes(env.Themes),
+		app.WithThemes(themes),
 		app.WithDarkBackground(func() bool { return true }),
 	)
 }

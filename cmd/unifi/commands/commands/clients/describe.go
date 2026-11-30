@@ -2,7 +2,9 @@ package clients
 
 import (
 	"strings"
+	"sync"
 
+	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
@@ -27,12 +29,14 @@ func newDescribeCommand(opts *options) *cobra.Command {
 				return scopeErr
 			}
 
+			defer scope.Working("Looking up the client").Stop()
+
 			session, sessionErr := scope.Session()
 			if sessionErr != nil {
 				return sessionErr
 			}
 
-			clients, clientsErr := session.Client.Clients(scope.Context(), session.Site)
+			clients, devices, clientsErr := clientsAndDevices(scope, session)
 			if clientsErr != nil {
 				return clientsErr
 			}
@@ -45,25 +49,60 @@ func newDescribeCommand(opts *options) *cobra.Command {
 			return scope.Emit(client, func() string {
 				return clientsview.Describe(scope.Theme, client, scope.Width, clientsview.Options{
 					Now:            opts.application.Now(),
-					UplinkPortName: uplinkPortName(scope, session, client),
+					UplinkPortName: uplinkPortName(devices, client),
 				})
 			})
 		},
 	}
 }
 
+// clientsAndDevices lists the clients and the devices of the site at the
+// same time: neither needs the other, so waiting for one before asking for
+// the other only makes the command slower. The clients are what the command
+// is about; the devices only name a wired client's switch port, so a
+// controller that cannot list them right now costs the name, not the
+// command.
+func clientsAndDevices(scope *support.Scope, session app.Session) ([]api.Client, []api.Device, humane.Error) {
+	var (
+		waitGroup  sync.WaitGroup
+		mutex      sync.Mutex
+		clients    []api.Client
+		devices    []api.Device
+		clientsErr humane.Error
+	)
+
+	waitGroup.Go(func() {
+		listed, listErr := session.Client.Clients(scope.Context(), session.Site)
+
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		clients, clientsErr = listed, listErr
+	})
+
+	waitGroup.Go(func() {
+		listed, listErr := session.Client.Devices(scope.Context(), session.Site)
+		if listErr != nil {
+			scope.App.Logger().Warn("devices could not be listed to name a client's port", "error", listErr.Error())
+
+			return
+		}
+
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		devices = listed
+	})
+
+	waitGroup.Wait()
+
+	return clients, devices, clientsErr
+}
+
 // uplinkPortName looks up the name of the switch port a wired client is
-// plugged into. The name only decorates the detail view, so a controller
-// that cannot list its devices right now costs the name, not the command.
-func uplinkPortName(scope *support.Scope, session app.Session, client api.Client) string {
+// plugged into among the devices of the site.
+func uplinkPortName(devices []api.Device, client api.Client) string {
 	if client.Type != api.ClientWired || client.UplinkPortIdx <= 0 {
-		return ""
-	}
-
-	devices, devicesErr := session.Client.Devices(scope.Context(), session.Site)
-	if devicesErr != nil {
-		scope.App.Logger().Warn("devices could not be listed to name a client's port", "error", devicesErr.Error())
-
 		return ""
 	}
 

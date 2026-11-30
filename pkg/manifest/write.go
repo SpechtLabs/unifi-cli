@@ -3,6 +3,7 @@ package manifest
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -30,10 +31,7 @@ const (
 
 // The permissions of written manifests: they may hold pre-shared keys, so
 // they are private to the user.
-const (
-	directoryMode = 0o750
-	fileMode      = 0o600
-)
+const directoryMode = 0o750
 
 // EncodeJSON writes manifests as one indented JSON array.
 func EncodeJSON(writer io.Writer, manifests []api.Manifest) humane.Error {
@@ -97,18 +95,18 @@ func WriteFile(path string, manifests []api.Manifest, encoding Encoding, header 
 }
 
 // WriteTree writes one file per manifest below directory, laid out as
-// <site>/<plural>/<name>.<encoding> with names turned into slugs. Manifests
+// <site>/<kind>/<name>.<encoding>, the kind named like its command, with names turned into slugs. Manifests
 // without a site use fallbackSite. It returns the files it wrote, in order.
 // Writing the same manifests again produces the same files, so a re-export
 // yields a clean diff in version control.
 func WriteTree(directory string, manifests []api.Manifest, registry resource.Registry, encoding Encoding, fallbackSite string) ([]string, humane.Error) {
 	written := []string{}
-	taken := map[string]int{}
+	taken := map[string]bool{}
 
 	for _, document := range manifests {
 		plural := strings.ToLower(string(document.Kind))
 		if descriptor, known := registry.Lookup(string(document.Kind)); known {
-			plural = descriptor.Plural
+			plural = descriptor.Slug()
 		}
 
 		site := document.Metadata.Site
@@ -116,14 +114,7 @@ func WriteTree(directory string, manifests []api.Manifest, registry resource.Reg
 			site = fallbackSite
 		}
 
-		base := filepath.Join(directory, Slug(site), plural, Slug(document.Metadata.Name))
-
-		taken[base]++
-		if taken[base] > 1 {
-			base = fmt.Sprintf("%s-%d", base, taken[base])
-		}
-
-		path := base + "." + string(encoding)
+		path := freePath(filepath.Join(directory, Slug(site), plural, Slug(document.Metadata.Name)), "."+string(encoding), taken)
 
 		if writeErr := WriteFile(path, []api.Manifest{document}, encoding, ""); writeErr != nil {
 			return written, writeErr
@@ -135,16 +126,56 @@ func WriteTree(directory string, manifests []api.Manifest, registry resource.Reg
 	return written, nil
 }
 
-// writeBytes writes a file and the directories above it.
+// freePath returns base plus extension, or the first of base-2, base-3, …
+// that no earlier object of this export took: names such as "Guest 2" and
+// "Guest!" turn into the same slug as a suffixed "Guest", and no object may
+// overwrite another's file.
+func freePath(base, extension string, taken map[string]bool) string {
+	path := base + extension
+
+	for suffix := 2; taken[path]; suffix++ {
+		path = fmt.Sprintf("%s-%d%s", base, suffix, extension)
+	}
+
+	taken[path] = true
+
+	return path
+}
+
+// writeBytes writes a file and the directories above it. The content goes
+// to a temporary file that only the user can read and is then renamed over
+// the target: an existing file with looser permissions does not keep them,
+// and a reader never sees half a file.
 func writeBytes(path string, body []byte) humane.Error {
-	if mkdirErr := os.MkdirAll(filepath.Dir(path), directoryMode); mkdirErr != nil {
+	directory := filepath.Dir(path)
+
+	if mkdirErr := os.MkdirAll(directory, directoryMode); mkdirErr != nil {
 		return humane.Wrap(mkdirErr, fmt.Sprintf("The directory for %q could not be created.", path),
 			"Check the path and that you may write there.")
 	}
 
-	if writeErr := os.WriteFile(path, body, fileMode); writeErr != nil {
-		return humane.Wrap(writeErr, fmt.Sprintf("The file %q could not be written.", path),
+	// os.CreateTemp creates the file with mode 0600.
+	temporary, createErr := os.CreateTemp(directory, ".unifi-export-*")
+	if createErr != nil {
+		return humane.Wrap(createErr, fmt.Sprintf("The file %q could not be written.", path),
 			"Check the path and that you may write there.")
+	}
+
+	_, writeErr := temporary.Write(body)
+	closeErr := temporary.Close()
+
+	if renameErr := errors.Join(writeErr, closeErr); renameErr != nil {
+		_ = os.Remove(temporary.Name())
+
+		return humane.Wrap(renameErr, fmt.Sprintf("The file %q could not be written.", path),
+			"Check that the disk has free space.")
+	}
+
+	if renameErr := os.Rename(temporary.Name(), path); renameErr != nil {
+		_ = os.Remove(temporary.Name())
+
+		return humane.Wrap(renameErr, fmt.Sprintf("The file %q could not be replaced.", path),
+			"Check that the path is a file and that you may write there.")
 	}
 
 	return nil

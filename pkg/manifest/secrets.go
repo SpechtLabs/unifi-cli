@@ -3,11 +3,13 @@ package manifest
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/secret"
 )
 
 // Redacted stands in for a secret value wherever a manifest is shown. In a
@@ -15,44 +17,11 @@ import (
 const Redacted = "<redacted>"
 
 // IsSecretKey reports whether a field holds a secret, judged by its key and
-// the key of the object it lives in. UniFi marks sensitive fields with an
-// "x_" prefix (x_passphrase, x_secret, x_private_key); beyond that, any key
-// that mentions a passphrase, password, secret, private or pre-shared key or
-// token is secret, and so is a bare "key" inside a security or
-// authentication object. User names are not secrets.
+// the key of the object it lives in. The decision is the shared classifier's,
+// pkg/secret, so that manifests, the log and every view agree on what a
+// secret is.
 func IsSecretKey(key, parent string) bool {
-	lowered := strings.ToLower(key)
-	compact := strings.NewReplacer("_", "", "-", "").Replace(lowered)
-
-	if strings.HasSuffix(compact, "username") || strings.HasSuffix(compact, "user") {
-		return false
-	}
-
-	if strings.HasPrefix(lowered, "x_") {
-		return true
-	}
-
-	for _, marker := range []string{"passphrase", "password", "secret", "privatekey", "preshared", "psk", "token"} {
-		if strings.Contains(compact, marker) {
-			return true
-		}
-	}
-
-	return compact == "key" && isSecurityParent(parent)
-}
-
-// isSecurityParent reports whether an object's key says it holds
-// credentials.
-func isSecurityParent(parent string) bool {
-	lowered := strings.ToLower(parent)
-
-	for _, marker := range []string{"security", "auth", "credential", "radius", "wpa", "ssh", "vpn", "wireguard", "ipsec"} {
-		if strings.Contains(lowered, marker) {
-			return true
-		}
-	}
-
-	return false
+	return secret.IsKeyIn(key, parent)
 }
 
 // Redact returns a deep copy of a spec with every secret replaced by
@@ -87,9 +56,13 @@ func RedactManifests(documents []api.Manifest) []api.Manifest {
 	return redacted
 }
 
-// redactValue redacts one value that lives under key inside parent.
+// redactValue redacts one value that lives under key inside parent. A
+// secret is redacted whatever its type: a numeric PIN gives away as much as
+// a textual one.
 func redactValue(value any, key, parent string) any {
 	switch typed := value.(type) {
+	case nil:
+		return nil
 	case string:
 		if typed != "" && IsSecretKey(key, parent) {
 			return Redacted
@@ -115,6 +88,10 @@ func redactValue(value any, key, parent string) any {
 		return copied
 	}
 
+	if IsSecretKey(key, parent) {
+		return Redacted
+	}
+
 	return value
 }
 
@@ -127,10 +104,7 @@ func RedactChanges(changes []Change) []Change {
 	for _, change := range changes {
 		key, parent := pathKeys(change.Path)
 
-		_, oldIsText := change.Old.(string)
-		_, newIsText := change.New.(string)
-
-		change.Secret = IsSecretKey(key, parent) && (oldIsText || newIsText)
+		change.Secret = IsSecretKey(key, parent) && (isScalar(change.Old) || isScalar(change.New))
 		change.Old = redactValue(change.Old, key, parent)
 		change.New = redactValue(change.New, key, parent)
 
@@ -172,10 +146,21 @@ func Unredact(desired, actual map[string]any, label string) (map[string]any, hum
 		return nil, humane.New(
 			fmt.Sprintf("The %s leaves %s redacted, and the controller has no value to keep for it.", label, quotedList(missing)),
 			fmt.Sprintf("Replace %q with the real value in the manifest.", Redacted),
+			"In a list, a redacted value is kept only for an item the controller already has, matched by its ip, host, name, id and port.",
 			"Export with `unifi export --show-secrets` to get manifests that carry their secrets; keep those files private.")
 	}
 
 	return restored, nil
+}
+
+// isScalar reports whether a value is text, a number or a boolean.
+func isScalar(value any) bool {
+	switch value.(type) {
+	case string, bool, int, int64, uint64, float64:
+		return true
+	}
+
+	return false
 }
 
 // unredactValue restores one value from its counterpart.
@@ -220,21 +205,121 @@ func unredactObject(desired, actual map[string]any, path string, missing *[]stri
 	return restored
 }
 
-// unredactList restores the items of a list, each from the item at the same
-// position.
+// unredactList restores the items of a list. An item that holds a redacted
+// value takes it from the item of the controller's list that is the same
+// thing, not merely in the same place: removing or reordering RADIUS
+// servers must not hand one server another's secret. Items are told apart
+// by their identity fields; a list whose items have none is matched by
+// position, and only while both lists have the same length. An item that
+// cannot be matched to exactly one counterpart is reported as missing.
 func unredactList(desired, actual []any, path string, missing *[]string) []any {
 	restored := make([]any, 0, len(desired))
 
 	for index, item := range desired {
-		var counterpart any
-		if index < len(actual) {
-			counterpart = actual[index]
+		itemPath := fmt.Sprintf("%s[%d]", path, index)
+
+		if !holdsRedacted(item) {
+			restored = append(restored, item)
+			continue
 		}
 
-		restored = append(restored, unredactValue(item, counterpart, fmt.Sprintf("%s[%d]", path, index), missing))
+		restored = append(restored, unredactValue(item, counterpartOf(item, index, desired, actual), itemPath, missing))
 	}
 
 	return restored
+}
+
+// identityFields are the fields that say which thing an item of a list is.
+// It is an immutable table.
+var identityFields = []string{"id", "_id", "name", "host", "ip"}
+
+// portField tells apart items that share their identity fields, such as two
+// servers on one address. On its own it identifies an item that has nothing
+// else.
+const portField = "port"
+
+// itemIdentity returns what identifies an item of a list by the given
+// fields, or "" for an item that has none of them.
+func itemIdentity(item any, fields ...string) string {
+	object, isObject := item.(map[string]any)
+	if !isObject {
+		return ""
+	}
+
+	parts := []string{}
+
+	for _, field := range fields {
+		if value, present := object[field]; present && value != nil && value != Redacted {
+			parts = append(parts, field+"="+fmt.Sprint(normalize(value)))
+		}
+	}
+
+	return strings.Join(parts, "\x1f")
+}
+
+// counterpartOf returns the item of the controller's list that a desired
+// item means, or nil when there is none or more than one.
+func counterpartOf(item any, index int, desired, actual []any) any {
+	fields := identityFields
+	if itemIdentity(item, fields...) == "" {
+		fields = []string{portField}
+	}
+
+	identity := itemIdentity(item, fields...)
+	if identity == "" {
+		// Nothing tells the items apart: only an unchanged shape lets
+		// the position speak.
+		if len(desired) == len(actual) {
+			return actual[index]
+		}
+
+		return nil
+	}
+
+	candidates := sameIdentity(actual, identity, fields)
+	if len(candidates) > 1 {
+		// Several items share the identity; the port decides, so that a
+		// changed port is still followed where the identity is unique.
+		withPort := append(slices.Clone(fields), portField)
+		candidates = sameIdentity(candidates, itemIdentity(item, withPort...), withPort)
+	}
+
+	if len(candidates) != 1 {
+		return nil
+	}
+
+	return candidates[0]
+}
+
+// sameIdentity returns the items that have the given identity.
+func sameIdentity(items []any, identity string, fields []string) []any {
+	matching := []any{}
+
+	for _, candidate := range items {
+		if itemIdentity(candidate, fields...) == identity {
+			matching = append(matching, candidate)
+		}
+	}
+
+	return matching
+}
+
+// holdsRedacted reports whether a value is, or contains, a redacted value.
+func holdsRedacted(value any) bool {
+	switch typed := value.(type) {
+	case string:
+		return typed == Redacted
+	case map[string]any:
+		for _, child := range typed {
+			if holdsRedacted(child) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(typed, holdsRedacted)
+	}
+
+	return false
 }
 
 // quotedList joins quoted items with commas.

@@ -22,7 +22,7 @@ func Describe(describeTheme theme.Theme, console api.Console, width int, options
 
 	seen := format.Placeholder
 	if !console.LastSeen.IsZero() {
-		seen = console.LastSeen.UTC().Format(time.RFC3339) + " (" + format.Since(options.Now, console.LastSeen) + ")"
+		seen = format.Timestamp(console.LastSeen, time.UTC) + " (" + format.Since(options.Now, console.LastSeen) + ")"
 	}
 
 	sections := []keyvalue.Section{

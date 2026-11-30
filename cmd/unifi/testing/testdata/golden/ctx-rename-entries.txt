@@ -1,0 +1,70 @@
+$ unifi login --local --address http://controller.test --api-key demo-api-key --name office
+exit: 0
+--- stdout ---
+✓ Signed in. The context "office" is ready.
+
+Controller       http://controller.test
+Site             Default
+Account          office (local)
+API key          stored in the memory credential store
+Current context  office
+
+● Next steps
+  → unifi clients get   list the clients on the network
+  → unifi dashboard     watch the network live
+  → unifi ctx get       list and switch contexts
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME    ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud   demo     cloud  udm-cloud   Default
+   home    local    local  udm         Default
+   lake    local    local  udm         Lake House
+→  office  office   local  office      Default
+--- stderr ---
+
+$ unifi ctx rename office work --entries
+exit: 0
+--- stdout ---
+✓ Renamed the context "office" to "work".
+  → Renamed the controller "office" to "work" as well.
+  → Renamed the account "office" to "work" as well; its API key moved with it.
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud  demo     cloud  udm-cloud   Default
+   home   local    local  udm         Default
+   lake   local    local  udm         Lake House
+→  work   work     local  work        Default
+--- stderr ---
+
+$ unifi sites get
+exit: 0
+--- stdout ---
+   NAME        REFERENCE  ID
+→  Default     default    e897c8c3-ca84-453e-a592-20616ab0e2c4
+   Lake House  lakehouse  cf32427a-02f8-426a-a56c-8494938d0a08
+--- stderr ---
+
+$ unifi ctx rename home house --entries
+exit: 0
+--- stdout ---
+✓ Renamed the context "home" to "house".
+  → The account "local" keeps its name: it is not named after the context.
+  → The controller "udm" keeps its name: it is not named after the context.
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud  demo     cloud  udm-cloud   Default
+   house  local    local  udm         Default
+   lake   local    local  udm         Lake House
+→  work   work     local  work        Default
+--- stderr ---

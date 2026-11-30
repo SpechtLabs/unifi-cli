@@ -135,6 +135,14 @@ func methodCases(t *testing.T) []methodCase {
 			_, err := client.ListResources(ctx, site, network)
 			return err
 		}},
+		{method: "ListResourceSummaries", hasCount: true, wantCount: 3, wantAttributes: kindAttributes(""), call: func(ctx context.Context, client unifi.Client) humane.Error {
+			_, err := client.ListResourceSummaries(ctx, site, network)
+			return err
+		}},
+		{method: "GetResource", wantAttributes: kindAttributes(existingID), call: func(ctx context.Context, client unifi.Client) humane.Error {
+			_, err := client.GetResource(ctx, site, network, existingID)
+			return err
+		}},
 		{method: "CreateResource", wantAttributes: kindAttributes("mock-1"), call: func(ctx context.Context, client unifi.Client) humane.Error {
 			_, err := client.CreateResource(ctx, site, network, api.Manifest{Metadata: api.Metadata{Name: "Servers"}})
 			return err

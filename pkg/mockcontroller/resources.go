@@ -98,9 +98,19 @@ func (application *application) readCollection(current *call, request collection
 		return
 	}
 
+	keep, filterErr := listFilter(current.request.URL.Query().Get("filter"))
+	if filterErr != "" || (request.family != resource.FamilyIntegration && current.request.URL.Query().Has("filter")) {
+		application.fail(current, http.StatusBadRequest, notFoundMessage(request.family, "Unsupported filter: "+filterErr))
+
+		return
+	}
+
 	items := make([]any, 0, len(stored))
+
 	for _, item := range stored {
-		items = append(items, summarize(request, item))
+		if keep(item) {
+			items = append(items, summarize(request, item))
+		}
 	}
 
 	switch request.family {
@@ -190,7 +200,7 @@ func (application *application) deleteObject(current *call, request collectionRe
 		return
 	}
 
-	if !application.requireConfigurable(current, stored[index]) {
+	if !application.requireConfigurable(current, stored[index]) || !application.requireDeletable(current, request, stored[index]) {
 		return
 	}
 
@@ -275,6 +285,133 @@ func summarize(request collectionRequest, stored object) object {
 	return summary
 }
 
+// requiredFields lists, per official collection, the fields a create or
+// update must carry besides the name. A real controller validates far more;
+// this catches the client that sends a summary or an empty body.
+var requiredFields = map[string][]string{
+	pathNetworks:      {"management", "enabled", "vlanId"},
+	pathWifi:          {"type", "enabled", "network", "securityConfiguration"},
+	pathZones:         {"networkIds"},
+	pathPolicies:      {"enabled", "action", "source", "destination"},
+	pathACLRules:      {"type", "enabled", "action"},
+	pathDNSPolicies:   {"type", "enabled"},
+	pathMatchingLists: {"type", "items"},
+	pathVouchers:      {"timeLimitMinutes"},
+}
+
+// requireFields rejects a body of an official kind that lacks one of the
+// kind's required fields.
+func (application *application) requireFields(current *call, request collectionRequest, body object) bool {
+	if request.family != resource.FamilyIntegration {
+		return true
+	}
+
+	for _, field := range requiredFields[request.path] {
+		if _, present := body[field]; !present {
+			application.fail(current, http.StatusBadRequest, fmt.Sprintf("Field %q is required.", field))
+
+			return false
+		}
+	}
+
+	if request.path == pathWifi && !validPassphrase(body) {
+		application.fail(current, http.StatusBadRequest,
+			fmt.Sprintf("A WiFi broadcast with personal security needs a passphrase of %d to %d characters.", minPassphraseLength, maxPassphraseLength))
+
+		return false
+	}
+
+	return true
+}
+
+// The lengths WPA allows for a passphrase.
+const (
+	minPassphraseLength = 8
+	maxPassphraseLength = 63
+)
+
+// validPassphrase reports whether a WiFi broadcast carries the passphrase
+// its security mode needs. Every personal mode (WPA2, WPA3 and the mixed
+// ones) needs one; open and enterprise modes need none.
+func validPassphrase(body object) bool {
+	security, _ := body["securityConfiguration"].(map[string]any)
+	if !strings.Contains(text(security["type"]), "PERSONAL") {
+		return true
+	}
+
+	passphrase, isText := security["passphrase"].(string)
+
+	return isText && len(passphrase) >= minPassphraseLength && len(passphrase) <= maxPassphraseLength
+}
+
+// SampleSpec returns a minimal body the mock accepts for a create or update
+// in the official collection at path, without the name: every required
+// field with a plausible value. Tests that only care about the round trip
+// start from it. Collections of the internal APIs need nothing but a name.
+func SampleSpec(path string) map[string]any {
+	samples := map[string]object{
+		pathNetworks:      {"management": "GATEWAY", "enabled": true, "vlanId": 3000},
+		pathWifi:          {"type": "STANDARD", "enabled": true, "network": object{"type": "NATIVE"}, "securityConfiguration": object{"type": "OPEN"}},
+		pathZones:         {"networkIds": []any{}},
+		pathPolicies:      {"enabled": true, "action": object{"type": "ALLOW"}, "source": object{"zoneId": "a"}, "destination": object{"zoneId": "b"}},
+		pathACLRules:      {"type": "IPV4", "enabled": true, "action": "ALLOW"},
+		pathDNSPolicies:   {"type": "A_RECORD", "enabled": true, "ipv4Address": "192.0.2.1"},
+		pathMatchingLists: {"type": "PORTS", "items": []any{}},
+		pathVouchers:      {"timeLimitMinutes": 60},
+	}
+
+	return cloneObject(samples[path])
+}
+
+// requireDeletable rejects the deletion of objects a controller never lets
+// go: the default network and everything the internal API marks with
+// attr_no_delete.
+func (application *application) requireDeletable(current *call, request collectionRequest, stored object) bool {
+	switch {
+	case request.family == resource.FamilyIntegration && request.path == pathNetworks && stored["default"] == true:
+		application.fail(current, http.StatusBadRequest, "The default network cannot be deleted.")
+	case request.family != resource.FamilyIntegration && stored["attr_no_delete"] == true:
+		application.fail(current, http.StatusBadRequest, errCannotDelete)
+	default:
+		return true
+	}
+
+	return false
+}
+
+// listFilter parses the filter parameter of the official list endpoints.
+// The mock understands the one form field.eq(value), with the value in
+// single quotes or bare, and dotted paths into nested objects. It returns
+// the predicate, or a description of what it does not understand.
+func listFilter(expression string) (func(object) bool, string) {
+	if expression == "" {
+		return func(object) bool { return true }, ""
+	}
+
+	field, rest, found := strings.Cut(expression, ".eq(")
+	if !found || !strings.HasSuffix(rest, ")") || field == "" || strings.ContainsAny(field, "() ") {
+		return nil, strconv.Quote(expression) + "; only field.eq('value') is supported."
+	}
+
+	want := strings.Trim(strings.TrimSuffix(rest, ")"), "'")
+
+	// A dotted name is first tried as a nested path, parent by parent.
+	return func(candidate object) bool {
+		var value any = candidate
+
+		for part := range strings.SplitSeq(field, ".") {
+			nested, isObject := value.(map[string]any)
+			if !isObject {
+				return false
+			}
+
+			value = nested[part]
+		}
+
+		return value != nil && text(value) == want
+	}, ""
+}
+
 // requireConfigurable rejects changes to objects the controller manages
 // itself, such as the built-in firewall policies between zones.
 func (application *application) requireConfigurable(current *call, stored object) bool {
@@ -299,6 +436,10 @@ func (application *application) validate(current *call, request collectionReques
 
 		application.fail(current, http.StatusBadRequest, message)
 
+		return false
+	}
+
+	if !application.requireFields(current, request, body) {
 		return false
 	}
 

@@ -5,14 +5,22 @@ config  #  `configure terminal` enters it. From there: interface, device, client
 leaving    `exit` goes up one mode, `end` or ctrl+z returns to exec mode, `quit` or ctrl+d leaves
            the shell.
 do         Runs an exec command from any configuration mode, as in `do show clients`.
+example    `conf t`, `network IoT`, `vlan 30`, `commit`, `end` moves a network to another VLAN;
+           without `commit` nothing changes.
 
 When changes apply
 interface                Immediately, like a running-config: every command changes the port and
-                         confirms in one line.
-network, wifi, resource  Staged. `diff` shows what is staged, `commit` applies it, `abort` discards
-                         it. Leaving the mode applies it too, after printing the changes. The prompt
-                         shows `*` while changes are staged.
-reload, upgrade, no ...  Ask first. Enter or `y` proceeds, anything else cancels.
+                         confirms in one line. There is nothing to commit, and the prompt never
+                         shows `*`.
+network, wifi, resource  Staged. `diff` shows what is staged, and only `commit` applies it. The
+                         prompt shows `*` while something is staged. Leaving the mode by any means
+                         (`exit`, `end`, `quit`, ctrl+d, `abort`) discards it and says so; a script
+                         that leaves staged changes behind fails.
+confirmations            Commands that would cut something off ask first, like the command line:
+                         reload and upgrade of an online device, shutdown of a port with link or
+                         power, `poe off` on a port that delivers power, block of a connected
+                         client, and every `no ...` delete. Enter or `y` proceeds, anything else
+                         cancels. Scripts need `--yes`.
 
 Typing
 abbreviations  Every keyword can be shortened while it stays unambiguous: `sh int`, `conf t`. `sh`
@@ -23,4 +31,4 @@ names          Names with blanks work quoted ("Core Switch") or as typed, when t
 tab            Completes keywords and names; press it again to cycle through several candidates.
 filters        Append | include, | exclude, | begin, | count, | json to any command.
 keys           up/down history, ctrl+r search, ctrl+a/e line ends, alt+b/f words, ctrl+w/u/k delete,
-               ctrl+l clear, ctrl+c cancel.
+               ctrl+l or `clear` clears the screen, ctrl+c cancels.

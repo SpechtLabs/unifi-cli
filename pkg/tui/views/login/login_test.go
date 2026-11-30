@@ -43,6 +43,12 @@ func TestGuideAndSuccessGoldens(t *testing.T) {
 		{name: "welcome_cloud", render: func(th theme.Theme) string { return login.Welcome(th, login.ModeCloud, width) }},
 		{name: "welcome_local", render: func(th theme.Theme) string { return login.Welcome(th, login.ModeLocal, width) }},
 		{name: "welcome_sso", render: func(th theme.Theme) string { return login.Welcome(th, login.ModeSSO, width) }},
+		{name: "success_sso_session", render: func(th theme.Theme) string {
+			signedIn := sampleResult()
+			signedIn.Mode, signedIn.SessionStored = login.ModeSSO, true
+
+			return login.Success(th, signedIn, width)
+		}},
 		{name: "success_one", render: func(th theme.Theme) string { return login.Success(th, sampleResult(), width) }},
 		{name: "success_several", render: func(th theme.Theme) string { return login.Success(th, several, width) }},
 		{name: "success_local_no_switch", render: func(th theme.Theme) string { return login.Success(th, local, width) }},
@@ -63,4 +69,12 @@ func TestGuideAndSuccessGoldens(t *testing.T) {
 
 		tuitest.Golden(t, "welcome_cloud_ascii", login.Welcome(tuitest.ASCIITheme(), login.ModeCloud, width))
 	})
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

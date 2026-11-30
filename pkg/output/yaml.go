@@ -4,11 +4,15 @@ import (
 	"io"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // yamlIndent is the indentation of one nesting level in YAML output.
 const yamlIndent = 2
+
+// yamlUnlimitedWidth turns off line folding: a long value stays on one line,
+// so output is stable under grep and diff.
+const yamlUnlimitedWidth = -1
 
 // WriteYAML writes value as one YAML document indented by two spaces. Field
 // names follow the `yaml` struct tags, and time.Duration values are written
@@ -24,8 +28,10 @@ func writeYAMLStream(w io.Writer, values []any) humane.Error {
 		return nil
 	}
 
-	encoder := yaml.NewEncoder(w)
-	encoder.SetIndent(yamlIndent)
+	encoder, encoderErr := yaml.NewDumper(w, yaml.WithV3Defaults(), yaml.WithIndent(yamlIndent), yaml.WithLineWidth(yamlUnlimitedWidth))
+	if encoderErr != nil {
+		return yamlError(encoderErr)
+	}
 
 	for _, value := range values {
 		if encodeErr := encodeYAML(encoder, value); encodeErr != nil {
@@ -41,13 +47,13 @@ func writeYAMLStream(w io.Writer, values []any) humane.Error {
 }
 
 // encodeYAML converts one value to a node tree and writes it as a document.
-func encodeYAML(encoder *yaml.Encoder, value any) humane.Error {
+func encodeYAML(encoder *yaml.Dumper, value any) humane.Error {
 	node, nodeErr := toNode(value)
 	if nodeErr != nil {
 		return yamlError(nodeErr)
 	}
 
-	if encodeErr := encoder.Encode(node); encodeErr != nil {
+	if encodeErr := encoder.Dump(node); encodeErr != nil {
 		return yamlError(encodeErr)
 	}
 

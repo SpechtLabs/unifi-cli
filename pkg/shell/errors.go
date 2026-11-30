@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
+
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // SyntaxKind tells what is wrong with a line.
@@ -116,55 +118,39 @@ type ScriptError struct {
 	// Number is the one-based number of the failing line.
 	Number int
 
-	// Line is the failing line.
+	// Line is the failing line. It is empty when the script did not fail
+	// at a line but ended in an unfinished state after line Number.
 	Line string
+
+	// Cause is the error of the failing line, with its own advice and
+	// causes.
+	Cause error
 }
 
 // Error implements error.
 func (scriptError ScriptError) Error() string {
+	if scriptError.Line == "" {
+		return fmt.Sprintf("after line %d", scriptError.Number)
+	}
+
 	return fmt.Sprintf("line %d: %s", scriptError.Number, scriptError.Line)
 }
 
-// closest returns the word of known that is nearest to word, or "" when
-// none is within two edits.
-func closest(word string, known []string) string {
-	const maxDistance = 2
-
-	best := ""
-	bestDistance := maxDistance + 1
-
-	for _, candidate := range known {
-		distance := editDistance(strings.ToLower(word), strings.ToLower(candidate))
-		if distance < bestDistance {
-			best, bestDistance = candidate, distance
-		}
-	}
-
-	return best
+// Unwrap returns the error of the failing line, so that the reason behind
+// it and its advice stay reachable.
+//
+//nolint:golint-sl,nolintlint // humaneerror: Unwrap has the signature errors.Unwrap looks for; golint-sl honors the directive itself, which nolintlint then takes for unused
+func (scriptError ScriptError) Unwrap() error {
+	return scriptError.Cause
 }
 
-// editDistance returns the Levenshtein distance between two words.
-func editDistance(left, right string) int {
-	previous := make([]int, len(right)+1)
-	for index := range previous {
-		previous[index] = index
+// closest returns the keyword a mistyped word was probably meant to be, or
+// "" when none is near.
+func closest(word string, known []string) string {
+	suggestion, found := format.Closest(word, known, format.SuggestDistance)
+	if !found {
+		return ""
 	}
 
-	for row := 1; row <= len(left); row++ {
-		current := make([]int, len(right)+1)
-		current[0] = row
-
-		for column := 1; column <= len(right); column++ {
-			cost := 1
-			if left[row-1] == right[column-1] {
-				cost = 0
-			}
-
-			current[column] = min(previous[column]+1, current[column-1]+1, previous[column-1]+cost)
-		}
-
-		previous = current
-	}
-
-	return previous[len(right)]
+	return suggestion
 }

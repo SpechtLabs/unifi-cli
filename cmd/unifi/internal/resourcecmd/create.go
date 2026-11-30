@@ -2,6 +2,7 @@ package resourcecmd
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"maps"
@@ -11,10 +12,11 @@ import (
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
+	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 )
@@ -42,7 +44,7 @@ func newCreateCommand(config *config) *cobra.Command {
 			fmt.Sprintf("The quickest way to a valid spec is an existing object:\n`%s get <%s> --output yaml`.", config.path(), config.argument),
 		Example: config.example(
 			strings.TrimSpace("create "+config.quotedName()+" "+config.examples.Create),
-			"create "+config.quotedName()+" -f "+descriptor.Plural+".yaml",
+			"create "+config.quotedName()+" --filename "+descriptor.Plural+".yaml",
 			"create "+config.quotedName()+" -f - < spec.yaml",
 		),
 		Args: support.RangeArgs(0, config.argument),
@@ -51,8 +53,16 @@ func newCreateCommand(config *config) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVarP(&cfg.file, "file", "f", "", "read the object from a manifest or spec `file`; - reads standard input")
-	_ = cmd.MarkFlagFilename("file", "yaml", "yml", "json")
+	cmd.Flags().StringVarP(&cfg.file, "filename", "f", "", "read the object from a manifest or spec `file`; - reads standard input")
+	_ = cmd.MarkFlagFilename("filename", "yaml", "yml", "json")
+
+	// --file was the flag's name before it was aligned with apply and diff.
+	cmd.Flags().StringVar(&cfg.file, "file", "", "read the object from a manifest or spec `file`")
+	_ = cmd.Flags().MarkDeprecated("file", "use --filename (-f) instead")
+
+	addForceFlag(cmd)
+	support.AddYesFlag(cmd)
+	config.addSecretFlags(cmd)
 
 	config.addPatchFlags(cmd, &cfg.patch, false)
 
@@ -86,6 +96,8 @@ func runCreate(cmd *cobra.Command, config *config, cfg *createConfig, args []str
 			fmt.Sprintf("Pass it as the argument: `%s create <%s>`.", config.path(), config.argument))
 	}
 
+	defer scope.Working("Creating the " + config.descriptor.Singular).Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
@@ -95,37 +107,19 @@ func runCreate(cmd *cobra.Command, config *config, cfg *createConfig, args []str
 		return patchErr
 	}
 
-	existing, listErr := config.list(scope.Context(), session)
-	if listErr != nil {
-		return listErr
+	// --set-stdin goes first: what it supplies may be the very secret the
+	// kind requires.
+	if stdinErr := config.applySetStdin(scope, &cfg.patch, spec, cfg.file == manifest.StdinPath); stdinErr != nil {
+		return stdinErr
 	}
 
-	delete(spec, config.descriptor.NameField)
-
-	// A manifest printed without --show-secrets cannot create an object:
-	// there is no existing secret to keep.
-	spec, secretErr := manifest.Unredact(spec, nil, "new "+config.label(name))
-	if secretErr != nil {
+	if secretErr := config.applySecrets(scope, nil, spec, cfg.file == manifest.StdinPath); secretErr != nil {
 		return secretErr
 	}
 
-	desired := api.Manifest{
-		APIVersion: api.APIVersion,
-		Kind:       config.descriptor.Kind,
-		Metadata:   api.Metadata{Name: name, Site: session.Site.Name},
-		Spec:       spec,
-	}
-
-	if existsErr := config.unused(desired, existing, session.Site.Name); existsErr != nil {
-		return existsErr
-	}
-
-	// Without a schema, an object the controller already has is the best
-	// reference for what the fields of this kind hold.
-	if len(existing) > 0 {
-		if typeErr := manifest.CheckTypes(spec, existing[0].Spec, "new "+config.label(name)); typeErr != nil {
-			return typeErr
-		}
+	desired, checkErr := config.checkedNew(scope, session, name, spec)
+	if checkErr != nil {
+		return checkErr
 	}
 
 	created, createErr := session.Client.CreateResource(scope.Context(), session.Site, config.descriptor, desired)
@@ -133,8 +127,27 @@ func runCreate(cmd *cobra.Command, config *config, cfg *createConfig, args []str
 		return createErr
 	}
 
-	return scope.Success(shown(created), fmt.Sprintf("Created the %s.", config.label(name)),
+	message := fmt.Sprintf("Created the %s.", config.label(name))
+
+	return scope.Acted(config.acted(support.StatusOK, verbCreate, created, nil, message),
 		fmt.Sprintf("Inspect it with `%s describe %s`.", config.path(), shellQuote(name)))
+}
+
+// reference returns the objects a new one is compared with: the summaries of
+// the kind and, for a kind whose summaries leave fields out, one object in
+// full. That one request is what makes the field and type checks worth
+// having; when it fails, the summaries alone have to do.
+func (config *config) reference(ctx context.Context, session app.Session, summaries []api.Manifest) []api.Manifest {
+	if len(summaries) == 0 || config.descriptor.Family != resource.FamilyIntegration {
+		return summaries
+	}
+
+	full, getErr := session.Client.GetResource(ctx, session.Site, config.descriptor, summaries[0].Metadata.ID)
+	if getErr != nil {
+		return summaries
+	}
+
+	return append(slices.Clone(summaries), full)
 }
 
 // withDefaults returns the kind's create defaults overlaid with a spec.
@@ -165,6 +178,54 @@ func overlay(target, source map[string]any) {
 
 		target[key] = value
 	}
+}
+
+// checkedNew returns the manifest of a new object after every check that can
+// be made before asking the controller: its secrets are real, no object has
+// its identity, and its fields are the kind's, with the kind's types.
+func (config *config) checkedNew(scope *support.Scope, session app.Session, name string, spec map[string]any) (api.Manifest, humane.Error) {
+	existing, listErr := config.summaries(scope.Context(), session)
+	if listErr != nil {
+		return api.Manifest{}, listErr
+	}
+
+	delete(spec, config.descriptor.NameField)
+
+	label := "new " + config.label(name)
+
+	// A manifest printed without --show-secrets cannot create an object:
+	// there is no existing secret to keep.
+	spec, secretErr := manifest.Unredact(spec, nil, label)
+	if secretErr != nil {
+		return api.Manifest{}, secretErr
+	}
+
+	desired := api.Manifest{
+		APIVersion: api.APIVersion,
+		Kind:       config.descriptor.Kind,
+		Metadata:   api.Metadata{Name: name, Site: session.Site.Name},
+		Spec:       spec,
+	}
+
+	if existsErr := config.unused(desired, existing, session.Site.Name); existsErr != nil {
+		return api.Manifest{}, existsErr
+	}
+
+	// Without a schema, an object the controller already has is the best
+	// reference for what the fields of this kind are and hold.
+	reference := config.reference(scope.Context(), session, existing)
+
+	if fieldErr := config.checkFields(scope, label, spec, reference); fieldErr != nil {
+		return api.Manifest{}, fieldErr
+	}
+
+	if len(reference) > 0 {
+		if typeErr := manifest.CheckTypes(spec, reference[len(reference)-1].Spec, label); typeErr != nil {
+			return api.Manifest{}, typeErr
+		}
+	}
+
+	return desired, nil
 }
 
 // unused checks that no object with the identity of the new one exists.

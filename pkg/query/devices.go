@@ -23,7 +23,10 @@ func FindDevice(devices []api.Device, reference string) (api.Device, humane.Erro
 		})
 	}
 
-	index, resolveErr := resolve("device", "unifi devices get", reference, candidates)
+	index, resolveErr := resolve(kind{
+		noun: "device", plural: "devices", listCommand: "unifi devices get",
+		identifiers: "name, MAC address, IP address or ID", distinct: "the full name or the MAC address",
+	}, reference, candidates)
 	if resolveErr != nil {
 		return api.Device{}, resolveErr
 	}

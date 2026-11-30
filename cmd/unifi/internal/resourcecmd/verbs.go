@@ -9,6 +9,7 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // The names of the standard verbs.
@@ -93,11 +94,7 @@ func (config *config) title() string {
 
 // sentenceStart returns text with its first letter in upper case.
 func sentenceStart(text string) string {
-	if text == "" {
-		return ""
-	}
-
-	return strings.ToUpper(text[:1]) + text[1:]
+	return format.Sentence(text)
 }
 
 // label names one object in a message, for example `network "IoT"`.

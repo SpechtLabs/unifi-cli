@@ -5,5 +5,5 @@ exit: 1
 ✗ No device matches "Attic Switch".
 
   Advice:
-    • List them with `unifi devices get`.
+    • List the devices with `unifi devices get`.
     • Refer to it by name, MAC address, IP address or ID.

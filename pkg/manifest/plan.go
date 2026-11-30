@@ -56,6 +56,10 @@ type Plan struct {
 
 	// Steps lists the steps in execution order.
 	Steps []Step `json:"steps" yaml:"steps"`
+
+	// Warnings lists what looks wrong but does not stop the plan, such as
+	// a nested field no existing object has.
+	Warnings []string `json:"warnings,omitempty" yaml:"warnings,omitempty"`
 }
 
 // Count returns the number of steps with the given action.
@@ -83,6 +87,15 @@ type PlanOptions struct {
 	// never singleton, read-only or ephemeral kinds or objects the system
 	// defines.
 	Prune bool
+
+	// Force sends top-level fields that no existing object of a kind has.
+	// Without it such a field fails the plan: it is far more often a typo
+	// than a field the controller knows and no object uses.
+	Force bool
+
+	// KnownFields names further top-level fields per kind that are not to
+	// be taken for typos, such as the ones a command has typed flags for.
+	KnownFields map[api.Kind][]string
 }
 
 // MakePlan compares the manifests with the site and returns the steps that
@@ -90,37 +103,29 @@ type PlanOptions struct {
 func MakePlan(ctx context.Context, client unifi.Client, site api.Site, registry resource.Registry, desired []api.Manifest, options PlanOptions) (Plan, humane.Error) {
 	plan := Plan{Site: site, Steps: []Step{}}
 	deletes := []Step{}
-	references := newReferenceIndex(client, site, registry)
 
-	for _, descriptor := range registry.All() {
-		wanted := ofKind(desired, descriptor.Kind)
-		if len(wanted) == 0 {
-			continue
-		}
+	if strayErr := checkKinds(desired, registry); strayErr != nil {
+		return Plan{}, strayErr
+	}
 
-		existing, listErr := client.ListResources(ctx, site, descriptor)
-		if listErr != nil {
-			return Plan{}, humane.Wrap(listErr, fmt.Sprintf("The existing %s could not be listed.", descriptor.HumanPlural()),
-				"Check the connection with `unifi sites get`.",
-				"Run the command again; planning changes nothing on the controller.")
-		}
+	planned := slices.DeleteFunc(registry.All(), func(descriptor resource.Descriptor) bool {
+		return len(ofKind(desired, descriptor.Kind)) == 0
+	})
 
-		steps, matched, kindErr := planKind(descriptor, wanted, existing)
+	// Every kind the manifests touch is listed once, a few kinds at a time;
+	// planning, type checks and reference checks all work from that.
+	listing := newSiteListing(ctx, client, site, registry, planned)
+	references := newReferenceIndex(listing)
+
+	for _, descriptor := range planned {
+		steps, pruned, warnings, kindErr := planListedKind(ctx, descriptor, ofKind(desired, descriptor.Kind), listing, references, options)
 		if kindErr != nil {
 			return Plan{}, kindErr
 		}
 
-		for _, step := range steps {
-			if referenceErr := checkReferences(ctx, references, step, existing); referenceErr != nil {
-				return Plan{}, referenceErr
-			}
-		}
-
 		plan.Steps = append(plan.Steps, steps...)
-
-		if options.Prune && prunable(descriptor) {
-			deletes = append(deletes, pruneSteps(descriptor, existing, matched)...)
-		}
+		plan.Warnings = append(plan.Warnings, warnings...)
+		deletes = append(deletes, pruned...)
 	}
 
 	// Deletes run last and in reverse catalog order, so that objects are
@@ -131,24 +136,103 @@ func MakePlan(ctx context.Context, client unifi.Client, site api.Site, registry 
 	return plan, nil
 }
 
+// planListedKind plans one kind from its listing: the steps for the wanted
+// manifests, the deletions pruning adds, and the warnings.
+func planListedKind(ctx context.Context, descriptor resource.Descriptor, wanted []api.Manifest, listing *siteListing, references *referenceIndex, options PlanOptions) (steps, pruned []Step, warnings []string, failure humane.Error) {
+	existing, listErr := listing.existing(descriptor.Kind)
+	if listErr != nil {
+		return nil, nil, nil, humane.Wrap(listErr, fmt.Sprintf("The existing %s could not be listed.", descriptor.HumanPlural()),
+			"Check the connection with `unifi sites get`.",
+			"Run the command again; planning changes nothing on the controller.")
+	}
+
+	steps, matched, kindErr := planKind(descriptor, wanted, existing)
+	if kindErr != nil {
+		return nil, nil, nil, kindErr
+	}
+
+	warnings, fieldErr := checkKindFields(descriptor, wanted, existing, options)
+	if fieldErr != nil {
+		return nil, nil, nil, fieldErr
+	}
+
+	held := heldReferences(existing)
+
+	for _, step := range steps {
+		if referenceErr := checkReferences(ctx, references, step, held); referenceErr != nil {
+			return nil, nil, nil, referenceErr
+		}
+	}
+
+	if options.Prune && prunable(descriptor) {
+		pruned = pruneSteps(descriptor, existing, matched)
+	}
+
+	return steps, pruned, warnings, nil
+}
+
 // checkReferences fails a step that would write a reference to an object
 // the site does not have. For an update only the fields that change are
 // looked at: what the object already holds is the controller's business.
-func checkReferences(ctx context.Context, references *referenceIndex, step Step, existing []api.Manifest) humane.Error {
+func checkReferences(ctx context.Context, references *referenceIndex, step Step, held map[string]bool) humane.Error {
 	switch step.Action {
 	case ActionCreate:
-		return references.check(ctx, step.Descriptor, step.Name, step.Manifest.Spec, existing)
+		return references.check(ctx, step.Descriptor, step.Name, step.Manifest.Spec, held)
 	case ActionUpdate:
 		changed := map[string]any{}
 
 		for _, change := range step.Changes {
-			if value, present := lookup(step.Manifest.Spec, change.Path); present {
+			if value, present := Lookup(step.Manifest.Spec, change.Path); present {
 				changed[change.Path] = value
 			}
 		}
 
-		return references.checkPaths(ctx, step.Descriptor, step.Name, changed, existing)
+		return references.checkPaths(ctx, step.Descriptor, step.Name, changed, held)
 	case ActionDelete, ActionUnchanged:
+	}
+
+	return nil
+}
+
+// checkKindFields refuses manifests with top-level fields no existing object
+// of the kind has, unless forced, and returns warnings for unknown nested
+// fields.
+func checkKindFields(descriptor resource.Descriptor, wanted, existing []api.Manifest, options PlanOptions) ([]string, humane.Error) {
+	known := KnownFields(descriptor, existing, options.KnownFields[descriptor.Kind])
+	warnings := []string{}
+
+	for _, manifest := range wanted {
+		label := fmt.Sprintf("%s %q", descriptor.Singular, manifest.Metadata.Name)
+		check := CheckFields(manifest.Spec, known)
+
+		if fieldErr := check.Error(label, "--force"); fieldErr != nil && !options.Force {
+			return nil, fieldErr
+		}
+
+		warnings = append(warnings, check.Warnings(label)...)
+	}
+
+	return warnings, nil
+}
+
+// checkKinds fails when a manifest's kind is not one planning will look at.
+// Decoded manifests always carry a catalog kind; one built otherwise must
+// not be dropped in silence and reported as "nothing to change".
+func checkKinds(desired []api.Manifest, registry resource.Registry) humane.Error {
+	for _, document := range desired {
+		descriptor, known := registry.Lookup(string(document.Kind))
+		if known && descriptor.Kind == document.Kind {
+			continue
+		}
+
+		advice := []string{fmt.Sprintf("Use one of: %s.", strings.Join(registry.Kinds(), ", "))}
+		if known {
+			advice = append([]string{fmt.Sprintf("Did you mean `kind: %s`?", descriptor.Kind)}, advice...)
+		}
+
+		return humane.New(
+			fmt.Sprintf("The manifest %q has the kind %q, which cannot be planned.", document.Metadata.Name, document.Kind),
+			advice...)
 	}
 
 	return nil
@@ -243,9 +327,33 @@ func planOne(descriptor resource.Descriptor, manifest api.Manifest, existing []a
 
 	merged := actual
 	merged.Spec = merge(actualSpec, wantedSpec)
+
+	// An object the controller already runs is only held to its kind's
+	// requirements where this plan touches them: not every controller
+	// hands a stored secret back, and its absence from a read is no proof
+	// that it is missing.
+	if touchesRequired(descriptor, changes) {
+		if requiredErr := CheckRequired(descriptor, merged.Spec, label); requiredErr != nil {
+			return Step{}, requiredErr
+		}
+	}
 	step.Action, step.Manifest, step.Changes = ActionUpdate, merged, RedactChanges(changes)
 
 	return step, nil
+}
+
+// touchesRequired reports whether changes concern a field one of the kind's
+// requirements is about.
+func touchesRequired(descriptor resource.Descriptor, changes []Change) bool {
+	for _, requirement := range descriptor.Required {
+		for _, change := range changes {
+			if change.Path == requirement.Path || change.Path == requirement.WhenPath {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // planCreate plans the creation of an object that does not exist yet.
@@ -264,6 +372,10 @@ func planCreate(descriptor resource.Descriptor, manifest api.Manifest, step Step
 	spec, secretErr := Unredact(withName(descriptor, manifest), nil, "new "+label)
 	if secretErr != nil {
 		return Step{}, secretErr
+	}
+
+	if requiredErr := CheckRequired(descriptor, spec, "new "+label); requiredErr != nil {
+		return Step{}, requiredErr
 	}
 
 	// Without a schema, an object the controller already has is the best
@@ -325,7 +437,7 @@ func ofKind(manifests []api.Manifest, kind api.Kind) []api.Manifest {
 	matching := []api.Manifest{}
 
 	for _, manifest := range manifests {
-		if strings.EqualFold(string(manifest.Kind), string(kind)) {
+		if manifest.Kind == kind {
 			matching = append(matching, manifest)
 		}
 	}

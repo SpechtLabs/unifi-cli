@@ -185,6 +185,8 @@ func (prompter *TerminalPrompter) Confirm(ctx context.Context, request ConfirmRe
 
 // run shows one question until it is answered or dismissed.
 func (prompter *TerminalPrompter) run(ctx context.Context, model tea.Model) (tea.Model, humane.Error) {
+	prompter.scope.StopProgress()
+
 	programOptions := []tea.ProgramOption{
 		tea.WithContext(ctx),
 		tea.WithInput(prompter.scope.Cmd.InOrStdin()),

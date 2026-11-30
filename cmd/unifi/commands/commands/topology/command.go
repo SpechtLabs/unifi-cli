@@ -16,9 +16,11 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
 
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/completion"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
+	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 	"github.com/spechtlabs/unifi-cli/pkg/topology"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	topologyview "github.com/spechtlabs/unifi-cli/pkg/tui/views/topology"
@@ -110,63 +112,115 @@ func run(cmd *cobra.Command, cfg *config) error {
 		}
 	}
 
+	if !cfg.watch || scope.Structured() {
+		return cfg.frame(scope, layout)
+	}
+
+	// The live view opens before anything slow happens: the keychain and
+	// the controller are only touched by its connector, once the first
+	// frame is on screen.
+	contextName, site, previewErr := scope.Preview()
+	if previewErr != nil {
+		return previewErr
+	}
+
+	// The same theme for the other background: what `c` switches to, and
+	// what the view follows when the terminal reports a change.
+	alternate := scope.ThemeForBackground(scope.Theme.Scheme == theme.Light)
+
+	return scope.RunLiveView(topologyview.NewModel(
+		topologyview.WithTheme(scope.Theme),
+		topologyview.WithAlternateTheme(alternate),
+		topologyview.WithSchemeDetection(scope.SchemeIsAuto()),
+		topologyview.WithRefresh(refresh),
+		topologyview.WithClients(cfg.clients),
+		topologyview.WithLayout(layout),
+		topologyview.WithContextName(contextName),
+		topologyview.WithSiteName(site.Name),
+		topologyview.WithConnector(cfg.connector(scope)),
+	))
+}
+
+// frame draws the topology once, or emits the tree.
+func (cfg *config) frame(scope *support.Scope, layout topologyview.Layout) error {
+	defer scope.Working("Mapping the network").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	if !cfg.watch || scope.Structured() {
-		data, fetchErr := fetch(scope.Context(), scope, session, cfg.clients)
-		if fetchErr != nil {
-			return fetchErr
-		}
-
-		tree := topology.Build(data.Devices, data.Clients, topology.Options{Clients: cfg.clients})
-
-		return scope.Emit(tree, func() string {
-			return topologyview.Render(scope.Theme, topologyview.Site{Tree: tree, WANs: data.WANs},
-				scope.WidthOr(support.DefaultWidth), topologyview.Options{Layout: layout})
-		})
+	data, fetchErr := fetch(scope.Context(), scope, session, cfg.clients)
+	if fetchErr != nil {
+		return fetchErr
 	}
 
-	ctx := scope.Context()
-	themes, themeIndex := scope.ThemeChoices()
+	tree := topology.Build(data.devices, data.clients, topology.Options{Clients: cfg.clients})
 
-	alternate := themes[themeIndex].Light
-	if scope.Theme.Scheme == theme.Light {
-		alternate = themes[themeIndex].Dark
-	}
+	return scope.Emit(tree, func() string {
+		return topologyview.Render(scope.Theme, topologyview.Site{Tree: tree, WANs: data.wans},
+			scope.WidthOr(support.DefaultWidth), topologyview.Options{Layout: layout})
+	})
+}
 
-	return scope.RunProgram(topologyview.NewModel(
-		topologyview.WithTheme(scope.Theme),
-		topologyview.WithAlternateTheme(alternate),
-		topologyview.WithRefresh(refresh),
-		topologyview.WithClients(cfg.clients),
-		topologyview.WithLayout(layout),
-		topologyview.WithContextName(session.Resolved.Context.Name),
-		topologyview.WithSiteName(session.Site.Name),
-		topologyview.WithLoader(func() tea.Cmd {
-			return func() tea.Msg {
-				data, fetchErr := fetch(ctx, scope, session, true)
-
-				return topologyview.LoadedMsg{Data: data, Err: fetchErr}
+// connector returns the command the live view connects with: it resolves
+// the session and hands the view its loader and its cache. The view uses
+// the dashboard's loader limited to what it draws: the devices, the clients
+// and the WANs arrive independently, and the last snapshot is drawn at once
+// on the next start.
+func (cfg *config) connector(scope *support.Scope) func() tea.Cmd {
+	return func() tea.Cmd {
+		return func() tea.Msg {
+			session, sessionErr := scope.Session()
+			if sessionErr != nil {
+				return topologyview.ConnectedMsg{Err: sessionErr}
 			}
-		}),
-	))
+
+			ctx := scope.Context()
+
+			caches := cfg.snapshotCache
+			if caches == nil {
+				caches = scope.Snapshots(session, support.SnapshotTopology)
+			}
+
+			// Only what the topology draws is fetched: the devices, the
+			// clients and the statistics that carry the WANs.
+			topologyParts := []dashboard.Part{dashboard.PartDevices, dashboard.PartClients, dashboard.PartStats}
+			stream := support.StreamSnapshots(ctx, scope.DashboardLoader(session, topologyParts...), caches)
+
+			return topologyview.ConnectedMsg{
+				ContextName: session.Resolved.Context.Name,
+				SiteName:    session.Site.Name,
+				Load: topologyview.StreamLoader(func(deliver func(dashboard.Snapshot)) (dashboard.Snapshot, humane.Error) {
+					return stream(session.Site, deliver)
+				}),
+				Lookup: topologyview.CacheLookup(func() (dashboard.Snapshot, bool) {
+					return support.CachedSnapshot(ctx, caches, session.Site)
+				}),
+			}
+		}
+	}
+}
+
+// siteData is what a single frame of the topology is drawn from.
+type siteData struct {
+	devices []api.Device
+	clients []api.Client
+	wans    []api.WAN
 }
 
 // fetch loads what the topology draws: the devices, the clients when they
 // are wanted, and the WANs. The WANs only decorate the diagram, so failing
 // to load them is logged instead of failing the command.
-func fetch(ctx context.Context, scope *support.Scope, session app.Session, withClients bool) (topologyview.Data, humane.Error) {
-	data := topologyview.Data{FetchedAt: scope.App.Now()}
+func fetch(ctx context.Context, scope *support.Scope, session app.Session, withClients bool) (siteData, humane.Error) {
+	data := siteData{}
 
 	devices, devicesErr := session.Client.Devices(ctx, session.Site)
 	if devicesErr != nil {
 		return data, devicesErr
 	}
 
-	data.Devices = devices
+	data.devices = devices
 
 	if withClients {
 		clients, clientsErr := session.Client.Clients(ctx, session.Site)
@@ -174,7 +228,7 @@ func fetch(ctx context.Context, scope *support.Scope, session app.Session, withC
 			return data, clientsErr
 		}
 
-		data.Clients = clients
+		data.clients = clients
 	}
 
 	stats, statsErr := session.Client.Stats(ctx, session.Site)
@@ -184,7 +238,7 @@ func fetch(ctx context.Context, scope *support.Scope, session app.Session, withC
 		return data, nil
 	}
 
-	data.WANs = stats.WANs
+	data.wans = stats.WANs
 
 	return data, nil
 }

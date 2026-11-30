@@ -1,4 +1,4 @@
-NAME        EMAIL                                        ROLE           SUPER ADMIN  LAST LOGIN  LAST LOGIN AT     ID
-admin       admin@example.net                            Administrator  yes             35m ago  2026-03-14 19:55  b18056bff47ebc25eb71dd53
-viewer      viewer@example.net                           View only      no               3d ago  2026-03-11 16:30  89d71b6e7a647373f59b106b
-contractor  a.very.long.address@contractors.example.net  site-admin     no                never  never             5f0c2d9e1a7b4c3d8e6f0a12
+NAME        EMAIL                                        ROLE           SUPER ADMIN  LAST LOGIN  LAST LOGIN AT        ID
+admin       admin@example.net                            Administrator  yes             35m ago  2026-03-14 19:55:00  b18056bff47ebc25eb71dd53
+viewer      viewer@example.net                           View only      no               3d ago  2026-03-11 16:30:00  89d71b6e7a647373f59b106b
+contractor  a.very.long.address@contractors.example.net  site-admin     no                never  -                    5f0c2d9e1a7b4c3d8e6f0a12

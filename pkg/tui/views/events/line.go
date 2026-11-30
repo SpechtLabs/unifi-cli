@@ -24,10 +24,10 @@ func Line(lineTheme theme.Theme, event api.Event, width int, options Options) st
 	leadTone := CategoryTone(event.Category)
 
 	if options.Audit {
-		lead, leadTone = orPlaceholder(event.Actor), theme.ToneText
+		lead, leadTone = format.OrPlaceholder(event.Actor), theme.ToneText
 	}
 
-	line := lineTheme.Style(theme.ToneMuted).Render(timestamp(event.Time, options.Now)) + "  " +
+	line := lineTheme.Style(theme.ToneMuted).Render(format.Timestamp(event.Time, options.Now.Location())) + "  " +
 		status.Mark(lineTheme, tone) + " " +
 		lineTheme.Style(leadTone).Render(format.PadRight(lead, categoryWidth)) + "  " +
 		lineTheme.Style(messageTone(event.Severity)).Render(event.Message)

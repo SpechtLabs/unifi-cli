@@ -12,4 +12,5 @@
   quit     Leave the shell
   logout   Leave the shell
   help     Explain how the shell works
+  clear    Clear the screen
   do       Run an exec-mode command without leaving this mode

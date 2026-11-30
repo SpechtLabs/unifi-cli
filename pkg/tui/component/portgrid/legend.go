@@ -22,10 +22,12 @@ const (
 type state string
 
 const (
-	stateTenGigabit   state = "10G"
-	stateMultiGigabit state = "2.5G"
-	stateGigabit      state = "1G"
-	stateFast         state = "100M"
+	// The speed tiers are named the way format.Speed names link speeds,
+	// so that the legend and a port table next to it use the same words.
+	stateTenGigabit   state = "10 GbE"
+	stateMultiGigabit state = "2.5 GbE"
+	stateGigabit      state = "1 GbE"
+	stateFast         state = "100 FE"
 	stateDown         state = "down"
 	stateDisabled     state = "disabled"
 )
@@ -77,14 +79,18 @@ func (current state) tone() theme.Tone {
 // own glyph, so that the tiers can be told apart without color: on a
 // monochrome terminal, in a log file, or by someone who cannot tell the
 // colors apart. The faster the link, the fuller the glyph.
+//
+// The ASCII set is chosen to be read without the legend: a ramp from a full
+// "#" down to a "-" for links, a "." for a port without link, an "x" for a
+// disabled one.
 func (current state) glyph(glyphs theme.Glyphs) string {
 	ascii := glyphs.Set == theme.GlyphsASCII
 
 	switch current {
 	case stateDown:
-		return glyphs.PortDown
+		return pick(ascii, ".", glyphs.PortDown)
 	case stateDisabled:
-		return glyphs.PortDisabled
+		return pick(ascii, "x", glyphs.PortDisabled)
 	case stateTenGigabit:
 		return pick(ascii, "#", "█")
 	case stateMultiGigabit:
@@ -92,10 +98,16 @@ func (current state) glyph(glyphs theme.Glyphs) string {
 	case stateGigabit:
 		return pick(ascii, "+", "▄")
 	case stateFast:
-		return pick(ascii, ":", "▂")
+		return pick(ascii, "-", "▂")
 	}
 
 	return glyphs.PortUp
+}
+
+// poeMark returns the mark of a port that delivers power: the theme's
+// lightning, or in ASCII a "p", which says "power" on its own.
+func poeMark(glyphs theme.Glyphs) string {
+	return pick(glyphs.Set == theme.GlyphsASCII, "p", glyphs.Lightning)
 }
 
 // pick returns the ASCII or the Unicode form of a glyph.
@@ -129,7 +141,7 @@ func (grid Grid) legend(ports []Port, width int) string {
 	}
 
 	if poe {
-		entries = append(entries, grid.theme.Style(theme.ToneWarning).Render(grid.theme.Glyphs.Lightning)+" "+muted.Render("PoE"))
+		entries = append(entries, grid.theme.Style(theme.ToneWarning).Render(poeMark(grid.theme.Glyphs))+" "+muted.Render("PoE"))
 	}
 
 	if uplink {

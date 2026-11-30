@@ -90,7 +90,7 @@ func connectionPairs(client api.Client, options Options) []keyvalue.Pair {
 	}
 
 	if client.Experience > 0 {
-		pairs = append(pairs, keyvalue.Toned("Experience", strconv.Itoa(client.Experience)+"%", ExperienceTone(client.Experience)))
+		pairs = append(pairs, keyvalue.Toned("Experience", format.Percent(float64(client.Experience)), ExperienceTone(client.Experience)))
 	}
 
 	return pairs

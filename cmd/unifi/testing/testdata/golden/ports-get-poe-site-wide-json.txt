@@ -1,0 +1,34 @@
+$ unifi ports get --poe -o json   # first 30 lines of standard output
+exit: 0
+--- stdout ---
+[
+  {
+    "device": "Core Switch",
+    "mac": "02:15:6d:00:01:02",
+    "model": "USW Pro Max 24 PoE",
+    "poeWatts": 68.86,
+    "ports": [
+      {
+        "idx": 18,
+        "name": "Office Switch",
+        "up": true,
+        "enabled": true,
+        "connector": "RJ45",
+        "speedMbps": 2500,
+        "maxSpeedMbps": 2500,
+        "fullDuplex": true,
+        "poeCapable": true,
+        "poeMode": "auto",
+        "poeActive": true,
+        "poeWatts": 38.5,
+        "profile": "Trunk",
+        "nativeNetwork": "Default",
+        "uplink": false,
+        "txBytes": 508690000000,
+        "rxBytes": 145510000000,
+        "txRateBps": 19866000,
+        "rxRateBps": 4527000,
+        "connectedTo": "Office Switch"
+      },
+      {
+--- stderr ---

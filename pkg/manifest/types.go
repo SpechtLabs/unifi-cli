@@ -29,7 +29,7 @@ func CheckTypes(desired, reference map[string]any, label string) humane.Error {
 	return humane.New(
 		fmt.Sprintf("The field %q of the %s is %s, but the controller keeps %s there.", path, label, got, want),
 		fmt.Sprintf("Change %q to %s.", path, want),
-		"Compare the field with an existing object: `describe` shows every field with its value.")
+		"Compare the field with an existing object: `get <name> --output yaml` shows every field with its value.")
 }
 
 // typeMismatch returns the path of the first field whose class differs from

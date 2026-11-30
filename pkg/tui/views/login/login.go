@@ -72,6 +72,11 @@ type Result struct {
 	// CredentialStore names the backend that keeps the API key.
 	CredentialStore string `json:"credentialStore" yaml:"credentialStore"`
 
+	// SessionStored reports that the session of a sign-in with e-mail and
+	// password was stored next to the API key, so that `unifi logout` can
+	// revoke the key the sign-in created.
+	SessionStored bool `json:"sessionStored" yaml:"sessionStored"`
+
 	// Contexts lists the contexts that were created.
 	Contexts []Context `json:"contexts" yaml:"contexts"`
 }
@@ -132,13 +137,17 @@ func Success(successTheme theme.Theme, result Result, width int) string {
 	if len(result.Contexts) == 1 {
 		created := result.Contexts[0]
 		headline = fmt.Sprintf("Signed in. The context %q is ready.", created.Name)
-		body = keyvalue.New(successTheme, keyvalue.WithPairs(
+		stored := storedPairs(result)
+		pairs := make([]keyvalue.Pair, 0, len(stored)+4)
+		pairs = append(pairs,
 			keyvalue.Item(targetLabel(result.Mode), created.Target),
-			keyvalue.Item("Site", orPlaceholder(created.Site)),
+			keyvalue.Item("Site", format.OrPlaceholder(created.Site)),
 			keyvalue.Item("Account", result.Account+" ("+accountType(result.Mode)+")"),
-			keyvalue.Item("API key", "stored in the "+result.CredentialStore+" credential store"),
-			keyvalue.Toned("Current context", currentContext(result), theme.TonePrimary),
-		)).Render(width)
+		)
+		pairs = append(pairs, stored...)
+		pairs = append(pairs, keyvalue.Toned("Current context", currentContext(result), theme.TonePrimary))
+
+		body = keyvalue.New(successTheme, keyvalue.WithPairs(pairs...)).Render(width)
 	}
 
 	return layout.Rows(1,
@@ -166,7 +175,7 @@ func contextTable(successTheme theme.Theme, result Result, width int) string {
 			table.Toned(marker, theme.TonePrimary),
 			table.Text(created.Name),
 			table.Text(created.Target),
-			table.Toned(orPlaceholder(created.Site), theme.ToneMuted),
+			table.Toned(format.OrPlaceholder(created.Site), theme.ToneMuted),
 		})
 	}
 
@@ -180,10 +189,10 @@ func contextTable(successTheme theme.Theme, result Result, width int) string {
 		table.WithRows(rows...),
 	).Render(width)
 
-	stored := keyvalue.New(successTheme, keyvalue.WithPairs(
-		keyvalue.Item("Account", result.Account+" ("+accountType(result.Mode)+")"),
-		keyvalue.Item("API key", "stored in the "+result.CredentialStore+" credential store"),
-	)).Render(width)
+	stored := keyvalue.New(successTheme, keyvalue.WithPairs(append(
+		[]keyvalue.Pair{keyvalue.Item("Account", result.Account+" ("+accountType(result.Mode)+")")},
+		storedPairs(result)...,
+	)...)).Render(width)
 
 	return layout.Rows(1, contexts, stored)
 }
@@ -217,11 +226,14 @@ func accountType(mode Mode) string {
 	return "cloud"
 }
 
-// orPlaceholder substitutes the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
+// storedPairs tells what the sign-in put into the credential store: the API
+// key, and the UI session when one was kept for revoking the key later.
+func storedPairs(result Result) []keyvalue.Pair {
+	pairs := []keyvalue.Pair{keyvalue.Item("API key", "stored in the "+result.CredentialStore+" credential store")}
+
+	if result.SessionStored {
+		pairs = append(pairs, keyvalue.Item("UI session", "stored with the key, so that `unifi logout` can revoke it"))
 	}
 
-	return value
+	return pairs
 }

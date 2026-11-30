@@ -13,6 +13,10 @@ type config struct {
 	prompter    support.Prompter
 	open        support.Opener
 	hostname    func() (string, error)
+
+	// certificateDir is where pinned certificates are kept; empty means
+	// "certs" in the configuration directory.
+	certificateDir string
 }
 
 // Option configures the login command.
@@ -40,6 +44,11 @@ func WithHostname(hostname func() (string, error)) Option {
 	return func(config *config) { config.hostname = hostname }
 }
 
+// WithCertificateDir overrides where pinned certificates are kept.
+func WithCertificateDir(directory string) Option {
+	return func(config *config) { config.certificateDir = directory }
+}
+
 // newConfig applies the options over the production defaults.
 func newConfig(options ...Option) *config {
 	resolved := &config{}
@@ -60,6 +69,10 @@ func newConfig(options ...Option) *config {
 
 	if resolved.hostname == nil {
 		resolved.hostname = os.Hostname
+	}
+
+	if resolved.certificateDir == "" {
+		resolved.certificateDir = support.PinDirectory(resolved.application)
 	}
 
 	return resolved

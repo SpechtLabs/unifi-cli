@@ -22,8 +22,8 @@ $ unifi settings cybersecure set --mode ids --honeypot=true
 exit: 0
 --- stdout ---
 ✓ Updated CyberSecure.
-  ~ ips.honeypot_enabled: false → true
-  ~ ips.ips_mode: ips → ids
+  ~ Honeypot: false → true
+  ~ Mode: ips → ids
 --- stderr ---
 
 $ unifi settings cybersecure get -o wide

@@ -1,0 +1,7 @@
+NAME                IP             CONNECTION    NETWORK    EXPERIENCE       DOWN        UP    USAGE
+NAS                 192.168.30.10  wired         Servers          100%  38.4 Mbps  4.2 Mbps   2.8 TB
+Living Room Apple…  192.168.20.42  WiFi 5 GHz    IoT               97%  24.6 Mbps  310 kbps  85.2 GB
+Weather Station     192.168.20.61  WiFi 2.4 GHz  IoT               46%     2 kbps    6 kbps    60 MB
+Pixel 9 Pro (Wire…  192.168.90.2   VPN           WireGuard           -   1.2 Mbps   90 kbps   352 MB
+Unknown ESP Device  -              blocked       IoT                 -          -         -        -
+Kindle              192.168.10.77  WiFi 5 GHz    Trusted             -          -         -        -

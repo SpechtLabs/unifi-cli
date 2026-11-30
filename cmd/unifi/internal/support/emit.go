@@ -22,6 +22,8 @@ func (scope *Scope) Structured() bool {
 // nothing else; otherwise it prints what render returns. render is only
 // called for human-readable output.
 func (scope *Scope) Emit(value any, render func() string) humane.Error {
+	scope.StopProgress()
+
 	switch scope.Format {
 	case output.JSON:
 		return output.WriteJSON(scope.Cmd.OutOrStdout(), value)
@@ -39,6 +41,8 @@ func (scope *Scope) Print(rendered string) humane.Error {
 		return nil
 	}
 
+	scope.StopProgress()
+
 	if _, writeErr := fmt.Fprintln(scope.out, rendered); writeErr != nil {
 		return humane.Wrap(writeErr, "The output could not be written.",
 			"Check that the terminal or the pipe the command writes to is still open.")
@@ -53,6 +57,8 @@ func (scope *Scope) Note(rendered string) {
 	if rendered == "" {
 		return
 	}
+
+	scope.StopProgress()
 
 	_, _ = fmt.Fprintln(scope.errOut, rendered)
 }

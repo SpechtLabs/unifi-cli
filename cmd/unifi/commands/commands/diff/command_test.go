@@ -42,7 +42,7 @@ func TestDiff(t *testing.T) {
 		{
 			name: "exits with 0 when the site matches",
 			steps: []resourcetest.Step{
-				{Args: []string{"diff", "-f", "-"}, Stdin: guest, WantStdout: []string{"Site Default", "in sync, 1 object unchanged", "No differences: 1 object in sync."}},
+				{Args: []string{"diff", "-f", "-"}, Stdin: guest, WantStdout: []string{"No differences: 1 object in sync."}, NotStdout: []string{"Site Default", "unchanged"}},
 				{Args: []string{"diff", "-f", "-", "--output", "wide"}, Stdin: guest, WantStdout: []string{`unchanged  Network "Guest"`}},
 			},
 		},
@@ -81,6 +81,29 @@ func TestDiff(t *testing.T) {
 			},
 		},
 		{
+			name: "a manifest is never silently ignored",
+			steps: []resourcetest.Step{
+				{
+					Args: []string{"diff", "-f", "-"}, Stdin: strings.Replace(iot, "kind: Network", "kind: networks", 1), WantCode: support.ExitError,
+					WantStderr: []string{`has the kind "networks", which is not how manifests name a kind.`, "Did you mean `kind: Network`?"},
+				},
+				{Args: []string{"diff", "-f", "-"}, Stdin: strings.Replace(iot, "kind: Network", "kind: wifi", 1), WantCode: support.ExitError, WantStderr: []string{"Did you mean `kind: WifiBroadcast`?"}},
+				{Args: []string{"diff", "-f", "-"}, Stdin: strings.Replace(iot, "kind: Network", "kind: network", 1), WantCode: support.ExitChanges, WantStdout: []string{`~ update  Network "IoT"`}},
+				{Args: []string{"diff", "-f", "-"}, Stdin: "metadata:\n  name: IoT\n", WantCode: support.ExitError, WantStderr: []string{"Document 1 of standard input"}},
+			},
+		},
+		{
+			name: "fields no object has are refused unless forced",
+			steps: []resourcetest.Step{
+				{Args: []string{"diff", "-f", "-"}, Stdin: strings.Replace(iot, "vlanId: 21", "vlanID: 21", 1), WantCode: support.ExitError, WantStderr: []string{`The network "IoT" has the field "vlanID"`, `Did you mean "vlanId" instead of "vlanID"?`, "--force"}},
+				{Args: []string{"diff", "-f", "-", "--force"}, Stdin: strings.Replace(iot, "vlanId: 21", "vlanID: 21", 1), WantCode: support.ExitChanges, WantStdout: []string{"+ vlanID: 21"}},
+				{
+					Args: []string{"diff", "-f", "-"}, Stdin: iot + "  ipv4Configuration:\n    prefixLenght: 24\n", WantCode: support.ExitChanges,
+					WantStderr: []string{`sets "ipv4Configuration.prefixLenght"`}, WantStdout: []string{"ipv4Configuration.prefixLenght"},
+				},
+			},
+		},
+		{
 			name: "exits with 1 when the comparison fails",
 			steps: []resourcetest.Step{
 				{Args: []string{"diff", "-f", "-"}, Stdin: "kind: [\n", WantCode: support.ExitError, WantStderr: []string{"is not valid YAML"}},
@@ -112,7 +135,7 @@ func TestDiffOfExportIsEmpty(t *testing.T) {
 	env.Stdin = exported.Stdout
 
 	result := env.RunCommands(t, build, "diff", "-f", "-")
-	if result.Code != support.ExitOK || !strings.Contains(result.Stdout, "No differences") || !strings.Contains(result.Stdout, "Site Lake House") {
+	if result.Code != support.ExitOK || !strings.Contains(result.Stdout, "No differences") {
 		t.Errorf("the diff of an export is not empty (exit code %d):\n%s\n%s", result.Code, result.Stdout, result.Stderr)
 	}
 

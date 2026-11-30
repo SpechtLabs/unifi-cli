@@ -75,7 +75,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi firewall groups create Cameras --type address-group --members 192.168.20.31,192.168.20.32
-unifi firewall groups create Cameras -f firewall-groups.yaml
+unifi firewall groups create Cameras --filename firewall-groups.yaml
 unifi firewall groups create Cameras -f - < spec.yaml
 ```
 
@@ -83,10 +83,13 @@ unifi firewall groups create Cameras -f - < spec.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--members <strings>` | addresses, subnets or ports in the group (comma-separated) |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--type <string>` | what the group holds: address-group, ipv6-address-group, port-group |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall groups delete
 
@@ -132,8 +135,10 @@ unifi firewall groups describe <name> [flags]
 
 Show every field of one firewall group.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi firewall groups set <name> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi firewall groups set <name> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -187,7 +192,9 @@ unifi firewall groups edit Cameras   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall groups get
 
@@ -212,7 +219,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, type, members,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, members,
 or any field path.
 
 **Examples**
@@ -229,7 +236,7 @@ unifi firewall groups get --output yaml > firewall-groups.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -252,7 +259,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi firewall groups describe <name>`.
+Find the field paths with `unifi firewall groups get <name> --output yaml`.
 
 **Examples**
 
@@ -267,11 +274,14 @@ unifi firewall groups set Cameras --unset <path>
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--members <strings>` | addresses, subnets or ports in the group (comma-separated) |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--type <string>` | what the group holds: address-group, ipv6-address-group, port-group |
 | `--unset <path>` | clear a field by its path, repeatable: the controller's internal API keeps the key and stores an empty value |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies
 
@@ -313,7 +323,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi firewall policies create "Block IoT to Internal" --action BLOCK --source IoT --destination Internal
-unifi firewall policies create "Block IoT to Internal" -f firewall-policies.yaml
+unifi firewall policies create "Block IoT to Internal" --filename firewall-policies.yaml
 unifi firewall policies create "Block IoT to Internal" -f - < spec.yaml
 ```
 
@@ -324,11 +334,14 @@ unifi firewall policies create "Block IoT to Internal" -f - < spec.yaml
 | `--action <string>` | what happens to matching traffic: ALLOW, BLOCK, REJECT |
 | `--description <string>` | free-text description |
 | `--destination <string>` | zone the traffic goes to, by name |
-| `--enabled` | whether the policy is active |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
-| `--logging` | whether matches are logged |
+| `--enabled` | whether the policy is active; turn it off with --enabled=false |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
+| `--logging` | whether matches are logged; turn it off with --logging=false |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--source <string>` | zone the traffic comes from, by name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies delete
 
@@ -359,7 +372,9 @@ unifi firewall policies delete "Block IoT to Internal" --yes
 
 | Flag | Description |
 | --- | --- |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
 | `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies describe
@@ -374,8 +389,10 @@ unifi firewall policies describe <name> [flags]
 
 Show every field of one firewall policy.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi firewall policies set <name> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi firewall policies set <name> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -393,8 +410,10 @@ unifi firewall policies describe --id <id>
 
 | Flag | Description |
 | --- | --- |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
 
 ## unifi firewall policies disable
 
@@ -419,7 +438,10 @@ unifi firewall policies disable "Block IoT to Internal"
 
 | Flag | Description |
 | --- | --- |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies edit
 
@@ -454,7 +476,11 @@ unifi firewall policies edit "Block IoT to Internal"   # with EDITOR="code --wai
 
 | Flag | Description |
 | --- | --- |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies enable
 
@@ -479,7 +505,10 @@ unifi firewall policies enable "Block IoT to Internal"
 
 | Flag | Description |
 | --- | --- |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall policies get
 
@@ -504,7 +533,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, action, source, destination, enabled, logging,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, action, source, destination, enabled, logging,
 or any field path.
 
 **Examples**
@@ -521,11 +550,13 @@ unifi firewall policies get --output yaml > firewall-policies.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
 | `--sort <string>` | sort by a column or field path: name, action, source, destination, enabled, logging |
+| `--source <string>` | pick the object by this field, for objects that share a name: zone the traffic comes from, by name |
 
 ## unifi firewall policies set
 
@@ -544,7 +575,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi firewall policies describe <name>`.
+Find the field paths with `unifi firewall policies get <name> --output yaml`.
 
 **Examples**
 
@@ -562,12 +593,15 @@ unifi firewall policies set "Block IoT to Internal" --unset <path>
 | `--description <string>` | free-text description |
 | `--destination <string>` | zone the traffic goes to, by name |
 | `--dry-run` | show what would change without changing it |
-| `--enabled` | whether the policy is active |
+| `--enabled` | whether the policy is active; turn it off with --enabled=false |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
-| `--logging` | whether matches are logged |
+| `--logging` | whether matches are logged; turn it off with --logging=false |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--source <string>` | zone the traffic comes from, by name |
 | `--unset <path>` | remove a field by its path, repeatable |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall zones
 
@@ -609,7 +643,7 @@ The quickest way to a valid spec is an existing object:
 
 ```sh
 unifi firewall zones create IoT --networks IoT,Cameras
-unifi firewall zones create IoT -f firewall-zones.yaml
+unifi firewall zones create IoT --filename firewall-zones.yaml
 unifi firewall zones create IoT -f - < spec.yaml
 ```
 
@@ -617,9 +651,12 @@ unifi firewall zones create IoT -f - < spec.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--file <file>` | read the object from a manifest or spec file; - reads standard input |
+| `-f`, `--filename <file>` | read the object from a manifest or spec file; - reads standard input |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--networks <strings>` | networks that belong to the zone, by name (comma-separated) |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall zones delete
 
@@ -665,8 +702,10 @@ unifi firewall zones describe <name> [flags]
 
 Show every field of one firewall zone.
 
-The labels are the object's own field paths, so each can be passed to
-`unifi firewall zones set <name> --set <path>=<value>` unchanged.
+The kinds people look at most are laid out in words, with references
+shown by name; the others list their fields under the paths that
+`unifi firewall zones set <name> --set <path>=<value>` takes. `--output yaml` always
+prints the complete object as the controller spells it.
 
 Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`
 prints them in `--output yaml` and `--output json`, never in the text view.
@@ -720,7 +759,9 @@ unifi firewall zones edit IoT   # with EDITOR="code --wait"
 
 | Flag | Description |
 | --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi firewall zones get
 
@@ -745,7 +786,7 @@ understands as "keep the current value". Tables never show secrets.
 
 `--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
 bare word that matches any text field. Fields are the object's own, as shown
-by `describe`, plus `name` and `id`. `--sort` takes a column: name, networks, origin,
+by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, networks, origin,
 or any field path.
 
 **Examples**
@@ -762,7 +803,7 @@ unifi firewall zones get --output yaml > firewall-zones.yaml
 
 | Flag | Description |
 | --- | --- |
-| `-f`, `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -785,7 +826,7 @@ are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
 (a list replaces the whole field). `--unset path` removes a field.
 `--dry-run` shows the change without making it.
 
-Find the field paths with `unifi firewall zones describe <name>`.
+Find the field paths with `unifi firewall zones get <name> --output yaml`.
 
 **Examples**
 
@@ -800,10 +841,13 @@ unifi firewall zones set IoT --unset <path>
 | Flag | Description |
 | --- | --- |
 | `--dry-run` | show what would change without changing it |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--networks <strings>` | networks that belong to the zone, by name (comma-separated) |
 | `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
 | `--unset <path>` | remove a field by its path, repeatable |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
 
@@ -813,6 +857,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

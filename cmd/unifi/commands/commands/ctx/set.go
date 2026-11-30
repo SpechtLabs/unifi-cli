@@ -98,7 +98,10 @@ func runSet(cmd *cobra.Command, cfg *setConfig, args []string) error {
 	file.SetContext(edited)
 
 	if cmd.Flags().Changed(support.FlagSite) && cfg.site != "" && !cfg.offline {
+		working := scope.Working("Checking the site")
 		site, siteErr := cfg.checkSite(scope.Context(), file, edited.Name)
+		working.Stop()
+
 		if siteErr != nil {
 			return siteErr
 		}

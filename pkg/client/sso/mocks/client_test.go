@@ -51,6 +51,9 @@ func TestClient(t *testing.T) {
 				DeleteAPIKeyFunc: func(context.Context, sso.Session, string) humane.Error {
 					return humane.New("Boom.", "Try again.")
 				},
+				ListAPIKeysFunc: func(context.Context, sso.Session) ([]sso.APIKeyInfo, humane.Error) {
+					return nil, humane.New("Boom.", "Try again.")
+				},
 			},
 			wantErr: true,
 		},
@@ -65,6 +68,10 @@ func TestClient(t *testing.T) {
 			key, keyErr := tc.client.CreateAPIKey(context.Background(), session, request)
 			deleteErr := tc.client.DeleteAPIKey(context.Background(), session, "key-1")
 
+			if _, listErr := tc.client.ListAPIKeys(context.Background(), session); (listErr != nil) != tc.wantErr {
+				t.Fatalf("ListAPIKeys() error = %v, want failure %v", listErr, tc.wantErr)
+			}
+
 			if (loginErr != nil) != tc.wantErr || (keyErr != nil) != tc.wantErr || (deleteErr != nil) != tc.wantErr {
 				t.Fatalf("errors = %v, %v, %v; want failure %v", loginErr, keyErr, deleteErr, tc.wantErr)
 			}
@@ -78,6 +85,7 @@ func TestClient(t *testing.T) {
 				{Method: mocks.MethodLogin, Credentials: credentials},
 				{Method: mocks.MethodCreateAPIKey, Session: session, Request: request},
 				{Method: mocks.MethodDeleteAPIKey, Session: session, KeyID: "key-1"},
+				{Method: mocks.MethodListAPIKeys, Session: session},
 			}
 			if !reflect.DeepEqual(calls, want) {
 				t.Errorf("Calls() = %+v, want %+v", calls, want)

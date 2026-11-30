@@ -31,9 +31,9 @@ func TestEntries(t *testing.T) {
 	entries := contexts.Entries(sampleFile())
 
 	want := []contexts.Entry{
-		{Name: "broken", Account: "gone", Controller: "lab", Site: "Attic"},
-		{Name: "home", Current: true, Account: "ui", Type: config.AccountCloud, Controller: "dream-machine", Site: "Default"},
-		{Name: "lab", Account: "lab", Type: config.AccountLocal, Controller: "lab"},
+		{Name: "broken", Account: "gone", Controller: "lab", Site: "Attic", Target: "https://192.168.1.1"},
+		{Name: "home", Current: true, Account: "ui", Type: config.AccountCloud, Controller: "dream-machine", Site: "Default", Target: "70A7419783ED0000000006797F060000000006C2A6E4000000006205E0B1:1380092679"},
+		{Name: "lab", Account: "lab", Type: config.AccountLocal, Controller: "lab", Target: "https://192.168.1.1"},
 	}
 
 	if len(entries) != len(want) {
@@ -68,7 +68,14 @@ func TestListGoldens(t *testing.T) {
 
 			rendered := contexts.List(tc.theme, tc.entries, tc.width)
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			tuitest.Golden(t, tc.name, rendered)
+
+			// The wide list adds where each controller is. Its table may be
+			// wider than a narrow terminal, like every wide list.
+			wide := contexts.WideList(tc.theme, tc.entries, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, wide)
+			tuitest.Golden(t, tc.name+"_wide", wide)
 		})
 	}
 }

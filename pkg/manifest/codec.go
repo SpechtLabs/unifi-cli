@@ -22,7 +22,7 @@ import (
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
@@ -36,7 +36,7 @@ func Decode(reader io.Reader, source string, registry resource.Registry) ([]api.
 	decoder := yaml.NewDecoder(reader)
 	manifests := []api.Manifest{}
 
-	for {
+	for index := 1; ; index++ {
 		var node yaml.Node
 
 		decodeErr := decoder.Decode(&node)
@@ -45,11 +45,11 @@ func Decode(reader io.Reader, source string, registry resource.Registry) ([]api.
 		}
 
 		if decodeErr != nil {
-			return nil, syntaxError(decodeErr, len(manifests)+1, source)
+			return nil, syntaxError(decodeErr, index, source)
 		}
 
 		for _, item := range manifestNodes(&node) {
-			document, itemErr := decodeManifest(item, len(manifests)+1, source, registry)
+			document, itemErr := decodeManifest(item, index, source, registry)
 			if itemErr != nil {
 				return nil, itemErr
 			}
@@ -85,12 +85,20 @@ func decodeManifest(node *yaml.Node, index int, source string, registry resource
 		return nil, syntaxError(decodeErr, index, source)
 	}
 
-	if document.Kind == "" && document.APIVersion == "" && document.Spec == nil {
+	// Only a document with nothing in it, as between two separators, is
+	// skipped. One that has some of a manifest is a mistake to report.
+	if node.Kind == 0 || node.Tag == "!!null" || (node.Kind == yaml.MappingNode && len(node.Content) == 0) {
 		return nil, nil
 	}
 
 	if validateErr := validate(document, index, source, registry); validateErr != nil {
 		return nil, validateErr
+	}
+
+	// The kind is matched ignoring case and stored as the catalog spells
+	// it, so that everything after decoding compares kinds exactly.
+	if descriptor, known := registry.Lookup(string(document.Kind)); known {
+		document.Kind = descriptor.Kind
 	}
 
 	document.Spec = normalizeMap(document.Spec)
@@ -114,9 +122,8 @@ func validate(document api.Manifest, index int, source string, registry resource
 			fmt.Sprintf("Set apiVersion to %q.", api.APIVersion))
 	}
 
-	if _, known := registry.Lookup(string(document.Kind)); !known {
-		return humane.New(fmt.Sprintf("%s has the unknown kind %q.", where, document.Kind),
-			fmt.Sprintf("Use one of: %s.", strings.Join(registry.Kinds(), ", ")))
+	if kindErr := checkKind(document, where, registry); kindErr != nil {
+		return kindErr
 	}
 
 	if strings.TrimSpace(document.Metadata.Name) == "" {
@@ -141,10 +148,14 @@ func EncodeYAML(writer io.Writer, manifests []api.Manifest) humane.Error {
 			body.WriteString("---\n")
 		}
 
-		encoder := yaml.NewEncoder(&body)
-		encoder.SetIndent(2)
+		// The line width is unlimited so that a long value is never
+		// folded: exports stay stable under diff.
+		encoder, encoderErr := yaml.NewDumper(&body, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+		if encoderErr != nil {
+			return humane.Wrap(encoderErr, "The manifest stream could not be started.", "Report this as a unifi-cli bug.")
+		}
 
-		if encodeErr := encoder.Encode(document); encodeErr != nil {
+		if encodeErr := encoder.Dump(document); encodeErr != nil {
 			return humane.Wrap(encodeErr, fmt.Sprintf("%s %q could not be encoded.", document.Kind, document.Metadata.Name),
 				"Report this as a unifi-cli bug.")
 		}
@@ -156,6 +167,30 @@ func EncodeYAML(writer io.Writer, manifests []api.Manifest) humane.Error {
 
 	if _, writeErr := writer.Write(body.Bytes()); writeErr != nil {
 		return humane.Wrap(writeErr, "The manifests could not be written.", "Check that the output is writable.")
+	}
+
+	return nil
+}
+
+// checkKind accepts only the kind as the catalog spells it, ignoring case.
+// A plural or a command name resolves to a kind elsewhere, but in a manifest
+// it is a mistake worth pointing out rather than guessing at.
+func checkKind(document api.Manifest, where string, registry resource.Registry) humane.Error {
+	if document.Kind == "" {
+		return humane.New(fmt.Sprintf("%s has no kind.", where),
+			fmt.Sprintf("Set kind to one of: %s.", strings.Join(registry.Kinds(), ", ")))
+	}
+
+	descriptor, known := registry.Lookup(string(document.Kind))
+	if !known {
+		return humane.New(fmt.Sprintf("%s has the unknown kind %q.", where, document.Kind),
+			fmt.Sprintf("Use one of: %s.", strings.Join(registry.Kinds(), ", ")))
+	}
+
+	if !strings.EqualFold(string(descriptor.Kind), string(document.Kind)) {
+		return humane.New(fmt.Sprintf("%s has the kind %q, which is not how manifests name a kind.", where, document.Kind),
+			fmt.Sprintf("Did you mean `kind: %s`?", descriptor.Kind),
+			"List the kinds with `unifi resources get`.")
 	}
 
 	return nil

@@ -1,10 +1,13 @@
 package devices_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/table"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/tuitest"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
@@ -167,4 +170,136 @@ func TestLabels(t *testing.T) {
 	if got := devices.DisplayName(api.Device{MAC: "aa:bb"}); got != "aa:bb" {
 		t.Errorf("DisplayName() of a nameless, modelless device = %q, want its MAC", got)
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
+}
+
+// firstDrop returns the widest width at which the table leaves a column
+// out, and its header line there.
+func firstDrop(t *testing.T, built table.Table) (int, string) {
+	t.Helper()
+
+	full := len([]rune(firstLine(tuitest.Strip(built.Render(0)))))
+
+	for width := full; width > 20; width-- {
+		if built.Hidden(width) > 0 {
+			return width, firstLine(tuitest.Strip(built.Render(width)))
+		}
+	}
+
+	t.Fatalf("the table never leaves a column out")
+
+	return 0, ""
+}
+
+func TestWideTableOnATerminalDropsTheMACFirst(t *testing.T) {
+	t.Parallel()
+
+	wide := devices.Table(tuitest.Theme(), fleet(), devices.Options{Wide: true})
+
+	if hidden := wide.Hidden(0); hidden != 0 {
+		t.Errorf("without a width %d columns are hidden, want none", hidden)
+	}
+
+	width, header := firstDrop(t, wide)
+	if strings.Contains(header, "MAC") {
+		t.Errorf("at %d columns the MAC column is still there: %s", width, header)
+	}
+
+	for _, kept := range []string{"CPU", "MEMORY", "TRAFFIC", "UPDATE", "UPLINK", "MODEL"} {
+		if !strings.Contains(header, kept) {
+			t.Errorf("at %d columns the wide table lost %s before it had to: %s", width, kept, header)
+		}
+	}
+
+	if hidden := wide.Hidden(width); hidden != 1 {
+		t.Errorf("Hidden(%d) = %d, want 1", width, hidden)
+	}
+
+	// Names stay whole while there is anything else to give up.
+	if narrow := tuitest.Strip(wide.Render(100)); !strings.Contains(narrow, "Dream Machine Pro Max") {
+		t.Errorf("at 100 columns a name was shortened:\n%s", narrow)
+	}
+
+	tuitest.Golden(t, "list-wide-100", wide.Render(100))
+}
+
+func TestLoadFollowsTheOnePercentRule(t *testing.T) {
+	t.Parallel()
+
+	all := fleet()
+	all[0].CPUPercent, all[0].MemoryPercent = 6.1, 44
+	all[1].CPUPercent, all[1].MemoryPercent = 9.96, 100
+	all[2].CPUPercent, all[2].MemoryPercent = 14.2, 0.5
+
+	rendered := tuitest.Strip(devices.List(tuitest.Theme(), all[:3], 0, devices.Options{Wide: true}))
+
+	// One decimal below 10, none from 10 up, for CPU and memory alike.
+	for _, want := range []string{" 6.1% ", " 44% ", " 10% ", " 100% ", " 14% ", " 0.5% "} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("the table lacks %q:\n%s", want, rendered)
+		}
+	}
+
+	for _, reject := range []string{"44.0%", "100.0%", "14.2%", "9.96%"} {
+		if strings.Contains(rendered, reject) {
+			t.Errorf("the table holds %q:\n%s", reject, rendered)
+		}
+	}
+}
+
+func TestStateWords(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		state    api.DeviceState
+		wantWord string
+		wantTone theme.Tone
+	}{
+		{state: api.DeviceOnline, wantWord: "Online", wantTone: theme.ToneSuccess},
+		{state: api.DeviceOffline, wantWord: "Offline", wantTone: theme.ToneDanger},
+		{state: api.DevicePendingAdoption, wantWord: "Pending", wantTone: theme.ToneWarning},
+		{state: api.DeviceUpdating, wantWord: "Updating", wantTone: theme.ToneInfo},
+		{state: api.DeviceState("SOMETHING_NEW"), wantWord: "Unknown", wantTone: theme.ToneMuted},
+	}
+
+	for _, tc := range cases {
+		if got := devices.StateWord(tc.state); got != tc.wantWord {
+			t.Errorf("StateWord(%q) = %q, want %q", tc.state, got, tc.wantWord)
+		}
+
+		if got := devices.StateTone(tc.state); got != tc.wantTone {
+			t.Errorf("StateTone(%q) = %q, want %q", tc.state, got, tc.wantTone)
+		}
+	}
+}
+
+func TestUpgradeResults(t *testing.T) {
+	t.Parallel()
+
+	all := fleet()
+	all[2].Upgradable, all[2].UpgradeVersion = true, "8.0.71"
+
+	outcomes := []devices.UpgradeOutcome{
+		{Device: all[2], Result: "started", Tone: theme.ToneSuccess},
+		{Device: all[1], Result: "failed", Tone: theme.ToneDanger, Detail: "The controller answered 503 Service Unavailable."},
+		{Device: all[0], Result: "up to date", Tone: theme.ToneMuted},
+	}
+
+	tuitest.Golden(t, "upgrade-results", devices.UpgradeResults(tuitest.Theme(), outcomes, 120))
+	tuitest.Golden(t, "upgrade-results-narrow", devices.UpgradeResults(tuitest.Theme(), outcomes, 60))
+	tuitest.Golden(t, "upgrade-results-ascii", devices.UpgradeResults(tuitest.ASCIITheme(), outcomes[:1], 120))
+}
+
+// firstLine returns the first line of a rendering: the header of a table.
+func firstLine(rendered string) string {
+	line, _, _ := strings.Cut(rendered, "\n")
+
+	return line
 }

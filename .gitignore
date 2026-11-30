@@ -22,6 +22,9 @@ go.work
 dist/
 completions/
 
+# The mock controller's log of a failed `mise run e2e`
+e2e-logs/
+
 # editor and IDE paraphernalia
 .idea
 .vscode/*

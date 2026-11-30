@@ -1,14 +1,23 @@
 package shell_test
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
+
+	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
+	"github.com/spechtlabs/unifi-cli/pkg/shell/mocks"
 )
 
 func TestInterfaceCommands(t *testing.T) {
@@ -49,6 +58,17 @@ func TestInterfaceCommands(t *testing.T) {
 			run(t, engine, "conf t", tc.enter)
 
 			result := engine.Execute(t.Context(), tc.line)
+
+			// Commands that would cut something off ask first; when they
+			// do, nothing may have been sent yet.
+			if result.Confirm != "" {
+				if sent := calls(backend, unifimocks.MethodSetPort); len(sent) != 0 {
+					t.Fatalf("the port was changed before the confirmation")
+				}
+
+				result = engine.Execute(t.Context(), "y")
+			}
+
 			patches := calls(backend, unifimocks.MethodSetPort)
 
 			if tc.wantErr != "" {
@@ -245,6 +265,9 @@ func TestClientActions(t *testing.T) {
 			run(t, engine, tc.setup...)
 
 			result := run(t, engine, tc.line)
+			if result.Confirm != "" {
+				result = run(t, engine, "y")
+			}
 
 			acted := calls(backend, unifimocks.MethodClientAction)
 			if len(acted) != 1 || acted[0].ClientAction != tc.action || acted[0].Client.Name != tc.client {
@@ -317,7 +340,7 @@ func TestResourceEditing(t *testing.T) {
 		t.Errorf("sent spec:\n got %#v\nwant %#v", sent.Spec, wantSpec)
 	}
 
-	if engine.Dirty() {
+	if hasStaged(engine) {
 		t.Errorf("the edit is still dirty after commit")
 	}
 
@@ -326,7 +349,7 @@ func TestResourceEditing(t *testing.T) {
 
 	run(t, engine, "enable")
 
-	if !engine.Dirty() {
+	if !hasStaged(engine) {
 		t.Errorf("enable did not stage a change")
 	}
 }
@@ -356,7 +379,7 @@ func TestResourceEditingErrors(t *testing.T) {
 
 			assertContains(t, result.Problem, tc.want)
 
-			if engine.Dirty() {
+			if hasStaged(engine) {
 				t.Errorf("a failed command staged something")
 			}
 		})
@@ -382,7 +405,7 @@ func TestResourceCreateAbortAndDelete(t *testing.T) {
 	engine, backend := newShell(t)
 
 	entered := run(t, engine, "conf t", "network Lab")
-	assertContains(t, entered.Output, `New network "Lab".`, "`abort` discards it")
+	assertContains(t, entered.Output, `New network "Lab".`, "Only `commit` creates it")
 
 	run(t, engine, "vlan 77", "abort")
 
@@ -392,8 +415,10 @@ func TestResourceCreateAbortAndDelete(t *testing.T) {
 
 	run(t, engine, "network Lab", "vlan 77", "set ipv4Configuration.subnet 10.77.0.0/24")
 
-	created := run(t, engine, "exit")
+	created := run(t, engine, "commit")
 	assertContains(t, created.Output, `network "Lab" (new)`, `+ name: "Lab"`, "+ vlanId: 77", `Network "Lab" created.`)
+
+	run(t, engine, "exit")
 
 	creates := calls(backend, unifimocks.MethodCreateResource)
 	if len(creates) != 1 {
@@ -441,6 +466,318 @@ func TestResourceCreateAbortAndDelete(t *testing.T) {
 	}
 }
 
+// A mistyped name must never create an object, and nothing is applied
+// without an explicit commit.
+func TestLeavingNeverCreatesOrApplies(t *testing.T) {
+	cases := []struct {
+		name   string
+		enter  []string
+		leave  string
+		notice string
+	}{
+		{name: "a new object, exit", enter: []string{"network Typo"}, leave: "exit", notice: `The new network "Typo" was not created. Use ` + "`commit`" + ` to create it.`},
+		{name: "a new object with fields, end", enter: []string{"network Typo", "vlan 77"}, leave: "end", notice: `The new network "Typo" was not created.`},
+		{name: "a new object, quit", enter: []string{"wifi Typo"}, leave: "quit", notice: `The new WiFi network "Typo" was not created.`},
+		{name: "a new object, another mode", enter: []string{"network Typo"}, leave: "device Core", notice: "was not created"},
+		{name: "one staged change, exit", enter: []string{"network IoT", "vlan 33"}, leave: "exit", notice: "Discarded 1 staged change of the network \"IoT\". Use `commit` to apply."},
+		{name: "two staged changes, end", enter: []string{"network IoT", "vlan 33", "disable"}, leave: "end", notice: "Discarded 2 staged changes of the network"},
+		{name: "staged changes, quit", enter: []string{"network IoT", "vlan 33"}, leave: "quit", notice: "Discarded 1 staged change"},
+		{name: "staged changes, another mode", enter: []string{"network IoT", "vlan 33"}, leave: "network Trusted", notice: "Discarded 1 staged change"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, backend := newShell(t)
+			run(t, engine, "conf t")
+			run(t, engine, tc.enter...)
+
+			if !hasStaged(engine) {
+				t.Errorf("the prompt %q does not mark the uncommitted work", engine.Prompt().String())
+			}
+
+			left := run(t, engine, tc.leave)
+			assertContains(t, left.Output, tc.notice)
+
+			if left.Changed {
+				t.Errorf("leaving reported a change on the controller")
+			}
+
+			for _, call := range backend.Controller.Calls() {
+				if call.Method == unifimocks.MethodCreateResource || call.Method == unifimocks.MethodUpdateResource {
+					t.Errorf("leaving the mode called %s", call.Method)
+				}
+			}
+
+			if engine.Mode() == shell.ModeResource && tc.leave != "network Trusted" {
+				t.Errorf("the shell is still in the resource mode")
+			}
+		})
+	}
+}
+
+func TestAbortCountsItsChanges(t *testing.T) {
+	engine, _ := newShell(t)
+	run(t, engine, "conf t", "network IoT", "vlan 33")
+
+	one := run(t, engine, "abort")
+	assertContains(t, one.Output, "Discarded 1 staged change.")
+
+	run(t, engine, "network IoT", "vlan 33", "disable")
+
+	two := run(t, engine, "abort")
+	assertContains(t, two.Output, "Discarded 2 staged changes.")
+
+	run(t, engine, "network Typo")
+
+	fresh := run(t, engine, "abort")
+	assertContains(t, fresh.Output, `Discarded the new network "Typo".`)
+}
+
+// withPassphrase gives the WiFi network "Nordlicht" a passphrase.
+func withPassphrase(backend *mocks.Backend, passphrase string) {
+	for index, current := range backend.Controller.Resources[resource.KindWifiBroadcast] {
+		if current.Metadata.Name == "Nordlicht" {
+			current.Spec["securityConfiguration"] = map[string]any{"type": "WPA3_PERSONAL", "passphrase": passphrase}
+			backend.Controller.Resources[resource.KindWifiBroadcast][index] = current
+		}
+	}
+}
+
+// Secrets live in the staged spec only: nothing that leaves the engine
+// (rendered output, blocks, data, the JSON filter) may carry one.
+func TestResourceModeNeverShowsSecrets(t *testing.T) {
+	const stored, typed = "correct-horse-battery", "tr0ub4dor-and-3"
+
+	engine, backend := newShell(t)
+	withPassphrase(backend, stored)
+
+	leaked := func(step string, result shell.Result) {
+		t.Helper()
+
+		encoded, _ := json.Marshal(result.Data)
+		everything := result.Output + result.Problem + fmt.Sprintf("%+v", result.Blocks) + string(encoded)
+
+		for _, secret := range []string{stored, typed} {
+			if strings.Contains(everything, secret) {
+				t.Errorf("%s leaks the passphrase %q:\n%s", step, secret, everything)
+			}
+		}
+	}
+
+	for _, line := range []string{
+		"show wifi", "show wifi | json", "show running-config wifi",
+		"conf t", "wifi Nordlicht", "show", "show | json",
+		"set securityConfiguration.passphrase " + typed,
+		"diff", "diff | json", "show", "show | json", "commit", "show", "end", "show history",
+	} {
+		result := engine.Execute(t.Context(), line)
+		if result.Err != nil {
+			t.Fatalf("line %q failed: %v", line, result.Err)
+		}
+
+		leaked(line, result)
+
+		switch line {
+		case "show":
+			assertContains(t, result.Output, "passphrase: <redacted>")
+		case "diff":
+			assertContains(t, result.Output, "securityConfiguration.passphrase: <redacted>")
+		case "set securityConfiguration.passphrase " + typed:
+			assertContains(t, result.Output, "securityConfiguration.passphrase = <redacted>")
+		}
+	}
+
+	// The controller still gets the real value.
+	updates := calls(backend, unifimocks.MethodUpdateResource)
+	if len(updates) != 1 {
+		t.Fatalf("UpdateResource calls = %d, want 1", len(updates))
+	}
+
+	security, _ := updates[0].Manifest.Spec["securityConfiguration"].(map[string]any)
+	if security["passphrase"] != typed {
+		t.Errorf("the controller received the passphrase %v, want the typed one", security["passphrase"])
+	}
+}
+
+func TestSecretsNeverReachTheHistory(t *testing.T) {
+	const secret = "tr0ub4dor-and-3"
+
+	cases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{name: "set", line: "set securityConfiguration.passphrase " + secret, want: "set securityConfiguration.passphrase <redacted>"},
+		{name: "abbreviated", line: "se securityConfiguration.passphrase " + secret, want: "se securityConfiguration.passphrase <redacted>"},
+		{name: "one letter and blanks", line: "  s   x_passphrase   " + secret + " ", want: "s   x_passphrase <redacted>"},
+		{name: "quoted value with blanks", line: `set securityConfiguration.passphrase "` + secret + ` two words"`, want: "set securityConfiguration.passphrase <redacted>"},
+		{name: "a password", line: "set radius.password " + secret, want: "set radius.password <redacted>"},
+		{name: "not a secret", line: "set name Lab", want: "set name Lab"},
+		{name: "a user name is not a secret", line: "set auth.username admin", want: "set auth.username admin"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "history")
+			history := shell.NewHistory(shell.WithHistoryFile(path))
+
+			engine, _ := newShell(t, shell.WithHistory(history))
+			run(t, engine, "conf t", "wifi Nordlicht")
+
+			// Whether the line is valid or not, the secret is not kept.
+			engine.Execute(t.Context(), tc.line)
+
+			entries := history.Entries()
+			if last := entries[len(entries)-1]; last != tc.want {
+				t.Errorf("the history keeps %q, want %q", last, tc.want)
+			}
+
+			if saveErr := history.Save(); saveErr != nil {
+				t.Fatalf("save: %v", saveErr)
+			}
+
+			stored, readErr := os.ReadFile(path)
+			if readErr != nil {
+				t.Fatalf("read: %v", readErr)
+			}
+
+			shown := run(t, engine, "abort", "end", "show history")
+
+			if tc.want != tc.line && (strings.Contains(string(stored), secret) || strings.Contains(shown.Output, secret)) {
+				t.Errorf("the secret reached the history file or `show history`:\n%s\n%s", stored, shown.Output)
+			}
+		})
+	}
+}
+
+func TestEnteringAnObjectReadsOnlyThatObject(t *testing.T) {
+	engine, backend := newShell(t)
+	run(t, engine, "conf t")
+	backend.Controller.ResetCalls()
+
+	run(t, engine, "network IoT")
+
+	if full := calls(backend, unifimocks.MethodListResources); len(full) != 0 {
+		t.Errorf("entering a mode listed every object in full %d times", len(full))
+	}
+
+	if gets := calls(backend, unifimocks.MethodGetResource); len(gets) != 1 || gets[0].ID != "0e7a0000-0000-4000-8000-000000000020" {
+		t.Errorf("GetResource calls = %+v, want one for the network", gets)
+	}
+
+	if summaries := calls(backend, unifimocks.MethodListSummaries); len(summaries) != 1 {
+		t.Errorf("summary lists = %d, want 1", len(summaries))
+	}
+}
+
+func TestClear(t *testing.T) {
+	engine, _ := newShell(t)
+
+	result := run(t, engine, "clear")
+	if !result.Clear || result.Output != "" {
+		t.Errorf("clear: Clear=%v output=%q", result.Clear, result.Output)
+	}
+
+	if run(t, engine, "show version").Clear {
+		t.Errorf("another command asks to clear the screen")
+	}
+}
+
+func TestModeBannersSayWhenChangesApply(t *testing.T) {
+	engine, _ := newShell(t)
+	run(t, engine, "conf t")
+
+	port := run(t, engine, "interface Core NAS")
+	assertContains(t, port.Output, "change the port immediately", "nothing to commit")
+
+	if hasStaged(engine) {
+		t.Errorf("the interface prompt carries the staged mark")
+	}
+
+	run(t, engine, "poe auto")
+
+	if hasStaged(engine) {
+		t.Errorf("the interface prompt carries the staged mark after a change")
+	}
+
+	object := run(t, engine, "network IoT")
+	assertContains(t, object.Output, "staged", "only `commit` applies them")
+}
+
+// The shell asks exactly when the command line does: only when the action
+// would cut off something that is up right now.
+func TestConfirmationsFollowTheCommandLine(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup []string
+		line  string
+		asks  string
+	}{
+		{name: "shutdown of a port with link", setup: []string{"conf t", "int Core NAS"}, line: "shutdown", asks: "Shut down Core Switch port 3 (NAS)?"},
+		{name: "shutdown of a port that delivers power", setup: []string{"conf t", "int Core 2"}, line: "shutdown", asks: "Shut down"},
+		{name: "shutdown of a port without link", setup: []string{"conf t", "int Core 6"}, line: "shutdown"},
+		{name: "shutdown of a disabled port", setup: []string{"conf t", "int Core Spare"}, line: "shutdown"},
+		{name: "shutdown of a range without link", setup: []string{"conf t", "int range Core 6-7"}, line: "shutdown"},
+		{name: "shutdown of a range with one live port", setup: []string{"conf t", "int range Core 4-6"}, line: "shutdown", asks: "Shut down Core Switch ports 4-6?"},
+		{name: "poe off on a port that delivers power", setup: []string{"conf t", "int Core 2"}, line: "poe off", asks: "Turn PoE off on Core Switch port 2"},
+		{name: "no poe on a port that delivers power", setup: []string{"conf t", "int Core 2"}, line: "no poe", asks: "Turn PoE off"},
+		{name: "poe off on a port that delivers none", setup: []string{"conf t", "int Core 5"}, line: "poe off"},
+		{name: "poe auto never asks", setup: []string{"conf t", "int Core 2"}, line: "poe auto"},
+		{name: "no shutdown never asks", setup: []string{"conf t", "int Core NAS"}, line: "no shutdown"},
+		{name: "reload of an online device", line: "reload Core", asks: "Proceed with reload"},
+		{name: "upgrade of an online device", line: "upgrade Core", asks: "Upgrade"},
+		{name: "block of a connected client", line: "block nas", asks: `Block "nas" from the network?`},
+		{name: "block of a client that is not connected", line: "block Unknown Tablet"},
+		{name: "unblock never asks", line: "unblock Unknown Tablet"},
+		{name: "kick never asks", line: "kick nas"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, backend := newShell(t)
+			run(t, engine, tc.setup...)
+			backend.Controller.ResetCalls()
+
+			result := run(t, engine, tc.line)
+			sent := len(backend.Controller.Calls()) - len(calls(backend, unifimocks.MethodDevices)) - len(calls(backend, unifimocks.MethodClients))
+
+			if tc.asks == "" {
+				if result.Confirm != "" || engine.Pending() {
+					t.Fatalf("%q asked %q although nothing is cut off", tc.line, result.Confirm)
+				}
+
+				if !result.Changed {
+					t.Errorf("%q did not run at once", tc.line)
+				}
+
+				return
+			}
+
+			assertContains(t, result.Confirm, tc.asks)
+
+			if sent != 0 || result.Changed {
+				t.Errorf("%q acted before the confirmation", tc.line)
+			}
+		})
+	}
+}
+
+// Devices that are not online have nothing to disrupt.
+func TestOfflineDevicesAreNotAskedAbout(t *testing.T) {
+	engine, backend := newShell(t)
+
+	for index := range backend.Controller.DevicesResult {
+		backend.Controller.DevicesResult[index].State = api.DeviceOffline
+	}
+
+	for _, line := range []string{"reload Core", "upgrade Core"} {
+		result := run(t, engine, line)
+		if result.Confirm != "" || !result.Changed {
+			t.Errorf("%q on an offline device: confirm=%q changed=%v", line, result.Confirm, result.Changed)
+		}
+	}
+}
+
 func TestSingletonKinds(t *testing.T) {
 	engine, backend := newShell(t)
 	run(t, engine, "conf t")
@@ -475,9 +812,9 @@ func TestShowCommands(t *testing.T) {
 		want  []string
 		lacks []string
 	}{
-		{name: "clients", line: "show clients", want: []string{"NAME", "LINK", "nas", "wired", "5GHz", "blocked", "Core Switch #3", "5 clients"}},
+		{name: "clients", line: "show clients", want: []string{"NAME", "CONNECTION", "nas", "wired", "WiFi 5 GHz", "blocked", "Core Switch #3"}},
 		{name: "clients filtered to nothing", line: "show clients zzz", want: []string{"No clients match."}},
-		{name: "devices", line: "show devices", want: []string{"STATE", "Online", "7.2.123 *", "3 devices"}},
+		{name: "devices", line: "show devices", want: []string{"STATE", "Online", "7.2.123 *"}},
 		{name: "one device", line: "show device Core", want: []string{"Core Switch", "USW Lite 8 PoE", "7.3.83 available", "8 total, 4 up, 1 disabled, PoE 9.8 W", "Dream Machine Pro Max port 2"}},
 		{name: "an access point lists radios", line: "show device AP Living Room", want: []string{"Radios", "5GHz", "80 MHz"}},
 		{name: "interfaces of every device", line: "show interfaces", want: []string{"Core Switch", "PORT", "notconnect", "disabled", "auto 9.8 W"}},
@@ -487,11 +824,11 @@ func TestShowCommands(t *testing.T) {
 		{name: "a disabled interface", line: "show interfaces Core Spare", want: []string{"shutdown", "disabled", "no link"}},
 		{name: "poe", line: "show poe", want: []string{"OPER", "searching", "9.8 W delivered on 1 of 4 PoE ports"}},
 		{name: "poe of a device", line: "show poe Core", want: []string{"Camera Driveway"}},
-		{name: "networks", line: "show networks", want: []string{"VLAN", "Trusted", "192.168.10.0/24", "3 networks"}},
+		{name: "networks", line: "show networks", want: []string{"VLAN", "Trusted", "192.168.10.0/24"}},
 		{name: "vlans", line: "show vlans", want: []string{"IoT", "20"}},
-		{name: "wifi", line: "show wifi", want: []string{"Nordlicht Guest", "WPA3_PERSONAL"}},
-		{name: "port profiles", line: "show port-profiles", want: []string{"Trusted", "native"}},
-		{name: "firewall policies", line: "show firewall policies", want: []string{"Block IoT to Internal", "BLOCK"}},
+		{name: "wifi", line: "show wifi", want: []string{"Nordlicht Guest", "WPA3 Personal"}},
+		{name: "port profiles", line: "show port-profiles", want: []string{"Trusted", "Native"}},
+		{name: "firewall policies", line: "show firewall policies", want: []string{"Block IoT to Internal", "Block"}},
 		{name: "firewall zones on an empty site", line: "show firewall zones", want: []string{"The site has no firewall zones."}},
 		{name: "events", line: "show events", want: []string{"WHEN", "SEVERITY", "ago"}},
 		{name: "topology", line: "show topology", want: []string{"Dream Machine Pro Max", "  Core Switch", "    AP Living Room", "WiFi 5GHz -52 dBm", "port 3"}},
@@ -566,4 +903,66 @@ func TestRendererAndWidth(t *testing.T) {
 	if result.Data == nil {
 		t.Errorf("show version carries no data")
 	}
+}
+
+// The list endpoint may leave out fields a table shows. The shell then
+// reads the objects in full, like `unifi <kind> get`, instead of printing
+// placeholders.
+func TestShowKindReadsFullObjectsWhenSummariesLackColumns(t *testing.T) {
+	engine, backend := newShell(t)
+
+	backend.Controller.ListResourceSummariesFunc = func(_ context.Context, _ api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
+		stored := backend.Controller.Resources[descriptor.Kind]
+		summaries := make([]api.Manifest, 0, len(stored))
+
+		for _, full := range stored {
+			summary := full
+			summary.Spec = map[string]any{}
+
+			for key, value := range full.Spec {
+				if _, nested := value.(map[string]any); !nested {
+					summary.Spec[key] = value
+				}
+			}
+
+			summaries = append(summaries, summary)
+		}
+
+		return summaries, nil
+	}
+
+	networks := run(t, engine, "show networks")
+	assertContains(t, networks.Output, "192.168.10.0/24", "192.168.20.0/24")
+
+	if full := calls(backend, unifimocks.MethodListResources); len(full) != 1 || full[0].Kind != resource.KindNetwork {
+		t.Errorf("full lists = %+v, want one for the networks", full)
+	}
+
+	// A kind whose summaries hold every column costs no second request.
+	backend.Controller.ResetCalls()
+	run(t, engine, "show port-profiles")
+
+	if full := calls(backend, unifimocks.MethodListResources); len(full) != 0 {
+		t.Errorf("port profiles were read in full although their summaries suffice")
+	}
+}
+
+// A passphrase that exists and is replaced is a change, not an addition,
+// and both sides stay redacted.
+func TestDiffOfAnExistingSecret(t *testing.T) {
+	engine, backend := newShell(t)
+	withPassphrase(backend, "correct-horse-battery")
+
+	run(t, engine, "conf t", "wifi Nordlicht", "set securityConfiguration.passphrase tr0ub4dor-and-3")
+
+	diff := run(t, engine, "diff")
+	assertContains(t, diff.Output, "~ securityConfiguration.passphrase: <redacted> -> <redacted> (changed)")
+	assertLacks(t, diff.Output, "+ securityConfiguration.passphrase", "correct-horse", "tr0ub4dor")
+
+	// A secret that did not exist before is an addition.
+	run(t, engine, "abort", "wifi Nordlicht Guest", "set securityConfiguration.passphrase tr0ub4dor-and-3")
+
+	added := run(t, engine, "diff")
+	assertContains(t, added.Output, "+ securityConfiguration.passphrase: <redacted>")
+	assertLacks(t, added.Output, "(changed)")
 }

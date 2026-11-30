@@ -24,6 +24,9 @@ type Loader struct {
 	// replaced by the requested one.
 	Snapshot dashboard.Snapshot
 
+	// Partials are the snapshots Stream delivers before it answers.
+	Partials []dashboard.Snapshot
+
 	mutex sync.Mutex
 	sites []api.Site
 }
@@ -47,6 +50,19 @@ func (loader *Loader) Load(ctx context.Context, site api.Site) (dashboard.Snapsh
 	snapshot.Site = site
 
 	return snapshot, nil
+}
+
+// Stream answers like Load and first delivers every snapshot of Partials,
+// in order, with the requested site.
+func (loader *Loader) Stream(ctx context.Context, site api.Site, deliver func(dashboard.Snapshot)) (dashboard.Snapshot, humane.Error) {
+	if deliver != nil {
+		for _, partial := range loader.Partials {
+			partial.Site = site
+			deliver(partial)
+		}
+	}
+
+	return loader.Load(ctx, site)
 }
 
 // Calls returns the sites Load was called with, in order.

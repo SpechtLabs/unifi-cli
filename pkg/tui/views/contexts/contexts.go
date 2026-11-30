@@ -32,6 +32,10 @@ type Entry struct {
 	// Site is the context's default site, empty when the controller's
 	// default applies.
 	Site string `json:"site" yaml:"site"`
+
+	// Target is where the controller is: its address for a local account,
+	// the console's identifier for a cloud account.
+	Target string `json:"target" yaml:"target"`
 }
 
 // Entries lists the contexts of a configuration in name order.
@@ -50,6 +54,12 @@ func Entries(file config.File) []Entry {
 // EntryOf describes one context of a configuration.
 func EntryOf(context config.Context, file config.File) Entry {
 	account, _ := file.Account(context.Account)
+	controller, _ := file.Controller(context.Controller)
+
+	target := controller.Address
+	if target == "" {
+		target = controller.ConsoleID
+	}
 
 	return Entry{
 		Name:       context.Name,
@@ -58,12 +68,24 @@ func EntryOf(context config.Context, file config.File) Entry {
 		Type:       account.Type,
 		Controller: context.Controller,
 		Site:       context.Site,
+		Target:     target,
 	}
 }
 
 // List renders contexts as a table. The current context is marked and
 // highlighted.
 func List(listTheme theme.Theme, entries []Entry, width int) string {
+	return list(listTheme, entries, width, false)
+}
+
+// WideList is List with the column of --output wide: where each controller
+// is, by address or console.
+func WideList(listTheme theme.Theme, entries []Entry, width int) string {
+	return list(listTheme, entries, width, true)
+}
+
+// list renders the table of List and WideList.
+func list(listTheme theme.Theme, entries []Entry, width int, wide bool) string {
 	rows := make([][]table.Cell, 0, len(entries))
 
 	for _, entry := range entries {
@@ -72,25 +94,37 @@ func List(listTheme theme.Theme, entries []Entry, width int) string {
 			marker, nameTone = listTheme.Glyphs.ArrowRight, theme.TonePrimary
 		}
 
-		rows = append(rows, []table.Cell{
+		cells := []table.Cell{
 			table.Toned(marker, theme.TonePrimary),
 			table.Toned(entry.Name, nameTone),
-			table.Text(orPlaceholder(entry.Account)),
+			table.Text(format.OrPlaceholder(entry.Account)),
 			typeCell(entry.Type),
-			table.Text(orPlaceholder(entry.Controller)),
-			table.Toned(orPlaceholder(entry.Site), theme.ToneMuted),
-		})
+			table.Text(format.OrPlaceholder(entry.Controller)),
+			table.Toned(format.OrPlaceholder(entry.Site), theme.ToneMuted),
+		}
+
+		if wide {
+			cells = append(cells, table.Toned(format.OrPlaceholder(entry.Target), theme.ToneMuted))
+		}
+
+		rows = append(rows, cells)
+	}
+
+	columns := []table.Column{
+		{Header: ""},
+		{Header: "Name", Flex: true},
+		{Header: "Account", Flex: true},
+		{Header: "Type"},
+		{Header: "Controller", Flex: true},
+		{Header: "Site", Flex: true},
+	}
+
+	if wide {
+		columns = append(columns, table.Column{Header: "Address or console", Flex: true})
 	}
 
 	return table.New(listTheme,
-		table.WithColumns(
-			table.Column{Header: ""},
-			table.Column{Header: "Name", Flex: true},
-			table.Column{Header: "Account", Flex: true},
-			table.Column{Header: "Type"},
-			table.Column{Header: "Controller", Flex: true},
-			table.Column{Header: "Site", Flex: true},
-		),
+		table.WithColumns(columns...),
 		table.WithRows(rows...),
 		table.WithEmptyMessage("No contexts yet. Sign in with `unifi login` to create the first one."),
 	).Render(width)
@@ -106,13 +140,4 @@ func typeCell(accountType config.AccountType) table.Cell {
 	}
 
 	return table.Toned("missing", theme.ToneDanger)
-}
-
-// orPlaceholder substitutes the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

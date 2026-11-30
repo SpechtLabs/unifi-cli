@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"net/http"
 	"slices"
 	"time"
 
@@ -85,18 +84,35 @@ type reportSample struct {
 // usage come from the v2 aggregated dashboard; controllers without it answer
 // from the legacy reports. Whatever is missing stays empty.
 func (client *Client) Stats(ctx context.Context, site api.Site) (api.SiteStats, humane.Error) {
-	var health []legacyHealth
-	if err := client.legacyInto(ctx, http.MethodGet, legacyPath(site)+"/stat/health", nil, &health); err != nil {
-		return api.SiteStats{}, humane.Wrap(err, fmt.Sprintf("The statistics of site %q cannot be read.", site.Name),
+	var (
+		health     []legacyHealth
+		healthErr  humane.Error
+		board      dashboard
+		devices    map[string]legacyDevice
+		devicesErr humane.Error
+	)
+
+	parallel(
+		func() {
+			healthErr = client.legacyGet(ctx, legacyPath(site)+"/stat/health", &health)
+		},
+		func() { board = client.dashboard(optional(ctx), site) },
+		func() { devices, devicesErr = client.legacyDevices(optional(ctx), site) },
+	)
+
+	if healthErr != nil {
+		return api.SiteStats{}, humane.Wrap(healthErr, fmt.Sprintf("The statistics of site %q cannot be read.", site.Name),
 			"Statistics need the controller's internal API, which a cloud connector may not expose; connect to the controller directly.",
 			"Check that the API key belongs to an administrator of the site.")
 	}
 
-	board := client.dashboard(ctx, site)
+	if devicesErr != nil {
+		client.degraded(ctx, devicesErr, "the internal device API", "the internet connection as health describes it")
+	}
 
 	stats := api.SiteStats{
 		Health:          convertHealth(health),
-		WANs:            client.wans(ctx, site, health, board),
+		WANs:            wans(devices, health, board),
 		Download:        []api.Point{},
 		Upload:          []api.Point{},
 		Latency:         []api.Point{},
@@ -106,11 +122,11 @@ func (client *Client) Stats(ctx context.Context, site api.Site) (api.SiteStats, 
 
 	stats = board.series(stats)
 	if len(stats.Download) == 0 {
-		stats = client.reportSeries(ctx, site, stats)
+		stats = client.reportSeries(optional(ctx), site, stats)
 	}
 
 	if len(stats.TopApplications) == 0 {
-		stats.TopApplications = client.legacyApplications(ctx, site)
+		stats.TopApplications = client.legacyApplications(optional(ctx), site)
 	}
 
 	return stats, nil
@@ -118,7 +134,16 @@ func (client *Client) Stats(ctx context.Context, site api.Site) (api.SiteStats, 
 
 // reportSeries fills the series from the legacy 5-minute reports.
 func (client *Client) reportSeries(ctx context.Context, site api.Site, stats api.SiteStats) api.SiteStats {
-	for _, sample := range client.report(ctx, site, "site", []string{"wan-tx_bytes", "wan-rx_bytes", "num_sta", "time"}) {
+	var traffic, gateway []reportSample
+
+	parallel(
+		func() {
+			traffic = client.report(ctx, site, "site", []string{"wan-tx_bytes", "wan-rx_bytes", "num_sta", "time"})
+		},
+		func() { gateway = client.report(ctx, site, "gw", []string{"latency_avg", "time"}) },
+	)
+
+	for _, sample := range traffic {
 		at := time.UnixMilli(sample.Time.int64()).UTC()
 
 		if sample.WANRx != nil {
@@ -134,7 +159,7 @@ func (client *Client) reportSeries(ctx context.Context, site api.Site, stats api
 		}
 	}
 
-	for _, sample := range client.report(ctx, site, "gw", []string{"latency_avg", "time"}) {
+	for _, sample := range gateway {
 		if sample.Latency != nil {
 			stats.Latency = append(stats.Latency, api.Point{Time: time.UnixMilli(sample.Time.int64()).UTC(), Value: float64(*sample.Latency)})
 		}
@@ -174,8 +199,8 @@ func (client *Client) report(ctx context.Context, site api.Site, subject string,
 
 	for _, body := range []document{windowed, {"attrs": attrs}} {
 		var samples []reportSample
-		if err := client.legacyInto(ctx, http.MethodPost, path, body, &samples); err != nil {
-			client.logger.WarnContext(ctx, "report unavailable", "site", site.Name, "report", subject, "error", err.Error())
+		if err := client.legacyQuery(ctx, path, body, &samples); err != nil {
+			client.degraded(ctx, err, "the legacy "+subject+" report", "no history")
 
 			return nil
 		}
@@ -193,7 +218,7 @@ func (client *Client) report(ctx context.Context, site api.Site, subject string,
 // wans describes the gateway's internet connections. The gateway's device
 // object knows every connection; without it, health describes the active
 // one. The dashboard adds provider names, latencies and the speed test.
-func (client *Client) wans(ctx context.Context, site api.Site, health []legacyHealth, board dashboard) []api.WAN {
+func wans(devices map[string]legacyDevice, health []legacyHealth, board dashboard) []api.WAN {
 	var wan, www legacyHealth
 
 	for _, entry := range health {
@@ -205,7 +230,7 @@ func (client *Client) wans(ctx context.Context, site api.Site, health []legacyHe
 		}
 	}
 
-	wans := client.gatewayWANs(ctx, site, wan)
+	wans := gatewayWANs(devices, wan)
 	if len(wans) == 0 && (wan.WANIP != "" || wan.ISPName != "") {
 		wans = []api.WAN{{
 			Name: "WAN", IP: wan.WANIP, Up: wan.Status == "ok", Active: true,
@@ -223,14 +248,7 @@ func (client *Client) wans(ctx context.Context, site api.Site, health []legacyHe
 
 // gatewayWANs reads the connections from the gateway's wan1, wan2, ...
 // objects and its uplink, which carries the active connection's speed test.
-func (client *Client) gatewayWANs(ctx context.Context, site api.Site, wan legacyHealth) []api.WAN {
-	devices, err := client.legacyDevices(ctx, site)
-	if err != nil {
-		client.logger.WarnContext(ctx, "gateway unavailable for WAN details", "site", site.Name, "error", err.Error())
-
-		return nil
-	}
-
+func gatewayWANs(devices map[string]legacyDevice, wan legacyHealth) []api.WAN {
 	for _, mac := range slices.Sorted(maps.Keys(devices)) {
 		gateway := devices[mac]
 		wans := []api.WAN{}
@@ -338,8 +356,8 @@ func (client *Client) legacyApplications(ctx context.Context, site api.Site) []a
 	usage := []api.Usage{}
 
 	path := legacyPath(site) + "/stat/sitedpi"
-	if err := client.legacyInto(ctx, http.MethodPost, path, document{"type": "by_app"}, &response); err != nil {
-		client.logger.WarnContext(ctx, "application statistics unavailable", "site", site.Name, "error", err.Error())
+	if err := client.legacyQuery(ctx, path, document{"type": "by_app"}, &response); err != nil {
+		client.degraded(ctx, err, "the legacy application statistics", "no application usage")
 
 		return usage
 	}

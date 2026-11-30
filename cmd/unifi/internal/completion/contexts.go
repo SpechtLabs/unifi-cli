@@ -54,28 +54,28 @@ func Controllers(application *app.App) Func {
 // account, described by their model.
 func Consoles(application *app.App) Func {
 	return func(cmd *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
-		ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
-		defer cancel()
+		names := controllerCandidates(cmd, application, "consoles", func(ctx context.Context, resolved config.Resolved) ([]string, bool) {
+			if resolved.Account.Type != config.AccountCloud {
+				return nil, false
+			}
 
-		resolved, resolveErr := application.Resolve(ctx, selection(cmd))
-		if resolveErr != nil || resolved.Account.Type != config.AccountCloud {
-			return nil, cobra.ShellCompDirectiveNoFileComp
-		}
+			secret, secretErr := application.Secret(ctx, resolved.Account)
+			if secretErr != nil {
+				return nil, false
+			}
 
-		secret, secretErr := application.Secret(ctx, resolved.Account)
-		if secretErr != nil {
-			return nil, cobra.ShellCompDirectiveNoFileComp
-		}
+			consoles, consolesErr := application.SiteManager(secret.APIKey, app.CloudOf(resolved.Controller)).Consoles(ctx)
+			if consolesErr != nil {
+				return nil, false
+			}
 
-		consoles, consolesErr := application.SiteManager(secret.APIKey, app.CloudOf(resolved.Controller)).Consoles(ctx)
-		if consolesErr != nil {
-			return nil, cobra.ShellCompDirectiveNoFileComp
-		}
+			names := make([]string, 0, len(consoles))
+			for _, console := range consoles {
+				names = append(names, describe(console.Name, console.Model))
+			}
 
-		names := make([]string, 0, len(consoles))
-		for _, console := range consoles {
-			names = append(names, describe(console.Name, console.Model))
-		}
+			return names, true
+		})
 
 		return names, cobra.ShellCompDirectiveNoFileComp
 	}

@@ -1,7 +1,7 @@
 $ unifi traffic rules describe 'Kids bedtime'
 exit: 0
 --- stdout ---
-Kids bedtime   TrafficRule    internal API 
+Kids bedtime · TrafficRule   internal API 
 
 Site              Default
 ID                0d5e40f0b0386837152c44be

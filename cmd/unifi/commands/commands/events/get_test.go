@@ -21,7 +21,7 @@ func TestGet(t *testing.T) {
 		{
 			name:  "newest first with category and subject",
 			args:  []string{"events", "get", "--limit", "8"},
-			wants: []string{"TIME", "CATEGORY", "MESSAGE", "SUBJECT", "3m ago client iPad Air connected", "security", "AP Garden was disconnected.", "✗", "▲"},
+			wants: []string{"AGE", "CATEGORY", "MESSAGE", "SUBJECT", "3m ago client iPad Air connected", "security", "AP Garden was disconnected.", "✗", "▲"},
 		},
 		{
 			name:    "category",
@@ -38,7 +38,7 @@ func TestGet(t *testing.T) {
 		{
 			name:  "wide adds absolute time and key",
 			args:  []string{"events", "get", "--limit", "3", "-o", "wide"},
-			wants: []string{"WHEN", "KEY", "2026-", "EVT_WU_Connected"},
+			wants: []string{"AGE", "TIME", "KEY", "2026-", "EVT_WU_Connected"},
 		},
 		{
 			name:    "severity is a minimum",
@@ -53,10 +53,9 @@ func TestGet(t *testing.T) {
 			rejects: []string{"DESKTOP-7Q2K4LM"},
 		},
 		{
-			name:    "the short flag of the filter is -f, as on every get",
-			args:    []string{"events", "get", "-f", `subject="AP Garden"`, "--since", "2h"},
-			wants:   []string{"AP Garden was disconnected."},
-			rejects: []string{"iPad Air"},
+			name:     "the filter has no short flag: -f follows, and a follow takes no value",
+			args:     []string{"events", "get", "-f", `subject="AP Garden"`, "--since", "2h"},
+			wantCode: 1,
 		},
 		{
 			name:    "filter",
@@ -237,12 +236,151 @@ func TestAnAdministrativeEventHasOneSubjectWhereverItIsRead(t *testing.T) {
 	}
 }
 
-func TestFollowHasNoShortFlag(t *testing.T) {
+func TestAdministrativeEventsAreAboutWhatWasActedOn(t *testing.T) {
 	t.Parallel()
 
-	// -f takes a value now; a bare -f must not silently start a follow.
-	result := run(t, clitest.New(t), "events", "get", "-f")
-	if result.Code == 0 {
-		t.Errorf("a bare -f was accepted:\n%s", result.Stdout)
+	env := clitest.New(t)
+
+	var audit []api.Event
+
+	decode(t, run(t, env, "events", "get", "--audit", "--limit", "500", "-o", "json"), &audit)
+
+	objects, withoutObject := 0, 0
+
+	for _, event := range audit {
+		if event.Subject == event.Actor {
+			t.Errorf("%q has its actor %q as subject", event.Message, event.Actor)
+		}
+
+		switch {
+		case strings.Contains(event.Message, "blocked Unknown ESP Device"):
+			objects++
+
+			if event.Subject != "Unknown ESP Device" {
+				t.Errorf("%q has the subject %q, want what was blocked", event.Message, event.Subject)
+			}
+		case strings.Contains(event.Message, "signed in"):
+			withoutObject++
+
+			if event.Subject != "" {
+				t.Errorf("%q has the subject %q, want none: a sign-in is about nothing but its actor", event.Message, event.Subject)
+			}
+		}
+	}
+
+	if objects == 0 || withoutObject == 0 {
+		t.Fatalf("the audit log lacks the events this test looks at (%d with, %d without an object)", objects, withoutObject)
+	}
+
+	// For people the subject of a sign-in is the placeholder, not the actor
+	// a second time.
+	expect(t, run(t, env, "events", "get", "--audit", "--since", "1h"), 0, "admin admin signed in from 192.168.10.20. -")
+}
+
+func TestWideOnATerminalFitsTheWidthAndSaysWhatIsHidden(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	env.Environment["COLUMNS"] = "100"
+
+	result := run(t, env, "events", "get", "--limit", "5", "-o", "wide")
+	expect(t, result, 0, "AGE", "MESSAGE", "SUBJECT")
+
+	for line := range strings.SplitSeq(strings.TrimRight(result.Stdout, "\n"), "\n") {
+		if len([]rune(line)) > 100 {
+			t.Errorf("a line is wider than the 100-column terminal: %q", line)
+		}
+	}
+
+	if strings.Contains(result.Stdout, "KEY") {
+		t.Errorf("the key column is shown although it does not fit:\n%s", result.Stdout)
+	}
+
+	if !strings.Contains(result.Stderr, "3 columns hidden; widen the terminal or pipe the output.") {
+		t.Errorf("stderr does not say that a column is hidden: %q", result.Stderr)
+	}
+
+	// Not a terminal: everything, and nothing to say about it.
+	piped := run(t, clitest.New(t), "events", "get", "--limit", "5", "-o", "wide")
+	expect(t, piped, 0, "KEY", "EVT_WU_Connected")
+
+	if piped.Stderr != "" {
+		t.Errorf("a piped wide listing wrote to stderr: %q", piped.Stderr)
+	}
+
+	// The default form drops columns quietly: it never promised them.
+	plain := run(t, env, "events", "get", "--limit", "5")
+	if plain.Stderr != "" {
+		t.Errorf("the default form wrote to stderr: %q", plain.Stderr)
+	}
+}
+
+func TestBareEventsIsGet(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	bare, get := run(t, env, "events"), run(t, env, "events", "get")
+	if bare.Code != 0 || bare.Stdout == "" || bare.Stdout != get.Stdout {
+		t.Errorf("`unifi events` (code %d) does not print what `unifi events get` prints:\n%s%s", bare.Code, bare.Stdout, bare.Stderr)
+	}
+
+	// The global flags apply to the bare form.
+	structured := run(t, env, "events", "--output", "json")
+	if structured.Code != 0 || !strings.HasPrefix(strings.TrimSpace(structured.Stdout), "[") && !strings.HasPrefix(strings.TrimSpace(structured.Stdout), "{") {
+		t.Errorf("`unifi events --output json` (code %d):\n%.200s%s", structured.Code, structured.Stdout, structured.Stderr)
+	}
+
+	// A mistyped verb is still an error, and the help says what bare does.
+	if mistyped := run(t, env, "events", "gte"); mistyped.Code != 1 {
+		t.Errorf("`unifi events gte` exits with %d, want 1", mistyped.Code)
+	}
+
+	if help := run(t, env, "events", "--help"); !strings.Contains(help.Stdout, "alone is `unifi events get`") {
+		t.Errorf("the help does not document the bare form:\n%s", help.Stdout)
+	}
+}
+
+func TestBareEventsTakesTheFlagsOfGet(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	cases := [][]string{
+		{"--limit", "3"},
+		{"--limit=3", "--severity", "warning"},
+		{"--audit", "--output", "json"},
+		{"--filter", "category=security"},
+	}
+
+	for _, flags := range cases {
+		bare := run(t, env, append([]string{"events"}, flags...)...)
+		get := run(t, env, append([]string{"events", "get"}, flags...)...)
+
+		if bare.Code != 0 || bare.Stdout != get.Stdout {
+			t.Errorf("`unifi events %s` (code %d) differs from `unifi events get %s`:\n%s%s",
+				strings.Join(flags, " "), bare.Code, strings.Join(flags, " "), bare.Stdout, bare.Stderr)
+		}
+	}
+
+	// A flag neither knows is an error that names it, and a mistyped verb
+	// still is one.
+	if unknown := run(t, env, "events", "--nope"); unknown.Code != 1 || !strings.Contains(unknown.Stderr, "--nope") {
+		t.Errorf("`unifi events --nope`: code %d\n%s", unknown.Code, unknown.Stderr)
+	}
+
+	if mistyped := run(t, env, "events", "gte", "--limit", "3"); mistyped.Code != 1 || !strings.Contains(mistyped.Stderr, `"gte" is not a command`) {
+		t.Errorf("`unifi events gte --limit 3`: code %d\n%s", mistyped.Code, mistyped.Stderr)
+	}
+
+	// The flags and their values complete on the bare subject.
+	completed := run(t, env, "__complete", "events", "--sev")
+	if !strings.Contains(completed.Stdout, "--severity") {
+		t.Errorf("`unifi events --sev<Tab>` offers:\n%s", completed.Stdout)
+	}
+
+	values := run(t, env, "__complete", "events", "--filter", "cat")
+	if !strings.Contains(values.Stdout, "category") {
+		t.Errorf("`unifi events --filter cat<Tab>` offers:\n%s", values.Stdout)
 	}
 }

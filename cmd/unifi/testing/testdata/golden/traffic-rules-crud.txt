@@ -16,10 +16,10 @@ $ unifi traffic rules get
 exit: 0
 --- stdout ---
 DESCRIPTION                ACTION  MATCHING      ENABLED
-Block gaming at night      BLOCK   INTERNET      yes
-Block social media on IoT  BLOCK   APP_CATEGORY  yes
-Kids bedtime               BLOCK   INTERNET      yes
-Limit guest bandwidth      ALLOW   INTERNET      yes
+Block gaming at night      Block   Internet      yes
+Block social media on IoT  Block   App category  yes
+Kids bedtime               Block   Internet      yes
+Limit guest bandwidth      Allow   Internet      yes
 --- stderr ---
 
 $ unifi traffic rules delete 'Block gaming at night' --yes
@@ -28,7 +28,7 @@ exit: 0
 ✓ Deleted the traffic rule "Block gaming at night".
 --- stderr ---
 
-$ unifi traffic rules disable 'Kids bedtime'
+$ unifi traffic rules disable 'Kids bedtime' --yes
 exit: 0
 --- stdout ---
 ✓ Disabled the traffic rule "Kids bedtime".

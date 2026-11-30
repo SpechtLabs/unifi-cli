@@ -57,6 +57,7 @@ func TestRender(t *testing.T) {
 			rendered := topologyview.Render(tc.theme, site(t, tc.clients), tc.width, tc.options)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			tuitest.Golden(t, tc.name, rendered)
 		})
 	}

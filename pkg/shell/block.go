@@ -216,6 +216,10 @@ type Change struct {
 
 	// New is the staged value; nil when the field is removed.
 	New any `json:"new"`
+
+	// Secret marks a change of a secret such as a passphrase. Its values
+	// are redacted wherever a change is shown.
+	Secret bool `json:"secret,omitempty"`
 }
 
 // Diff lists the changes staged for one object.

@@ -168,57 +168,22 @@ func TestSiteSwitch(t *testing.T) {
 	assertContains(t, refused.Problem, "exec mode", "`end`")
 }
 
-func TestLeavingAResourceModeCommits(t *testing.T) {
-	cases := []struct {
-		name  string
-		leave string
-		mode  shell.ModeKind
-	}{
-		{name: "exit", leave: "exit", mode: shell.ModeConfig},
-		{name: "end", leave: "end", mode: shell.ModeExec},
-		{name: "quit", leave: "quit", mode: shell.ModeExec},
-		{name: "another config command", leave: "device Core", mode: shell.ModeDevice},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			engine, backend := newShell(t)
-			run(t, engine, "conf t", "network IoT", "vlan 30")
-
-			result := run(t, engine, tc.leave)
-			assertContains(t, result.Output, "~ vlanId: 20 -> 30", `Network "IoT" updated.`)
-
-			if !result.Changed {
-				t.Errorf("the result does not report a change")
-			}
-
-			if updates := calls(backend, unifimocks.MethodUpdateResource); len(updates) != 1 {
-				t.Fatalf("UpdateResource calls = %d, want 1", len(updates))
-			}
-
-			if engine.Mode() != tc.mode {
-				t.Errorf("mode after %q = %s, want %s", tc.leave, engine.Mode(), tc.mode)
-			}
-		})
-	}
-}
-
 func TestAFailingCommitKeepsTheMode(t *testing.T) {
 	engine, backend := newShell(t)
 	run(t, engine, "conf t", "network IoT", "vlan 30")
 
 	backend.Controller.Err = failure("The controller rejected the object.")
 
-	result := engine.Execute(t.Context(), "end")
+	result := engine.Execute(t.Context(), "commit")
 	if result.Err == nil {
-		t.Fatalf("leaving succeeded although the update failed")
+		t.Fatalf("the commit succeeded although the update failed")
 	}
 
 	assertContains(t, result.Output, "~ vlanId: 20 -> 30")
 	assertContains(t, result.Problem, `The network "IoT" could not be updated.`, "`abort`", "The controller rejected the object.")
 
-	if engine.Mode() != shell.ModeResource || !engine.Dirty() {
-		t.Errorf("after a failed commit: mode = %s, dirty = %v; the staged changes must survive", engine.Mode(), engine.Dirty())
+	if engine.Mode() != shell.ModeResource || !hasStaged(engine) {
+		t.Errorf("after a failed commit: mode = %s, dirty = %v; the staged changes must survive", engine.Mode(), hasStaged(engine))
 	}
 
 	backend.Controller.Err = nil

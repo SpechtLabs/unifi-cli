@@ -1,8 +1,8 @@
 $ unifi devices upgrade --all --yes
 exit: 0
 --- stdout ---
-DEVICE         MODEL                INSTALLED     UPDATE
-Office Switch  USW Flex 2.5G 8 PoE  2.1.6      →  2.1.8
+DEVICE         MODEL                INSTALLED     UPDATE  RESULT
+Office Switch  USW Flex 2.5G 8 PoE  2.1.6      →  2.1.8   started
 
 ✓ Started the firmware update of 1 device.
   → Follow the progress with `unifi devices get`.

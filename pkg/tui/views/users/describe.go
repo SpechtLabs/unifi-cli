@@ -18,7 +18,7 @@ func Describe(describeTheme theme.Theme, admin api.Admin, width int, options Opt
 
 	lastLogin := "never"
 	if !admin.LastLogin.IsZero() {
-		lastLogin = timestamp(admin.LastLogin, options.Now) + " (" + format.Since(options.Now, admin.LastLogin) + ")"
+		lastLogin = format.Timestamp(admin.LastLogin, options.Now.Location()) + " (" + format.Since(options.Now, admin.LastLogin) + ")"
 	}
 
 	sections := []keyvalue.Section{

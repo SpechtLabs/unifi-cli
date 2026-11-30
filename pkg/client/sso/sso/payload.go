@@ -99,7 +99,7 @@ func loginFailure(reply reply, codeSupplied bool) humane.Error {
 // carry sso.MFARequiredError as their cause so callers prompt (again).
 func mfaError(codeSupplied bool) humane.Error {
 	if codeSupplied {
-		return humane.Wrap(sso.MFARequiredError{}, "The one-time code was not accepted.",
+		return humane.Wrap(sso.MFARequiredError{Rejected: true}, "The one-time code was not accepted.",
 			"Enter the current code of the authenticator app; codes expire after 30 seconds.",
 			"Check that the clock of the phone running the authenticator app is correct.",
 			adviceAPIKeyLogin,

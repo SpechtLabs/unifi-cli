@@ -13,7 +13,8 @@ exit: 1
 
   Advice:
     • Change "vlanId" to a number.
-    • Compare the field with an existing object: `describe` shows every field with its value.
+    • Compare the field with an existing object: `get <name> --output yaml` shows every field with
+      its value.
 
 $ unifi networks get Lab
 exit: 1

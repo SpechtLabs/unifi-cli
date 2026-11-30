@@ -6,6 +6,7 @@ import (
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/completion"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	tuitheme "github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	themesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/themes"
 )
@@ -82,7 +83,7 @@ func runPreview(cmd *cobra.Command, opts *options, cfg *previewConfig, args []st
 	}
 
 	return scope.Emit(definition, func() string {
-		return themesview.Preview(variants, scope.Width)
+		return forOutput(scope, themesview.Preview(variants, scope.Width))
 	})
 }
 
@@ -107,6 +108,17 @@ func previewAll(scope *support.Scope, opts *options) error {
 	current := opts.application.Preferences(scope.Context()).Theme
 
 	return scope.Emit(themesview.Entries(entries, current), func() string {
-		return themesview.Gallery(all, scheme, scope.Width)
+		return forOutput(scope, themesview.Gallery(all, scheme, scope.Width))
 	})
+}
+
+// forOutput returns a preview as it should be written: painted on a
+// terminal, and as plain text without the padding of the painted
+// backgrounds when it goes to a file or a pipe.
+func forOutput(scope *support.Scope, rendered string) string {
+	if scope.OutputIsTerminal() {
+		return rendered
+	}
+
+	return format.Plain(rendered)
 }

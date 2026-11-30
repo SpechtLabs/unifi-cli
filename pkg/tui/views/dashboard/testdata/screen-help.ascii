@@ -1,7 +1,7 @@
  UniFi Network  home · Default                                                updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline
   1 Overview    2 Topology    3 Events
 ━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-╭─ Health ────────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────── ● online ─╮ ╭─ ISP ───────────────── Site Manager · 24h ─╮
+╭─ ▸ Health ──────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────── ● online ─╮ ╭─ ISP ───────────────── Site Manager · 24h ─╮
 │ ● Internet  Nordlicht Fiber                │ │ ISP           Nordlicht Fiber              │ │ 12 ms         ⢀⣀⣀⣿⣿⣿⣿⣿⣿⣇⣀⣀                 │
 │ ● WAN       1 gateway · 46 clients         │ │ Public IP     203.0.113.42                 │ │             ⢀⣀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆⣀               │
 │ ● LAN       3 switches · 22 clients        │ │ Latency       4 ms · 0% loss               │ │           ⢠⣤⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⣤             │
@@ -12,37 +12,37 @@
 │                                            │ │                                            │ │ avg 9 ms  max 12 ms  loss 0%  uptime 100%  │
 ╰────────────────────────────────────────────╯ ╰─────────────────── WAN · 1 failover ready ─╯ ╰────────────────────────────────────────────╯
 ╭─ Traffic ───────────────────────────────────────────────────────────── last 24h ─╮ ╭─ Clients ─────────────────────────────── 48 online ─╮
-│ ↓ Download 170 Mbps   ↑ Upload 28.2 Mbps                                         │ │ 45 ⡀                                    ⣀⢠⣦⣤⣤⣰⣦⣤⣴⣄⡄ │
-│  591 Mbps                                                                        │ │    ⣿⣦⣴⣀⡀                           ⡀⣄⣤⣤⣼⣿⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
-│                                       ╭─ Keys ───────────────────────────────── any key closes ─╮               ⡄⣀⢀⢠⣠⣤⣤⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
-│                                       │                                                         │⣀⡄      ⣠⣀⣠⣤⣿⣧⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
-│           ⣄⣠                          │  1 2 3            switch to Overview, Topology, Events  │⣿⣧⣶⣶⣴⣶⣴⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
-│     0 bps ⣿⣿⣿⣿⣶⣴⣠⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀│  tab / shift+tab  focus the next / previous widget      │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
-│           ⠟⠻⠛⠋⠉⠉⠉⠉⠉⠉⠉⠉⠛⣿⣿⣿⣿⣿⣿⠟⠉⠉⠉⠉⠉⠉⠉⠉│  arrows           move the focus; scroll the topology   │                                        │
-│                        ⠘⣿⣿⣿⣿⠁         │  pgup / pgdn      scroll the overview or the topology   │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
-│                         ⠹⣿⣿⠇          │  enter            zoom the focused widget, and back     │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
-│ 81.7 Mbps                ⠸⡇           │  r                refresh now                           │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
-│           24h ago                     │  s                switch site                           │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
-╰─────────────────────── peak ↓ 591 Mbps│  t                next theme                            │───────────────── 24h peak 45 · avg 40 ─╯
-╭─ Top Clients ──────────────────── by r│  c                toggle dark / light                   │r View ─────────────────── utilization ─╮
-│ Gaming PC       ███████████████  63.9 │  v                topology: show or hide clients        │              2.4 GHz    5 GHz    6 GHz │
-│ NAS             ██████████░░░░░  42.6 │  l                topology: cycle the layout            │Hallway Me…  ▒▒▒▒▒ 11 ▒▒▒▒▒ 44          │
-│ TV Living Room  ██████░░░░░░░░░  24.9 │  ?                this help                             │Living Room  ▒▒▒▒▒▒ 6 ░░░░░ 44 ░░░░░ 37 │
-│ Workstation     ██░░░░░░░░░░░░░  10.6 │  esc              close an overlay or the zoom; quit    │Office       ░░░░░░ 1 ░░░░ 149 ░░░░ 101 │
-│ iPad Air        ██░░░░░░░░░░░░░   9.6 │  q / ctrl+c       quit                                  │Garden              1      100          │
-│ Proxmox Node 1  ██░░░░░░░░░░░░░   9.1 │                                                         │                                        │
-│                                       ╰─────────────────────────────────────────────────────────╯             0% ░░▒▒▓▓██ 100%           │
-╰────────────────────────────────────────────╯ ╰────────────────────────── 4 access points ─╯ ╰─────────────── busiest: channel 11 at 41% ─╯
+│ ↓ Download 170 Mbps   ↑ Upload                                                                                               ⣀⢠⣦⣤⣤⣰⣦⣤⣴⣄⡄ │
+│  591 Mbps                       ╭─ Keys ────────────────────────────────────────────── any key closes ─╮                ⡀⣄⣤⣤⣼⣿⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│                                 │                                                                      │        ⡄⣀⢀⢠⣠⣤⣤⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│                                 │  1 2 3            switch to Overview, Topology, Events               │  ⣀⣠⣤⣿⣧⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⣄⣠                    │  tab / shift+tab  focus the next / previous widget                   │  ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│     0 bps ⣿⣿⣿⣿⣶⣴⣠⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀  │  arrows           move the focus; scroll the topology or the events  │  ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⠟⠻⠛⠋⠉⠉⠉⠉⠉⠉⠉⠉⠛⣿⣿⣿⣿⣿⣿⠟  │  pgup / pgdn      scroll a page                                      │                                 │
+│                        ⠘⣿⣿⣿⣿⠁   │  enter            zoom the focused widget, and back                  │  █████░░░░░░░░░░░░░░░░░░░░░  22 │
+│                         ⠹⣿⣿⠇    │  r                refresh now                                        │  █████░░░░░░░░░░░░░░░░░░░░░  22 │
+│ 81.7 Mbps                ⠸⡇     │  s                switch site                                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
+│           24h ago               │  t                next theme                                         │  ░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
+╰─────────────────────── peak ↓   │  c                toggle dark / light                                │  ──────── 24h peak 45 · avg 40 ─╯
+╭─ Top Clients ─────────────────  │  a                events: relative or absolute times                 │  ───────────────── utilization ─╮
+│ Gaming PC       ██████████████  │  v                topology: show or hide clients                     │       2.4 GHz    5 GHz    6 GHz │
+│ NAS             ██████████░░░░  │  l                topology: cycle the layout                         │  e…  ▒▒▒▒▒ 11 ▒▒▒▒▒ 44          │
+│ TV Living Room  ██████░░░░░░░░  │  ?                this help                                          │  om  ▒▒▒▒▒▒ 6 ░░░░░ 44 ░░░░░ 37 │
+│ Workstation     ██░░░░░░░░░░░░  │  esc              close an overlay or the zoom; quit                 │      ░░░░░░ 1 ░░░░ 149 ░░░░ 101 │
+│ iPad Air        ██░░░░░░░░░░░░  │  q / ctrl+c       quit                                               │             1      100          │
+│ Proxmox Node 1  ██░░░░░░░░░░░░  │                                                                      │                                 │
+│                                 ╰──────────────────────────────────────────────────────────────────────╯      0% ░░▒▒▓▓██ 100%           │
+╰───────────────────────────────                                                                            ── busiest: channel 11 at 41% ─╯
 ╭─ Devices ──────────────────────────────────────────────────────────── 1 offline ─╮ ╭─ Events ─────────────────────────────── 5 critical ─╮
 │ DEVICE                    UPTIME  CLIENTS  CPU         MEMORY                    │ │ ●   3m ago  iPad Air connected to Nordlicht on AP … │
 │ ● Dream Machine Pro Max   41d 5h        0  █░░░░  14%  ███░░  62%                │ │ ✗  11m ago  Blocked ET SCAN Suspicious inbound to … │
-│ ● Core Switch             41d 4h       14  ░░░░░ 9.6%  ██░░░  38%                │ │ ●  18m ago  Guest DESKTOP-7Q2K4LM connected to Nor… │
-│ ● Garage Switch           41d 4h        3  ░░░░░ 4.3%  █░░░░  30%                │ │ ●  26m ago  Pixel 9 Pro roamed from AP Hallway Mes… │
-│ ● Office Switch           19d 7h        5  ░░░░░ 6.1%  ██░░░  44%                │ │ ●  35m ago  admin signed in from 192.168.10.20.     │
-│ ● USW Flex Mini          pending        -  -           -                         │ │ ●  47m ago  Pixel 9 Pro (WireGuard) connected to t… │
+│ ● Core Switch             41d 4h       14  █░░░░ 9.6%  ██░░░  38%                │ │ ●  18m ago  Guest DESKTOP-7Q2K4LM connected to Nor… │
+│ ● Garage Switch           41d 4h        3  █░░░░ 4.3%  █░░░░  30%                │ │ ●  26m ago  Pixel 9 Pro roamed from AP Hallway Mes… │
+│ ● Office Switch           19d 7h        5  █░░░░ 6.1%  ██░░░  44%                │ │ ●  35m ago  admin signed in from 192.168.10.20.     │
+│ ▲ USW Flex Mini          pending        -  -           -                         │ │ ●  47m ago  Pixel 9 Pro (WireGuard) connected to t… │
 │ ✗ AP Garden              offline        -  -           -                         │ │ ✗  58m ago  AP Garden was disconnected.             │
 │ ● AP Hallway Mesh         6d 11h        9  █░░░░  17%  ███░░  53%                │ │ ▲  59m ago  Port 1 (AP Garden) of Garage Switch st… │
 │ ● AP Living Room          23d 2h       11  █░░░░  12%  ██░░░  47%                │ │ ●   1h ago  Nintendo Switch connected to Nordlicht… │
-│ ● AP Office               19d 7h        4  ░░░░░ 8.4%  ██░░░  45%                │ │ ▲   1h ago  Detected ET INFO Observed DNS query to… │
+│ ● AP Office               19d 7h        4  █░░░░ 8.4%  ██░░░  45%                │ │ ▲   1h ago  Detected ET INFO Observed DNS query to… │
 ╰───────────────────────────────────────────────────────────── 1 update available ─╯ ╰─────────────────────────────────────────────────────╯
 esc close  q quit                                                                                                      every 5s · unifi dark

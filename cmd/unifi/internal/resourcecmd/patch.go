@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
+
+	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 )
 
 // assignment is one `path=value` of --set.
@@ -84,92 +86,16 @@ func isScalar(value any) bool {
 
 // lookupPath returns the value at a dotted path and whether it exists.
 func lookupPath(spec map[string]any, path string) (any, bool) {
-	var current any = spec
-
-	for segment := range strings.SplitSeq(path, ".") {
-		object, isObject := current.(map[string]any)
-		if !isObject {
-			return nil, false
-		}
-
-		value, present := object[segment]
-		if !present {
-			return nil, false
-		}
-
-		current = value
-	}
-
-	return current, true
+	return manifest.Lookup(spec, path)
 }
 
 // setPath sets the value at a dotted path, creating the objects on the way.
 func setPath(spec map[string]any, path string, value any) humane.Error {
-	segments := strings.Split(path, ".")
-	current := spec
-
-	for index, segment := range segments[:len(segments)-1] {
-		if segment == "" {
-			return invalidPath(path)
-		}
-
-		child, present := current[segment]
-		if !present || child == nil {
-			created := map[string]any{}
-			current[segment] = created
-			current = created
-
-			continue
-		}
-
-		object, isObject := child.(map[string]any)
-		if !isObject {
-			return humane.New(
-				fmt.Sprintf("The field %q holds a value, not an object, so %q cannot be set inside it.", strings.Join(segments[:index+1], "."), path),
-				"Check the path against the object's fields with `describe`.",
-				fmt.Sprintf("Replace the whole field with `--set %s=<value>`.", strings.Join(segments[:index+1], ".")))
-		}
-
-		current = object
-	}
-
-	last := segments[len(segments)-1]
-	if last == "" {
-		return invalidPath(path)
-	}
-
-	current[last] = value
-
-	return nil
+	return manifest.Set(spec, path, value)
 }
 
 // unsetPath removes the field at a dotted path and reports whether it
 // existed.
 func unsetPath(spec map[string]any, path string) bool {
-	segments := strings.Split(path, ".")
-	current := spec
-
-	for _, segment := range segments[:len(segments)-1] {
-		object, isObject := current[segment].(map[string]any)
-		if !isObject {
-			return false
-		}
-
-		current = object
-	}
-
-	last := segments[len(segments)-1]
-	if _, present := current[last]; !present {
-		return false
-	}
-
-	delete(current, last)
-
-	return true
-}
-
-// invalidPath explains a malformed spec path.
-func invalidPath(path string) humane.Error {
-	return humane.New(fmt.Sprintf("%q is not a field path.", path),
-		"Separate nested fields with single dots, for example `ipv4Configuration.subnet`.")
+	return manifest.Unset(spec, path)
 }

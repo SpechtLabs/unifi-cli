@@ -64,6 +64,7 @@ func TestRender(t *testing.T) {
 			rendered := keyvalue.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			tuitest.Golden(t, tc.name, rendered)
 		})
 	}

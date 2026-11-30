@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 	"unicode"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/spechtlabs/unifi-cli/internal/app"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
@@ -32,9 +34,18 @@ const (
 	ExitCanceled = 130
 )
 
-// errorWidth is the width error messages wrap at when the terminal's width
-// is unknown.
-const errorWidth = 100
+// The widths error messages wrap at.
+const (
+	// errorWidth is used when the terminal's width is unknown.
+	errorWidth = 100
+
+	// minErrorWidth keeps advice readable on a narrow terminal: below it
+	// the lines wrap in the terminal instead.
+	minErrorWidth = 60
+
+	// maxErrorWidth keeps the lines short enough to read on a wide one.
+	maxErrorWidth = 120
+)
 
 // ExitCodeError is returned by commands that succeeded in doing their job but
 // must exit with a specific code, such as `unifi diff` finding changes. It is
@@ -49,8 +60,16 @@ func (exitErr ExitCodeError) Error() string {
 	return fmt.Sprintf("exit code %d", exitErr.Code)
 }
 
-// DisplayError renders a command's error once, with its advice and causes,
-// records it in the application log, and returns the process exit code.
+// logHint is how advice points at the application log. Layers below the
+// command boundary add such a line of their own; DisplayError shows it once.
+const logHint = "Details are in the log"
+
+// DisplayError renders a command's error once and returns the process exit
+// code. The user sees the most specific failure as the headline, what the
+// command was doing when it differs, advice, and at most one technical
+// line; the whole chain of causes, with request paths and status codes,
+// goes to the application log, which is pointed at only for failures that
+// are worth looking into there.
 //
 // root is the command that was executed. Its --theme and --color-scheme
 // flags style the error like they style every other output; a theme that
@@ -62,30 +81,101 @@ func DisplayError(ctx context.Context, writer io.Writer, application *app.App, r
 		return exitErr.Code
 	}
 
-	message, advice, causes := Explain(err)
-	application.Logger().Error("command failed", "error", message, "causes", causes)
+	explained := Describe(err)
+	application.Logger().Error("command failed", failureAttributes(explained, err)...)
+
+	// A controller that no longer presents its pinned certificate is not
+	// explained like any untrusted one, see PinMismatch. The log keeps the
+	// original failure.
+	if mismatch := pinMismatch(ctx, application, root, err); mismatch != nil {
+		explained = Describe(mismatch)
+	}
+
+	// A controller that no longer accepts the key or no longer knows what
+	// was asked for may have changed under the cache: the next command
+	// starts from fresh answers.
+	if transport.IsStatus(err, http.StatusUnauthorized) || transport.IsNotFound(err) {
+		application.InvalidateCache(context.WithoutCancel(ctx))
+	}
 
 	if errors.Is(err, context.Canceled) {
 		return ExitCanceled
 	}
 
-	// Usage mistakes need no log; failures with an underlying cause do.
-	if len(causes) > 0 {
-		advice = append(advice, fmt.Sprintf("Details are in the log: %s", application.Paths().LogFile))
+	advice := explained.Advice
+	if explained.Unexpected {
+		advice = append(advice, fmt.Sprintf("%s: %s", logHint, application.Paths().LogFile))
 	}
 
-	rendered := notice.Error(errorTheme(ctx, application, root), message, advice, causes).Render(errorWidth)
+	options := []notice.Option{
+		notice.WithKind(notice.KindError),
+		notice.WithMessage(explained.Message),
+		notice.WithAdvice(advice...),
+	}
+
+	if explained.Context != "" {
+		options = append(options, notice.WithDetails(explained.Context))
+	}
+
+	if explained.Cause != "" {
+		options = append(options, notice.WithCauses(explained.Cause))
+	}
+
+	rendered := notice.New(errorTheme(ctx, application, root, isTerminalWriter(writer)), options...).
+		Render(ErrorWidth(writer, application))
 
 	_, _ = fmt.Fprintln(colorprofile.NewWriter(writer, application.Environ()), rendered)
 
 	return ExitError
 }
 
+// failureAttributes are the fields of the log record of a failed command:
+// what was shown, the whole chain of causes, and for a request the
+// controller answered with an error, the request and the answer.
+func failureAttributes(explained Explanation, err error) []any {
+	attributes := []any{"error", explained.Message, "while", explained.Context, "causes", explained.Chain}
+
+	if status, isStatus := errors.AsType[*transport.StatusError](err); isStatus {
+		attributes = append(attributes,
+			"method", status.Method, "path", status.Path, "status", status.StatusCode, "controllerMessage", status.Message)
+	}
+
+	return attributes
+}
+
+// pinMismatch checks a failure against the controller of the context the
+// command selected.
+func pinMismatch(ctx context.Context, application *app.App, root *cobra.Command, err error) humane.Error {
+	selection := app.Selection{}
+	if root != nil {
+		selection.Context, _ = root.PersistentFlags().GetString(FlagContext)
+	}
+
+	resolved, resolveErr := application.Resolve(context.WithoutCancel(ctx), selection)
+	if resolveErr != nil {
+		return nil
+	}
+
+	return PinMismatch(PinDirectory(application), resolved.Controller, err)
+}
+
+// ErrorWidth returns the width an error wraps at on a writer: the width of
+// the terminal behind it, kept between 60 and 120 columns, or 100 when the
+// writer is not a terminal and COLUMNS does not say.
+func ErrorWidth(writer io.Writer, application *app.App) int {
+	width, _ := terminalSize(writer, application)
+	if width <= 0 {
+		return errorWidth
+	}
+
+	return min(max(width, minErrorWidth), maxErrorWidth)
+}
+
 // errorTheme resolves the theme an error is rendered with from the global
 // flags of the executed command. Application.Theme always returns a usable
 // theme, so a failure to load the selected one is ignored here.
-func errorTheme(ctx context.Context, application *app.App, root *cobra.Command) theme.Theme {
-	selection := app.ThemeSelection{}
+func errorTheme(ctx context.Context, application *app.App, root *cobra.Command, terminal bool) theme.Theme {
+	selection := app.ThemeSelection{Terminal: terminal}
 
 	if root != nil {
 		flags := root.PersistentFlags()
@@ -96,81 +186,6 @@ func errorTheme(ctx context.Context, application *app.App, root *cobra.Command) 
 	resolved, _ := application.Theme(ctx, selection)
 
 	return resolved
-}
-
-// maxAdvice caps how many advice lines an error shows. A wrapped error
-// collects advice at every layer; more than a handful reads as noise.
-const maxAdvice = 4
-
-// Explain splits an error into its message, its advice and the chain of
-// causes behind it. Errors that are not humane come from cobra's own
-// validation; they are rewritten into full sentences with advice (see
-// usage.go), so that nothing is ever printed as a lowercase fragment or
-// without a next step.
-//
-// The advice is that of the outermost error, which knows what the user was
-// doing, followed by that of the innermost humane cause, which knows what
-// actually went wrong. The layers in between mostly rephrase one of the two
-// and are left out. Lines that say the same are shown once, and the list is
-// capped at maxAdvice lines.
-func Explain(err error) (message string, advice []string, causes []string) {
-	humaneErr, isHumane := errors.AsType[humane.Error](err)
-	if !isHumane {
-		message, advice = explainUsage(err.Error())
-
-		return message, advice, nil
-	}
-
-	message = humaneErr.Error()
-
-	var innermost humane.Error
-
-	for cause := humaneErr.Cause(); cause != nil; cause = errors.Unwrap(cause) {
-		text := cause.Error()
-		if len(causes) > 0 && causes[len(causes)-1] == text {
-			continue
-		}
-
-		causes = append(causes, text)
-
-		if nested, isNested := errors.AsType[humane.Error](cause); isNested {
-			innermost = nested
-		}
-	}
-
-	advice = appendDistinct(nil, humaneErr.Advice())
-	if innermost != nil {
-		advice = appendDistinct(advice, innermost.Advice())
-	}
-
-	if len(advice) > maxAdvice {
-		advice = advice[:maxAdvice]
-	}
-
-	return message, advice, causes
-}
-
-// appendDistinct appends the additions that say something items does not
-// say yet. Two lines say the same when they only differ in case, spacing
-// and punctuation.
-func appendDistinct(items []string, additions []string) []string {
-	seen := make(map[string]bool, len(items)+len(additions))
-	for _, item := range items {
-		seen[adviceKey(item)] = true
-	}
-
-	for _, addition := range additions {
-		key := adviceKey(addition)
-		if key == "" || seen[key] {
-			continue
-		}
-
-		seen[key] = true
-
-		items = append(items, addition)
-	}
-
-	return items
 }
 
 // adviceKey reduces an advice line to what it says: its letters and digits

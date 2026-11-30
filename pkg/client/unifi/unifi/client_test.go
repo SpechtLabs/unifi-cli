@@ -775,8 +775,8 @@ func TestDeviceAction(t *testing.T) {
 		wantProblem string
 	}{
 		{name: "restart through the official API", device: "Office Switch", action: api.DeviceActionRestart, wantCommand: "restart", check: func(t *testing.T, fixture *fixture) {
-			if uptime := fixture.device("Office Switch").Uptime; uptime != 0 {
-				t.Errorf("uptime = %s after a restart", uptime)
+			if uptime := fixture.device("Office Switch").Uptime; uptime != 5*time.Second {
+				t.Errorf("uptime = %s after a restart, want the 5 s of a device that just came back", uptime)
 			}
 		}},
 		{name: "restart falls back to the internal API", device: "Office Switch", action: api.DeviceActionRestart, failPrefix: "/integration/v1/sites/%s/devices/", wantCommand: "restart"},

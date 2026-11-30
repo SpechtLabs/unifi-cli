@@ -16,11 +16,12 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/filter"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/output"
+	"github.com/spechtlabs/unifi-cli/pkg/resource"
 	resourcesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/resources"
 )
 
 // sortByName is the sort key every kind has.
-const sortByName = "name"
+const sortByNameKey = "name"
 
 // getConfig holds the flags of `get`.
 type getConfig struct {
@@ -52,7 +53,7 @@ func newGetCommand(config *config) *cobra.Command {
 			"understands as \"keep the current value\". Tables never show secrets.\n\n" +
 			"`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a\n" +
 			"bare word that matches any text field. Fields are the object's own, as shown\n" +
-			"by `describe`, plus `name` and `id`. `--sort` takes a column: " + strings.Join(config.sortKeys(), ", ") + ",\n" +
+			"by `--output yaml`, plus `name` and `id`. `--sort` takes a column: " + strings.Join(config.sortKeys(), ", ") + ",\n" +
 			"or any field path.",
 		Example: config.example(
 			"get",
@@ -62,17 +63,18 @@ func newGetCommand(config *config) *cobra.Command {
 			"get --output yaml > "+descriptor.Plural+".yaml",
 		),
 		Args:              support.RangeArgs(0, config.argument),
-		ValidArgsFunction: completion.FirstArg(completion.Resources(config.application, descriptor)),
+		ValidArgsFunction: completion.FirstArg(completion.ResourcesDescribed(config.application, descriptor, config.descriptions)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runGet(cmd, config, cfg, args)
 		},
 	}
 
 	addIDFlag(cmd)
+	config.addKeyFlags(cmd)
 	addSecretsFlag(cmd, &cfg.showSecrets)
 
 	flags := cmd.Flags()
-	flags.StringVarP(&cfg.filter, "filter", "f", "", "filter expression, such as 'enabled=true,name~guest'")
+	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'enabled=true,name~guest'")
 	flags.StringVar(&cfg.sort, "sort", "", "sort by a column or field path: "+strings.Join(config.sortKeys(), ", "))
 	flags.BoolVar(&cfg.reverse, "reverse", false, "reverse the sort order")
 
@@ -89,25 +91,31 @@ func runGet(cmd *cobra.Command, config *config, cfg *getConfig, args []string) e
 		return scopeErr
 	}
 
+	defer scope.Working("Listing " + config.descriptor.HumanPlural()).Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	manifests, listErr := config.list(scope.Context(), session)
+	expression, parseErr := filter.Parse(cfg.filter)
+	if parseErr != nil {
+		return parseErr
+	}
+
+	one := selectorOf(cmd, args)
+	if one.reference != "" || one.id != "" {
+		// One object is picked by name or ID; the list flags do not apply.
+		expression, cfg = filter.Filter{}, &getConfig{showSecrets: cfg.showSecrets}
+	}
+
+	manifests, listErr := config.tableObjects(scope, session, expression, cfg.sort)
 	if listErr != nil {
 		return listErr
 	}
 
-	if one := selectorOf(cmd, args); one.reference != "" || one.id != "" {
-		found, pickErr := config.pick(scope.Context(), session, manifests, one)
-		if pickErr != nil {
-			return pickErr
-		}
-
-		return scope.Emit(emitted(found, cfg.showSecrets), func() string {
-			return resourcesview.List(scope.Theme, config.descriptor, []api.Manifest{shown(found)}, scope.Width, config.viewOptions(scope, session))
-		})
+	if one.reference != "" || one.id != "" {
+		return config.emitOne(scope, session, manifests, one, cfg.showSecrets)
 	}
 
 	selected, selectErr := config.selectManifests(manifests, cfg)
@@ -123,7 +131,71 @@ func runGet(cmd *cobra.Command, config *config, cfg *getConfig, args []string) e
 		return writeManifests(scope, selected)
 	}
 
-	return scope.Print(resourcesview.List(scope.Theme, config.descriptor, manifest.RedactManifests(selected), scope.Width, config.viewOptions(scope, session)))
+	return scope.Print(scope.Table(resourcesview.ListTable(scope.Theme, config.descriptor, manifest.RedactManifests(selected), config.viewOptions(scope, session))))
+}
+
+// emitOne shows the one object a selector means.
+func (config *config) emitOne(scope *support.Scope, session app.Session, manifests []api.Manifest, one selector, showSecrets bool) humane.Error {
+	found, pickErr := config.pick(scope.Context(), session, manifests, one)
+	if pickErr != nil {
+		return pickErr
+	}
+
+	return scope.Emit(emitted(found, showSecrets), func() string {
+		// A kind without columns, such as a setting, has nothing to show
+		// in a one-row table: its fields are the answer.
+		if len(config.descriptor.Columns) == 0 {
+			return resourcesview.Describe(scope.Theme, config.descriptor, shown(found), scope.Width, resourcesview.Options{NameHeader: config.nameHeader})
+		}
+
+		return scope.Table(resourcesview.ListTable(scope.Theme, config.descriptor, []api.Manifest{shown(found)}, config.viewOptions(scope, session)))
+	})
+}
+
+// tableObjects returns the objects `get` works on. The default table is
+// served from the list endpoint's summaries when they hold everything it
+// shows, filters and sorts by: one request instead of one per object.
+// Everything else — wide and structured output, or a table that needs a
+// field only the full objects have — gets the full objects.
+func (config *config) tableObjects(scope *support.Scope, session app.Session, expression filter.Filter, sortKey string) ([]api.Manifest, humane.Error) {
+	if scope.Structured() || scope.Wide() {
+		return config.list(scope.Context(), session)
+	}
+
+	summaries, listErr := config.summaries(scope.Context(), session)
+	if listErr != nil {
+		return nil, listErr
+	}
+
+	if config.descriptor.Family != resource.FamilyIntegration || config.sufficient(summaries, expression, sortKey) {
+		return summaries, nil
+	}
+
+	return config.list(scope.Context(), session)
+}
+
+// sufficient reports whether summaries hold every field the default table
+// needs. A field counts as held when at least one summary has it: objects
+// only carry the fields that are set on them.
+func (config *config) sufficient(summaries []api.Manifest, expression filter.Filter, sortKey string) bool {
+	if !manifest.SummariesSuffice(config.descriptor, summaries, config.sortPath(sortKey)) {
+		return false
+	}
+
+	if len(summaries) == 0 {
+		return true
+	}
+
+	if expression.FreeText() {
+		return false
+	}
+
+	records := make([]map[string]any, 0, len(summaries))
+	for _, document := range summaries {
+		records = append(records, record(document))
+	}
+
+	return filter.Validate(expression, knownFields(records)) == nil
 }
 
 // addSecretsFlag declares --show-secrets on a verb that prints manifests.
@@ -146,7 +218,7 @@ func (config *config) viewOptions(scope *support.Scope, session app.Session) res
 	return resourcesview.Options{
 		Wide:         scope.Wide(),
 		NameHeader:   config.nameHeader,
-		References:   config.references(scope.Context(), session),
+		References:   config.references(scope.Context(), session, scope.Wide()),
 		Descriptions: config.descriptions,
 	}
 }
@@ -156,6 +228,12 @@ func writeManifests(scope *support.Scope, manifests []api.Manifest) humane.Error
 	documents := make([]any, 0, len(manifests))
 	for _, document := range manifests {
 		documents = append(documents, document)
+	}
+
+	// An empty list is still a list: YAML says so with `[]`, the way JSON
+	// does, instead of printing nothing at all.
+	if len(documents) == 0 && scope.Format == output.YAML {
+		return output.WriteYAML(scope.Cmd.OutOrStdout(), []any{})
 	}
 
 	return output.WriteDocuments(scope.Cmd.OutOrStdout(), scope.Format, documents)
@@ -276,7 +354,7 @@ func joinPath(prefix, key string) string {
 // sortKeys lists the names --sort accepts besides field paths.
 func (config *config) sortKeys() []string {
 	keys := make([]string, 0, 1+len(config.descriptor.Columns))
-	keys = append(keys, sortByName)
+	keys = append(keys, sortByNameKey)
 
 	for _, column := range config.descriptor.Columns {
 		keys = append(keys, argumentName(column.Header))
@@ -289,17 +367,9 @@ func (config *config) sortKeys() []string {
 // listed by name already, and the sort is stable, so equal values keep that
 // order.
 func (config *config) sortManifests(manifests []api.Manifest, key string) humane.Error {
-	wanted := argumentName(key)
-	if wanted == "" || wanted == sortByName {
+	path := config.sortPath(key)
+	if path == "" {
 		return nil
-	}
-
-	path := strings.TrimSpace(key)
-
-	for _, column := range config.descriptor.Columns {
-		if argumentName(column.Header) == wanted {
-			path = column.Path
-		}
 	}
 
 	known := slices.ContainsFunc(manifests, func(document api.Manifest) bool {
@@ -309,7 +379,7 @@ func (config *config) sortManifests(manifests []api.Manifest, key string) humane
 	if !known && len(manifests) > 0 {
 		return humane.New(fmt.Sprintf("The %s cannot be sorted by %q; no object has that field.", config.descriptor.HumanPlural(), key),
 			fmt.Sprintf("Sort by one of: %s.", strings.Join(config.sortKeys(), ", ")),
-			fmt.Sprintf("Sort by any field path shown by `%s describe`.", config.path()))
+			fmt.Sprintf("Sort by any field path shown by `%s get --output yaml`.", config.path()))
 	}
 
 	slices.SortStableFunc(manifests, func(left, right api.Manifest) int {
@@ -330,6 +400,24 @@ func lookupField(document api.Manifest, path string) (any, bool) {
 	}
 
 	return lookupPath(document.Status, path)
+}
+
+// sortPath returns the field path a sort key means: a column's path, or the
+// key itself as a path. Sorting by name, the order objects are listed in,
+// has none.
+func (config *config) sortPath(key string) string {
+	wanted := argumentName(key)
+	if wanted == "" || wanted == sortByNameKey {
+		return ""
+	}
+
+	for _, column := range config.descriptor.Columns {
+		if argumentName(column.Header) == wanted {
+			return column.Path
+		}
+	}
+
+	return strings.TrimSpace(key)
 }
 
 // compareValues orders two spec values: numbers numerically, everything else

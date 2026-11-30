@@ -95,7 +95,9 @@ func runDescribe(cmd *cobra.Command, cfg *describeConfig, args []string) error {
 	}
 
 	if !cfg.offline {
+		working := scope.Working("Checking the controller")
 		detail.Check = check(scope.Context(), cfg.application, file, selected.Name)
+		working.Stop()
 	}
 
 	if emitErr := scope.Emit(detail, func() string {
@@ -130,6 +132,12 @@ func check(ctx context.Context, application *app.App, file config.File, name str
 
 	info, infoErr := client.Info(callCtx)
 	if infoErr != nil {
+		// A pinned certificate that no longer matches is not explained
+		// like any untrusted one.
+		if mismatch := support.PinMismatch(support.PinDirectory(application), resolved.Controller, infoErr); mismatch != nil {
+			return failed(mismatch)
+		}
+
 		return failed(infoErr)
 	}
 

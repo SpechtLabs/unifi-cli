@@ -82,7 +82,7 @@ func NewCommand(options ...Option) *cobra.Command {
 	}
 
 	cmd.Flags().BoolVar(&values.all, flagAll, false, "sign out of every context")
-	cmd.Flags().BoolVar(&values.revoke, flagRevoke, false, "also revoke the API key at Ubiquiti, if `unifi login --sso` created it")
+	cmd.Flags().BoolVar(&values.revoke, flagRevoke, false, "also revoke the API key at Ubiquiti, if unifi login --sso created it")
 	cmd.Flags().BoolVar(&values.keep, flagKeep, false, "leave the API key valid at Ubiquiti without asking")
 	cmd.MarkFlagsMutuallyExclusive(flagRevoke, flagKeep)
 	support.AddYesFlag(cmd)
@@ -137,8 +137,10 @@ func run(cmd *cobra.Command, cfg *config, values *flags, args []string) error {
 	// saved session, which the removal deletes.
 	revocation := session.revokeKeys(file, names)
 
+	// A sign-out that happened is reported even when a key could not be
+	// deleted from the credential store afterwards; that failure follows.
 	removal, removeErr := support.RemoveContexts(scope.Context(), cfg.application, names)
-	if removeErr != nil {
+	if removeErr != nil && len(removal.Contexts) == 0 {
 		return removeErr
 	}
 
@@ -146,6 +148,10 @@ func run(cmd *cobra.Command, cfg *config, values *flags, args []string) error {
 
 	if successErr := scope.Success(result, done, append(support.RemovalHints(removal), revocation.hints()...)...); successErr != nil {
 		return successErr
+	}
+
+	if removeErr != nil {
+		return removeErr
 	}
 
 	// A key that was to be revoked and was not is a failure, even though the

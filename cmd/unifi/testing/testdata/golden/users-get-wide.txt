@@ -1,7 +1,7 @@
 $ unifi users get -o wide
 exit: 0
 --- stdout ---
-NAME    EMAIL               ROLE       SUPER ADMIN  LAST LOGIN  LAST LOGIN AT     ID
-admin   admin@example.net   Owner      yes             35m ago  2026-03-14 19:55  67b311ea-53c1-4139-a488-9b02a593a162
-viewer  viewer@example.net  View only  no               3d ago  2026-03-11 20:30  0efb3ac2-718c-46f7-ac6f-ae3e2ef751f9
+NAME    EMAIL               ROLE       SUPER ADMIN  LAST LOGIN  LAST LOGIN AT        ID
+admin   admin@example.net   Owner      yes             35m ago  2026-03-14 19:55:00  67b311ea-53c1-4139-a488-9b02a593a162
+viewer  viewer@example.net  View only  no               3d ago  2026-03-11 20:30:00  0efb3ac2-718c-46f7-ac6f-ae3e2ef751f9
 --- stderr ---

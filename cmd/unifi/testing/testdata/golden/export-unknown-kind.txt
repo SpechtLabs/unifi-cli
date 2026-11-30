@@ -5,7 +5,9 @@ exit: 1
 ✗ "toasters" is not a known kind.
 
   Advice:
-    • Use one of: Network, WifiBroadcast, FirewallZone, FirewallPolicy, ACLRule, DNSPolicy,
-      TrafficMatchingList, Voucher, FirewallGroup, PortProfile, PortForward, StaticRoute, Internet,
-      VPNServer, VPNClient, SiteToSiteVPN, RadiusProfile, DynamicDNS, TrafficRule, TrafficRoute,
-      KnownClient, Setting.
+    • Use one of: networks, wifi, firewall-zones, firewall-policies, acls, dns, traffic-lists,
+      vouchers, firewall-groups, port-profiles, port-forwards, routes, internet, vpn-servers,
+      vpn-clients, vpn-site-to-site, radius, ddns, traffic-rules, traffic-routes, known-clients,
+      settings.
+    • A kind is also accepted by its manifest kind, such as WifiBroadcast; `unifi resources get`
+      lists both.

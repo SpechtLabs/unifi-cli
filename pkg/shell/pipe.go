@@ -117,25 +117,75 @@ func compilePattern(text string) *regexp.Regexp {
 	return compiled
 }
 
-// applyFilters runs rendered output through the filters in order.
-func applyFilters(rendered string, data any, filters []filter) (string, humane.Error) {
+// piped is the output of a command on its way through the filters.
+type piped struct {
+	// rendered is the rendered output.
+	rendered string
+
+	// data is the structured form of the whole output.
+	data any
+
+	// records are the objects behind the rows of the output's table, and
+	// rows the plain text of those rows, one per record. Both are nil for
+	// output that is not a list.
+	records []any
+	rows    []string
+}
+
+// applyFilters runs a command's output through the filters in order. Text
+// filters select lines of the rendered output and, in step, the records
+// behind them, so that `| json` after them prints exactly the selected
+// records.
+func applyFilters(output piped, filters []filter) (string, humane.Error) {
+	if len(output.rows) != len(output.records) {
+		output.records, output.rows = nil, nil
+	}
+
+	narrowed := false
+	counted := false
+
 	for _, current := range filters {
 		switch current.kind {
 		case filterJSON:
-			encoded, encodeErr := encodeJSON(data)
+			encoded, encodeErr := output.json(narrowed, counted)
 			if encodeErr != nil {
 				return "", encodeErr
 			}
 
-			rendered = encoded
+			return encoded, nil
 		case filterCount:
-			rendered = "Number of lines: " + strconv.Itoa(len(nonEmptyLines(rendered)))
+			output.rendered = "Number of lines: " + strconv.Itoa(len(nonEmptyLines(output.rendered)))
+			counted = true
 		case filterInclude, filterExclude, filterBegin:
-			rendered = filterLines(rendered, current)
+			output.rendered = filterLines(output.rendered, current)
+			output.records, output.rows = filterRecords(output.records, output.rows, current)
+			narrowed = true
 		}
 	}
 
-	return rendered, nil
+	return output.rendered, nil
+}
+
+// json encodes what is left of the output: the selected records after
+// text filters, else the whole structured output. `| json` ends the chain.
+func (output piped) json(narrowed, counted bool) (string, humane.Error) {
+	switch {
+	case counted:
+		return "", humane.New("`| json` cannot follow `| count`: a count has no structured form.",
+			"Use `| json` alone, or after `| include` and `| exclude`.")
+	case narrowed && output.rows == nil:
+		return "", humane.New("`| json` cannot follow a text filter here: this output is not a list of records.",
+			"Use `| json` as the only filter of this command.")
+	case narrowed:
+		records := output.records
+		if records == nil {
+			records = []any{}
+		}
+
+		return encodeJSON(records)
+	}
+
+	return encodeJSON(output.data)
 }
 
 // encodeJSON renders the structured form of a command's output.
@@ -154,34 +204,93 @@ func encodeJSON(data any) (string, humane.Error) {
 	return string(encoded), nil
 }
 
-// filterLines keeps, drops or skips to the lines matching a pattern.
-// Styling is ignored for matching and kept in the result.
-func filterLines(rendered string, current filter) string {
-	kept := []string{}
+// matchLines returns which of the lines a filter keeps.
+func matchLines(lines []string, current filter) []bool {
+	kept := make([]bool, len(lines))
 	started := false
 
-	for line := range strings.SplitSeq(rendered, "\n") {
+	for index, line := range lines {
 		matches := current.pattern.MatchString(ansi.Strip(line))
 
 		switch current.kind {
 		case filterInclude:
-			if matches {
-				kept = append(kept, line)
-			}
+			kept[index] = matches
 		case filterExclude:
-			if !matches {
-				kept = append(kept, line)
-			}
+			kept[index] = !matches
 		case filterBegin:
 			started = started || matches
-			if started {
-				kept = append(kept, line)
-			}
+			kept[index] = started
 		case filterCount, filterJSON:
 		}
 	}
 
+	return kept
+}
+
+// filterLines keeps, drops or skips to the lines matching a pattern.
+// Styling is ignored for matching and kept in the result.
+func filterLines(rendered string, current filter) string {
+	lines := strings.Split(rendered, "\n")
+	kept := make([]string, 0, len(lines))
+
+	for index, keep := range matchLines(lines, current) {
+		if keep {
+			kept = append(kept, lines[index])
+		}
+	}
+
 	return strings.Join(kept, "\n")
+}
+
+// filterRecords selects the records whose rows a filter keeps.
+func filterRecords(records []any, rows []string, current filter) ([]any, []string) {
+	if rows == nil {
+		return nil, nil
+	}
+
+	keptRecords := make([]any, 0, len(records))
+	keptRows := make([]string, 0, len(rows))
+
+	for index, keep := range matchLines(rows, current) {
+		if keep {
+			keptRecords = append(keptRecords, records[index])
+			keptRows = append(keptRows, rows[index])
+		}
+	}
+
+	return keptRecords, keptRows
+}
+
+// recordRows returns the plain text of the rows of the first table of an
+// output, as the lines text filters match records by.
+func recordRows(blocks []Block) []string {
+	for _, block := range blocks {
+		var rows [][]Cell
+
+		switch typed := block.(type) {
+		case Table:
+			rows = typed.Rows
+		case Objects:
+			rows = ObjectTable(typed).Rows
+		default:
+			continue
+		}
+
+		lines := make([]string, 0, len(rows))
+
+		for _, row := range rows {
+			cells := make([]string, 0, len(row))
+			for _, cell := range row {
+				cells = append(cells, cell.Text)
+			}
+
+			lines = append(lines, strings.Join(cells, "  "))
+		}
+
+		return lines
+	}
+
+	return nil
 }
 
 // nonEmptyLines returns the lines of a text that are not blank.

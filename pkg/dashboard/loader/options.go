@@ -4,14 +4,15 @@ import (
 	"time"
 
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
+	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 )
 
 // DefaultTimeout bounds one snapshot unless WithTimeout says otherwise.
 const DefaultTimeout = 15 * time.Second
 
-// DefaultEventLimit is the number of recent events a snapshot carries
-// unless WithEventLimit says otherwise.
-const DefaultEventLimit = 50
+// EventLimit is the number of recent events a snapshot carries: enough to
+// fill the dashboard's Events tab on a tall screen.
+const EventLimit = 50
 
 // options holds the loader's collaborators and settings.
 type options struct {
@@ -19,8 +20,8 @@ type options struct {
 	consoleID   string
 	contextName string
 	timeout     time.Duration
-	eventLimit  int
 	clock       func() time.Time
+	parts       []dashboard.Part
 }
 
 // Option configures a Loader.
@@ -47,9 +48,12 @@ func WithTimeout(timeout time.Duration) Option {
 	return func(options *options) { options.timeout = timeout }
 }
 
-// WithEventLimit sets the number of recent events a snapshot carries.
-func WithEventLimit(limit int) Option {
-	return func(options *options) { options.eventLimit = limit }
+// WithParts limits the loader to the given parts, for a view that draws
+// from a few of them only and should not wait for, or pay for, the rest.
+// The parts that are left out stay empty and are neither pending nor
+// failed. Without it every part is fetched.
+func WithParts(parts ...dashboard.Part) Option {
+	return func(options *options) { options.parts = parts }
 }
 
 // WithClock injects the clock snapshots are stamped with.
@@ -69,10 +73,6 @@ func resolveOptions(optionFunctions []Option) options {
 
 	if resolved.timeout <= 0 {
 		resolved.timeout = DefaultTimeout
-	}
-
-	if resolved.eventLimit <= 0 {
-		resolved.eventLimit = DefaultEventLimit
 	}
 
 	if resolved.clock == nil {

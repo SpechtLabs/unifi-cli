@@ -4,7 +4,7 @@ import (
 	"bytes"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"

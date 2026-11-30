@@ -17,25 +17,29 @@ Usage:
 
 Examples:
   unifi networks create IoT --vlan 20 --subnet 192.168.20.1/24
-  unifi networks create IoT -f networks.yaml
+  unifi networks create IoT --filename networks.yaml
   unifi networks create IoT -f - < spec.yaml
 
 Flags:
-      --enabled             whether the network is enabled
-  -f, --file file           read the object from a manifest or spec file; - reads standard input
+      --enabled             whether the network is enabled; turn it off with --enabled=false
+  -f, --filename file       read the object from a manifest or spec file; - reads standard input
+      --force               send fields that no object of the kind on this site has, instead of refusing them as typos
       --gateway string      IPv4 address of the gateway inside the subnet
   -h, --help                help for create
-      --internet            whether the network may reach the internet
-      --isolated            whether the network is isolated from the other networks
+      --internet            whether the network may reach the internet; turn it off with --internet=false
+      --isolated            whether the network is isolated from the other networks; turn it off with --isolated=false
       --management string   who manages the network: GATEWAY, SWITCH, UNMANAGED
       --set path=value      set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like [a,b] work
+      --set-stdin path      set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked
       --subnet string       gateway address and prefix length in CIDR notation, such as 192.168.20.1/24
       --vlan int            VLAN ID (1 to 4094)
+  -y, --yes                 do not ask for confirmation
 
 Global Flags:
       --color-scheme string   color scheme: auto, dark or light
       --context string        context to use instead of the current one
-  -o, --output string         output format: text, wide, json, yaml
+      --no-cache              ask the controller for everything instead of using cached answers
+  -o, --output string         output format: text, wide, json, yaml (table is another name for text)
   -s, --site string           site to act on instead of the context's default site
       --theme string          theme to render with instead of the configured one
 --- stderr ---

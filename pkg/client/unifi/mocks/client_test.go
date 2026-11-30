@@ -473,6 +473,14 @@ func TestErrIsReturnedByEveryMethod(t *testing.T) {
 			_, err := client.ListResources(ctx, site, descriptor)
 			return err
 		}},
+		{name: mocks.MethodListSummaries, call: func(client *mocks.Client, descriptor resource.Descriptor) humane.Error {
+			_, err := client.ListResourceSummaries(ctx, site, descriptor)
+			return err
+		}},
+		{name: mocks.MethodGetResource, call: func(client *mocks.Client, descriptor resource.Descriptor) humane.Error {
+			_, err := client.GetResource(ctx, site, descriptor, "anything")
+			return err
+		}},
 		{name: mocks.MethodCreateResource, call: func(client *mocks.Client, descriptor resource.Descriptor) humane.Error {
 			_, err := client.CreateResource(ctx, site, descriptor, api.Manifest{})
 			return err

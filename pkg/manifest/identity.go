@@ -45,7 +45,7 @@ func KeyValues(descriptor resource.Descriptor, spec map[string]any) []string {
 	values := make([]string, 0, len(descriptor.KeyFields))
 
 	for _, path := range descriptor.KeyFields {
-		value, present := lookup(spec, path)
+		value, present := Lookup(spec, path)
 		if !present || value == nil {
 			values = append(values, "")
 			continue
@@ -153,25 +153,4 @@ func ambiguousError(descriptor resource.Descriptor, wanted api.Manifest, existin
 	return humane.New(
 		fmt.Sprintf("The manifest of the %s %q matches %d objects on the controller.", descriptor.Singular, wanted.Metadata.Name, len(indexes)),
 		advice...)
-}
-
-// lookup returns the value at a dotted path of a spec.
-func lookup(spec map[string]any, path string) (any, bool) {
-	var current any = spec
-
-	for segment := range strings.SplitSeq(path, ".") {
-		object, isObject := current.(map[string]any)
-		if !isObject {
-			return nil, false
-		}
-
-		value, present := object[segment]
-		if !present {
-			return nil, false
-		}
-
-		current = value
-	}
-
-	return current, true
 }

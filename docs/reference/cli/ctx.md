@@ -148,11 +148,24 @@ unifi ctx rename <old> <new> [flags]
 
 Rename a context. It stays the current context when it was.
 
+`unifi login` names the account and the controller of a context after
+it. When they still carry the old name and no other context uses them,
+they can be renamed along: on a terminal you are asked, in scripts pass
+--entries. The API key moves with the account in the credential store.
+
 **Examples**
 
 ```sh
 unifi ctx rename dream-machine-pro-max home
+unifi ctx rename 192.168.1.1 home --entries
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `--entries` | also rename the account and the controller named after the context, when only it uses them |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi ctx set
 
@@ -188,6 +201,7 @@ unifi ctx set lab --controller udm --account local --offline
 | `--name <string>` | new name of the context |
 | `--offline` | do not check the site against the controller |
 | `-s`, `--site <string>` | new default site; empty selects the controller's default |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi ctx use
 
@@ -212,6 +226,12 @@ unifi ctx use home
 unifi ctx use
 ```
 
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
+
 ## Global flags
 
 These flags are accepted by every command.
@@ -220,6 +240,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

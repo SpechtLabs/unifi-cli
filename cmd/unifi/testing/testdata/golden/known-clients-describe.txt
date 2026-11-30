@@ -1,7 +1,7 @@
 $ unifi known-clients describe 02:1e:5d:cc:03:57
 exit: 0
 --- stdout ---
-02:1e:5d:cc:03:57   KnownClient    internal API 
+02:1e:5d:cc:03:57 · KnownClient   internal API 
 
 Site      Default
 ID        19601d4f4739c1fda1316a0d

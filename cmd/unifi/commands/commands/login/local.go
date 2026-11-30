@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -15,8 +17,11 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
+	"github.com/spechtlabs/unifi-cli/pkg/client/certpin"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/credential"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	loginview "github.com/spechtlabs/unifi-cli/pkg/tui/views/login"
 )
 
@@ -41,12 +46,23 @@ func (session *signIn) local(ctx context.Context) (loginview.Result, humane.Erro
 
 	connection, sites, verifyErr := session.verifyLocal(ctx, connection)
 	if verifyErr != nil {
+		session.discardPin()
+
 		return loginview.Result{}, verifyErr
 	}
 
 	site, siteErr := session.pickSite(ctx, sites, address, true)
 	if siteErr != nil {
+		session.discardPin()
+
 		return loginview.Result{}, siteErr
+	}
+
+	hint, hintErr := session.contextName(ctx, hostName(baseURL))
+	if hintErr != nil {
+		session.discardPin()
+
+		return loginview.Result{}, hintErr
 	}
 
 	return session.save(ctx, setup{
@@ -54,7 +70,7 @@ func (session *signIn) local(ctx context.Context) (loginview.Result, humane.Erro
 		account: appconfig.Account{Type: appconfig.AccountLocal},
 		secret:  credential.Secret{APIKey: connection.APIKey},
 		plans: []plan{{
-			hint:   hostName(baseURL),
+			hint:   hint,
 			target: address,
 			site:   site.Name,
 			controller: appconfig.Controller{
@@ -62,6 +78,7 @@ func (session *signIn) local(ctx context.Context) (loginview.Result, humane.Erro
 				InsecureSkipTLSVerify: connection.InsecureSkipTLSVerify,
 				CAFile:                connection.CAFile,
 			},
+			pinned: session.pinned,
 		}},
 	})
 }
@@ -109,23 +126,24 @@ func (session *signIn) verifyLocal(ctx context.Context, connection app.Connectio
 
 		info, sites, checkErr := session.checkLocal(ctx, connection)
 		if checkErr != nil && untrustedCertificate(checkErr) && !connection.InsecureSkipTLSVerify && connection.CAFile == "" {
-			if acceptErr := session.acceptCertificate(ctx, connection.BaseURL, checkErr); acceptErr != nil {
-				return app.Connection{}, nil, acceptErr
+			trusted, trustErr := session.trustCertificate(ctx, connection, checkErr)
+			if trustErr != nil {
+				return app.Connection{}, nil, trustErr
 			}
 
-			connection.InsecureSkipTLSVerify = true
+			connection = trusted
 			info, sites, checkErr = session.checkLocal(ctx, connection)
 		}
 
 		if checkErr == nil {
-			session.progressf("The controller answers: UniFi Network %s, %s.", info.ApplicationVersion, countSites(len(sites)))
+			session.progressf("The controller answers: UniFi Network %s, %s.", info.ApplicationVersion, format.Plural(len(sites), "site", "sites"))
 
 			return connection, sites, nil
 		}
 
 		if source != keyAsked || !rejected(checkErr) || attempt >= maxAttempts {
 			return app.Connection{}, nil, signInFailure(checkErr,
-				fmt.Sprintf("The sign-in to the controller at %q failed.", connection.BaseURL),
+				fmt.Sprintf("The sign-in to the controller at %q failed.", session.values.address),
 				"Check that the key was created on this console under Settings → Control Plane → Integrations.",
 				"A Site Manager API key from "+loginview.CloudURL+" is a cloud key: sign in with `unifi login` without `--local`.")
 		}
@@ -155,35 +173,170 @@ func (session *signIn) checkLocal(ctx context.Context, connection app.Connection
 	return info, sites, nil
 }
 
-// acceptCertificate decides what to do about a certificate that is not
-// trusted. On the wizard the user may accept it for this controller; without
-// a terminal the sign-in fails and names the flags that resolve it.
-func (session *signIn) acceptCertificate(ctx context.Context, baseURL string, cause humane.Error) humane.Error {
-	refusal := signInFailure(cause, fmt.Sprintf("The TLS certificate of the controller at %q is not trusted.", baseURL),
-		"Consoles ship with a self-signed certificate. If this is your console, pass `--"+flagInsecure+"` to skip the verification for this controller.",
-		"Better: export the console's certificate and pass it with `--"+flagCAFile+" <file.pem>`.",
+// The choices of the wizard for a certificate that is not trusted.
+const (
+	choicePin   = "Pin this certificate"
+	choiceSkip  = "Skip verification"
+	choiceAbort = "Abort"
+)
+
+// pendingSuffix marks a pinned certificate that is not yet part of a saved
+// controller.
+const pendingSuffix = ".pending.pem"
+
+// trustCertificate decides what to do about a certificate that this machine
+// does not trust, which is normal for a console with its factory
+// certificate. The certificate can be pinned: saved and trusted for this
+// controller, and only it, so that the connection stays verified and a
+// different certificate later is an error. Verification can also be skipped,
+// which is the weaker choice. Scripts decide with --pin-certificate or
+// --insecure-skip-tls-verify; on the wizard the user sees the certificate's
+// fingerprint and chooses. It returns the connection to continue with.
+func (session *signIn) trustCertificate(ctx context.Context, connection app.Connection, cause humane.Error) (app.Connection, humane.Error) {
+	refusal := signInFailure(cause, fmt.Sprintf("The TLS certificate of the controller at %q is not trusted.", session.values.address),
+		"Consoles ship with a self-signed certificate. Pass `--"+flagPin+"` to trust exactly the certificate the controller presents now; compare the fingerprint it prints with the one the console shows.",
+		"Or export the console's certificate and pass it with `--"+flagCAFile+" <file.pem>`.",
+		"`--"+flagInsecure+"` skips the verification altogether, which is the weakest choice.",
 		"If you did not expect this, check the address: someone may be intercepting the connection.")
 
-	if !session.interactive() {
-		return refusal
+	if !session.values.pin && !session.interactive() {
+		return app.Connection{}, refusal
 	}
 
-	accepted, askErr := session.prompter.Confirm(ctx, support.ConfirmRequest{
-		Title: questionInsecure,
-		Description: []string{
-			"The controller's TLS certificate is not trusted by this machine. That is normal for a console with its factory self-signed certificate.",
-			"Continuing skips the verification for this controller only. To verify it instead, export the certificate and run `unifi login --local --" + flagCAFile + " <file.pem>`.",
-		},
+	presented, fetchErr := certpin.Fetch(ctx, connection.BaseURL, validationTimeout)
+	if fetchErr != nil {
+		return app.Connection{}, fetchErr
+	}
+
+	choice := choicePin
+
+	if !session.values.pin {
+		asked, askErr := session.askCertificate(ctx, presented)
+		if askErr != nil {
+			return app.Connection{}, askErr
+		}
+
+		choice = asked
+	}
+
+	switch choice {
+	case choiceSkip:
+		connection.InsecureSkipTLSVerify = true
+
+		return connection, nil
+	case choiceAbort:
+		return app.Connection{}, refusal
+	}
+
+	return session.pin(ctx, connection, presented)
+}
+
+// certificateFacts describes a presented certificate for the user to
+// compare with what the console shows.
+func certificateFacts(presented certpin.Certificate) []string {
+	subject := "Issued to " + presented.Subject
+	if presented.Authority {
+		subject = "Certificate authority " + presented.Subject
+	}
+
+	return []string{
+		"SHA-256 fingerprint: " + presented.Fingerprint,
+		subject + ", valid until " + presented.NotAfter.UTC().Format(expiryLayout) + ".",
+	}
+}
+
+// askCertificate shows the presented certificate and asks what to do.
+func (session *signIn) askCertificate(ctx context.Context, presented certpin.Certificate) (string, humane.Error) {
+	description := append([]string{
+		"That is normal for a console with its factory self-signed certificate.",
+	}, certificateFacts(presented)...)
+	description = append(description,
+		"Compare the fingerprint with the one the console shows (in the browser: the padlock, then the certificate).")
+
+	choices := []support.Choice{
+		{Label: choicePin, Detail: "trust exactly this certificate for this controller"},
+		{Label: choiceSkip, Detail: "trust whatever certificate is presented, now and later"},
+		{Label: choiceAbort, Detail: "change nothing"},
+	}
+
+	chosen, askErr := session.prompter.Select(ctx, support.SelectRequest{Title: questionCertificate, Description: description, Choices: choices})
+	if askErr != nil {
+		return "", askErr
+	}
+
+	return choices[chosen].Label, nil
+}
+
+// pin saves the presented certificate and checks that the controller is
+// reachable when exactly that certificate is trusted. A certificate that is
+// not valid for the address (a factory certificate names "unifi.local", not
+// an IP address) cannot be pinned; the wizard then offers to skip the
+// verification instead.
+func (session *signIn) pin(ctx context.Context, connection app.Connection, presented certpin.Certificate) (app.Connection, humane.Error) {
+	pending := filepath.Join(session.cfg.certificateDir, hostName(connection.BaseURL)+pendingSuffix)
+
+	if saveErr := certpin.Save(pending, presented); saveErr != nil {
+		return app.Connection{}, saveErr
+	}
+
+	session.pinned = pending
+
+	// Scripts do not see the wizard's question: they get the fingerprint on
+	// the diagnostics stream to compare or to record.
+	if !session.interactive() {
+		facts := certificateFacts(presented)
+		session.scope.Note(notice.Info(session.scope.Theme, "Pinning the certificate the controller presents.", facts...).Render(session.scope.Width))
+	}
+
+	pinnedConnection := connection
+	pinnedConnection.CAFile = pending
+
+	_, _, checkErr := session.checkLocal(ctx, pinnedConnection)
+	if checkErr == nil || !untrustedCertificate(checkErr) {
+		// Trusted now. Any other failure, such as a rejected key, is for the
+		// caller, which checks again.
+		return pinnedConnection, nil
+	}
+
+	session.discardPin()
+
+	mismatch := signInFailure(checkErr,
+		fmt.Sprintf("The certificate cannot be pinned: it is not valid for the address %q.", session.values.address),
+		"Use the name the certificate was issued to as the address, for example `--"+flagAddress+" https://"+presented.Subject+"`.",
+		"Or pass `--"+flagInsecure+"` to skip the verification for this controller.")
+
+	if !session.interactive() {
+		return app.Connection{}, mismatch
+	}
+
+	session.warn(mismatch)
+
+	skip, askErr := session.prompter.Confirm(ctx, support.ConfirmRequest{
+		Title:       questionInsecure,
+		Description: []string{"Skipping trusts whatever certificate the controller presents, now and later, for this controller only."},
 	})
 	if askErr != nil {
-		return askErr
+		return app.Connection{}, askErr
 	}
 
-	if !accepted {
-		return refusal
+	if !skip {
+		return app.Connection{}, mismatch
 	}
 
-	return nil
+	connection.InsecureSkipTLSVerify = true
+
+	return connection, nil
+}
+
+// discardPin removes a pinned certificate that did not become part of a
+// saved controller.
+func (session *signIn) discardPin() {
+	if session.pinned == "" {
+		return
+	}
+
+	_ = os.Remove(session.pinned)
+	session.pinned = ""
 }
 
 // untrustedCertificate reports whether a failure is a certificate that could
@@ -216,13 +369,4 @@ func hostName(baseURL string) string {
 	label, _, _ := strings.Cut(host, ".")
 
 	return slug(label)
-}
-
-// countSites phrases a number of sites.
-func countSites(count int) string {
-	if count == 1 {
-		return "1 site"
-	}
-
-	return fmt.Sprintf("%d sites", count)
 }

@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
+
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // maxScriptLine is the longest line a script may hold, in bytes.
@@ -44,6 +46,10 @@ type scriptRun struct {
 // ScriptError with the line number as its cause. At the end of the script
 // the shell returns to exec mode, which applies staged changes.
 func (shell *Shell) RunScript(ctx context.Context, reader io.Reader, writer io.Writer, options ScriptOptions) humane.Error {
+	if shell.options.renderer == nil {
+		return noRenderer()
+	}
+
 	shell.script = true
 	defer func() { shell.script = false }()
 
@@ -72,9 +78,13 @@ func (shell *Shell) RunScript(ctx context.Context, reader io.Reader, writer io.W
 		return nil
 	}
 
-	_, endErr := shell.runLine(ctx, run, "end", number+1)
+	// The script ended inside a mode: return to exec mode. Staged changes
+	// nobody committed make that fail.
+	if result := shell.Execute(ctx, "end"); result.Err != nil {
+		return run.failure(number, "", result.Err)
+	}
 
-	return endErr
+	return nil
 }
 
 // helpPrefix returns the text before a question mark that ends the line
@@ -177,13 +187,24 @@ func writeOutput(writer io.Writer, output string) humane.Error {
 func (run *scriptRun) failure(number int, line string, cause humane.Error) humane.Error {
 	advice := append([]string{}, cause.Advice()...)
 
+	// The line is quoted the way the history keeps it: without a secret.
+	if line != "" {
+		line = historyLine(line, tokenize(line)[0].tokens)
+	}
+
 	if run.changed {
 		advice = append(advice, "The script stopped at this line; the changes made before it were applied.")
 	} else {
 		advice = append(advice, "The script stopped at this line. Nothing was changed.")
 	}
 
-	return humane.Wrap(ScriptError{Number: number, Line: line},
-		fmt.Sprintf("Line %d of %s failed (`%s`): %s", number, run.options.Source, line, cause.Error()),
-		advice...)
+	// The message says where the script failed; why is the cause's own
+	// message, which is shown with it and must not be said twice.
+	message := fmt.Sprintf("Line %d of %s failed (`%s`).", number, run.options.Source, line)
+	if line == "" {
+		// Not a line of the script: what it left behind when it ended.
+		message = fmt.Sprintf("%s ended after line %d in an unfinished state.", format.Sentence(run.options.Source), number)
+	}
+
+	return humane.Wrap(ScriptError{Number: number, Line: line, Cause: cause}, message, advice...)
 }

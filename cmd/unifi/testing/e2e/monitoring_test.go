@@ -278,6 +278,34 @@ var _ = Describe("Monitoring", func() {
 			}
 		})
 
+		It("prints an event that happens while it follows", func() {
+			interrupt, wait := cli.start(invocation{args: []string{
+				"events", "get", "-f", "--audit", "--limit", "1", "--interval", "200ms", "-o", "json",
+			}})
+
+			By("letting it print the backlog")
+			time.Sleep(time.Second)
+
+			By("doing something an administrator would, from another terminal")
+			Expect(signedIn().run("ports", "cycle", coreSwitch, "Intercom", "--yes")).To(succeed())
+
+			By("giving the follower a few polls to see it")
+			time.Sleep(3 * time.Second)
+
+			interrupt()
+
+			followed := wait()
+			Expect(followed.code).To(BeElementOf(0, 130))
+
+			lines := strings.Split(strings.TrimSpace(followed.stdout), "\n")
+			Expect(len(lines)).To(BeNumerically(">=", 2), "the backlog and the new event:\n%s", followed.stdout)
+
+			var last api.Event
+			Expect(json.Unmarshal([]byte(lines[len(lines)-1]), &last)).To(Succeed())
+			Expect(last.Message).To(ContainSubstring("power-cycled port 12 of Core Switch"))
+			Expect(last.Category).To(Equal(api.EventCategory("admin")))
+		})
+
 		It("follows the log until interrupted", func() {
 			interrupt, wait := cli.start(invocation{args: []string{
 				"events", "get", "--follow", "--limit", "3", "--interval", "200ms", "-o", "json",

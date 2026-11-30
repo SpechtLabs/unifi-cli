@@ -1,4 +1,4 @@
 NAME                        ACTION  SOURCE    DESTINATION  ENABLED
-Allow Trusted to IoT        ALLOW   Internal  IoT          yes
-Block IoT to Internal       BLOCK   IoT       Internal     yes
-Reject Cameras to Internet  REJECT  IoT       unknown      no
+Allow Trusted to IoT        Allow   Internal  IoT          yes
+Block IoT to Internal       Block   IoT       Internal     yes
+Reject Cameras to Internet  Reject  IoT       unknown      no

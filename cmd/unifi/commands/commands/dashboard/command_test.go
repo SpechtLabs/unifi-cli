@@ -4,12 +4,16 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/dashboard"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"
 	"github.com/spechtlabs/unifi-cli/internal/app"
+	dashboarddata "github.com/spechtlabs/unifi-cli/pkg/dashboard"
+	dashboardmocks "github.com/spechtlabs/unifi-cli/pkg/dashboard/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
 )
 
@@ -236,4 +240,60 @@ func TestDashboardAdHocWidgetsWrap(t *testing.T) {
 	}
 
 	componenttest.AssertFits(t, strings.TrimRight(result.Stdout, "\n"), 120)
+}
+
+func TestDashboardOnceNeverShowsTheCacheButFillsIt(t *testing.T) {
+	t.Parallel()
+
+	stale := dashboarddata.Snapshot{
+		Context:   clitest.ContextHome,
+		FetchedAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+		Devices:   []api.Device{{Name: "Stale Cached Gateway", Type: api.DeviceGateway, State: api.DeviceOnline}},
+	}
+
+	cache := dashboardmocks.NewCache(stale)
+	sites := []string{}
+
+	withCache := func(application *app.App) []*cobra.Command {
+		return []*cobra.Command{dashboard.NewCommand(dashboard.WithApp(application), dashboard.WithSnapshotCache(func(site api.Site) dashboarddata.SnapshotCache {
+			sites = append(sites, site.Name)
+
+			return cache
+		}))}
+	}
+
+	result := clitest.New(t).RunCommands(t, withCache, "dashboard", "--once")
+	if result.Code != 0 {
+		t.Fatalf("exit code = %d\n%s", result.Code, result.Stderr)
+	}
+
+	if strings.Contains(result.Stdout, "Stale Cached Gateway") || strings.Contains(result.Stdout, "cached") {
+		t.Errorf("a single frame showed cached data:\n%s", result.Stdout)
+	}
+
+	if !strings.Contains(result.Stdout, "Dream Machine Pro Max") {
+		t.Errorf("a single frame lacks the fresh data:\n%s", result.Stdout)
+	}
+
+	stored, found := cache.Load(t.Context())
+	if cache.Stores() != 1 || !found || len(stored.Devices) < 2 || stored.FetchedAt.Equal(stale.FetchedAt) {
+		t.Errorf("the fresh snapshot was not stored: stores=%d devices=%d", cache.Stores(), len(stored.Devices))
+	}
+
+	if len(sites) != 1 || sites[0] != "Default" {
+		t.Errorf("the cache was opened for %v, want the site Default once", sites)
+	}
+}
+
+func TestDashboardOnceWorksWithTheApplicationCache(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	for range 2 {
+		result := env.RunCommands(t, build, "dashboard", "--once", "--widget", "devices")
+		if result.Code != 0 || !strings.Contains(result.Stdout, "Dream Machine Pro Max") || strings.Contains(result.Stdout, "cached") {
+			t.Fatalf("code %d:\n%s\n%s", result.Code, result.Stdout, result.Stderr)
+		}
+	}
 }

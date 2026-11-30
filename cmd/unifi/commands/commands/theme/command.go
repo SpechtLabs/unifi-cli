@@ -28,6 +28,8 @@ func NewCommand(optionFunctions ...Option) *cobra.Command {
 		newUseCommand(opts),
 		newPreviewCommand(opts),
 		newNewCommand(opts),
+		newEditCommand(opts),
+		newDeleteCommand(opts),
 		newPathCommand(opts),
 	)
 

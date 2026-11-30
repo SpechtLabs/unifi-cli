@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"time"
 
@@ -203,19 +204,34 @@ func (session *signOut) revoke(key revocableKey) (bool, humane.Error) {
 		saved.Cookie = secret.Cookie
 	}
 
-	if saved.Cookie != "" && session.deleteKey(ctx, client, saved, key.account.KeyID) == nil {
-		return true, nil
+	reason := "No UI session was saved at sign-in."
+
+	if saved.Cookie != "" {
+		deleteErr := session.deleteKey(ctx, client, saved, key.account.KeyID)
+
+		switch status := statusOf(deleteErr); {
+		case deleteErr == nil, status == http.StatusNotFound:
+			// Deleted now, or already gone at Ubiquiti: revoked either way.
+			return true, nil
+		case status != http.StatusUnauthorized && status != http.StatusForbidden:
+			// The session was not refused: the service could not be reached
+			// or is failing. Signing in again would meet the same problem.
+			// Its own message says which: it is reported as it is.
+			return false, deleteErr
+		}
+
+		reason = "The UI session saved at sign-in has expired."
 	}
 
 	if session.prompter == nil {
-		return false, humane.New("Revoking the key needs a new sign-in to the UI account, and no terminal is attached to ask for the password.",
+		return false, humane.New(reason+" Revoking the key needs a new sign-in, and no terminal is attached to ask for the password.",
 			"Run `unifi logout --revoke-key` on a terminal before signing out in scripts.",
 			fmt.Sprintf("Or delete the key at %s.", keysURL))
 	}
 
 	again, askErr := session.prompter.Confirm(ctx, support.ConfirmRequest{
 		Title:       questionSignIn,
-		Description: []string{"The session saved at sign-in has expired. Your password is sent to Ubiquiti and never stored."},
+		Description: []string{reason + " Your password is sent to Ubiquiti and never stored."},
 		Default:     true,
 	})
 	if askErr != nil || !again {
@@ -250,4 +266,16 @@ func (session *signOut) deleteKey(ctx context.Context, client sso.Client, signed
 func (session *signOut) warn(problem error) {
 	message, advice, _ := support.Explain(problem)
 	session.scope.Note(notice.Warning(session.scope.Theme, message, advice...).Render(session.scope.Width))
+}
+
+// statusOf returns the HTTP status behind a failure of the account service,
+// or zero when the failure is not an answer of the service at all, such as
+// a connection that could not be made.
+func statusOf(err error) int {
+	var answered interface{ StatusCode() int }
+	if err == nil || !errors.As(err, &answered) {
+		return 0
+	}
+
+	return answered.StatusCode()
 }

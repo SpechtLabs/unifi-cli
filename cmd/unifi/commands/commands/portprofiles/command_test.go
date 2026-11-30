@@ -30,7 +30,7 @@ func TestPortProfiles(t *testing.T) {
 				{Args: []string{"port-profiles", "create", "Cameras", "--forward", "native", "--poe", "auto", "--set", "stp_port_mode=true"}, WantStdout: []string{`Created the port profile "Cameras".`}},
 				{Args: []string{"port-profiles", "get", "Cameras", "--output", "json"}, WantStdout: []string{`"kind": "PortProfile"`, `"forward": "native"`, `"poe_mode": "auto"`, `"stp_port_mode": true`}},
 				{Args: []string{"port-profiles", "set", "Cameras", "--poe", "off", "--isolation=true"}, WantStdout: []string{`Updated the port profile "Cameras".`, "poe_mode: auto", "off", "+ isolation: true"}},
-				{Args: []string{"port-profiles", "describe", "Cameras"}, WantStdout: []string{"Cameras", "PortProfile", "internal API", "poe_mode", "off"}},
+				{Args: []string{"port-profiles", "describe", "Cameras"}, WantStdout: []string{"Cameras · PortProfile", "internal API", "PoE", "off", "Carries", "Native"}, NotStdout: []string{"Off", "Auto"}},
 				{Args: []string{"port-profile", "rm", "Cameras", "--yes"}, WantStdout: []string{`Deleted the port profile "Cameras".`}},
 				{Args: []string{"port-profiles", "get", "Cameras"}, WantCode: support.ExitError, WantStderr: []string{`There is no port profile "Cameras"`}},
 			},
@@ -40,6 +40,17 @@ func TestPortProfiles(t *testing.T) {
 			steps: []resourcetest.Step{
 				{Args: []string{"port-profiles", "get", "--output", "wide"}, WantStdout: []string{"NATIVE NETWORK", "Trusted", "IoT", "Management"}},
 				{Args: []string{"port-profiles", "delete", "All", "--yes"}, WantCode: support.ExitError, WantStderr: []string{`The port profile "All" cannot be deleted`}},
+			},
+		},
+		{
+			name: "PoE is spelled the way the port views spell it",
+			steps: []resourcetest.Step{
+				{Args: []string{"port-profiles", "create", "--help"}, WantStdout: []string{"PoE mode, such as auto, off, passthrough, 24v"}, NotStdout: []string{"pasv24"}},
+				{Args: []string{"port-profiles", "create", "Legacy", "--poe", "24v"}},
+				{Args: []string{"port-profiles", "get", "Legacy", "--output", "json"}, WantStdout: []string{`"poe_mode": "pasv24"`}},
+				{Args: []string{"port-profiles", "set", "Legacy", "--poe", "off"}},
+				{Args: []string{"port-profiles", "set", "Legacy", "--poe", "pasv24"}, WantStdout: []string{"poe_mode: off → pasv24"}},
+				{Args: []string{"port-profiles", "get", "Legacy"}, WantStdout: []string{"24v"}},
 			},
 		},
 		{

@@ -8,27 +8,32 @@ List, inspect and manage connected clients.
 
 ## Commands
 
-- [`unifi clients block`](#unifi-clients-block): Block a client from the network
+- [`unifi clients block`](#unifi-clients-block): Block clients from the network
 - [`unifi clients describe`](#unifi-clients-describe): Show everything known about one client
 - [`unifi clients forget`](#unifi-clients-forget): Forget a client and its history
 - [`unifi clients get`](#unifi-clients-get): List connected clients, or show one
-- [`unifi clients reconnect`](#unifi-clients-reconnect): Disconnect a client so that it reconnects
-- [`unifi clients unblock`](#unifi-clients-unblock): Let a blocked client back on the network
+- [`unifi clients reconnect`](#unifi-clients-reconnect): Disconnect clients so that they reconnect
+- [`unifi clients unblock`](#unifi-clients-unblock): Let blocked clients back on the network
 
 ## unifi clients block
 
-Block a client from the network.
+Block clients from the network.
 
 **Usage**
 
 ```text
-unifi clients block <client> [flags]
+unifi clients block <client>... [flags]
 ```
+
+Block clients from the network until they are unblocked. Blocking a
+client that is connected cuts it off at once, so it asks for
+confirmation; a client that is already blocked is left as it is.
 
 **Examples**
 
 ```sh
-unifi clients block "Living Room TV"
+unifi clients block "Unknown ESP Device"
+unifi clients block "Guest-iPhone" "DESKTOP-7Q2K4LM" --yes
 ```
 
 **Flags**
@@ -64,10 +69,15 @@ Forget a client and its history.
 unifi clients forget <client> [flags]
 ```
 
+Remove a client and everything the controller remembers about it: its
+name, its fixed address and its statistics. This cannot be undone, so
+the command always asks for confirmation.
+
 **Examples**
 
 ```sh
-unifi clients forget "Living Room TV"
+unifi clients forget "Old Laptop"
+unifi clients forget "Old Laptop" --yes
 ```
 
 **Flags**
@@ -92,7 +102,21 @@ List the clients connected to the site.
 
 Narrow the list with the shortcut flags or with --filter, which takes
 comma-separated terms such as `type=WIRELESS,signalDbm<-70` or a bare word
-that matches any text field. Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name, network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type, uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+that matches any text field. Fields:
+
+```text
+band              blocked           channel           connectedAt
+experience        guest             hostname          id
+ip                mac               name              network
+online            rxBytes           rxRateBps         signalDbm
+ssid              txBytes           txRateBps         type
+uplinkDeviceMac   uplinkDeviceName  uplinkPortIdx     vendor
+vlan
+```
+
+Sorting by signal, usage or connection time adds that column to the
+table. Clients that are blocked are listed after the others, and on a
+terminal a last line counts what is listed.
 
 **Examples**
 
@@ -110,7 +134,7 @@ unifi clients get macbook --output yaml
 | Flag | Description |
 | --- | --- |
 | `--blocked` | only blocked clients |
-| `-f`, `--filter <string>` | filter expression, such as 'type=WIRELESS,signalDbm\<-70' |
+| `--filter <string>` | filter expression, such as 'type=WIRELESS,signalDbm\<-70' |
 | `--guests` | only guests |
 | `--limit <int>` | show at most this many clients |
 | `--network <string>` | only clients on this network |
@@ -121,35 +145,55 @@ unifi clients get macbook --output yaml
 
 ## unifi clients reconnect
 
-Disconnect a client so that it reconnects.
+Disconnect clients so that they reconnect.
 
 **Usage**
 
 ```text
-unifi clients reconnect <client> [flags]
+unifi clients reconnect <client>... [flags]
 ```
+
+Disconnect clients for a moment. They reconnect on their own, which
+makes a wireless client pick the best access point again. Only a client
+that is connected can be asked to.
 
 **Examples**
 
 ```sh
-unifi clients reconnect "Living Room TV"
+unifi clients reconnect "iPad Air"
+unifi clients reconnect "iPad Air" "Pixel 9 Pro"
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi clients unblock
 
-Let a blocked client back on the network.
+Let blocked clients back on the network.
 
 **Usage**
 
 ```text
-unifi clients unblock <client> [flags]
+unifi clients unblock <client>... [flags]
 ```
+
+Lift the block of clients. A client that is not blocked is left as it is.
 
 **Examples**
 
 ```sh
-unifi clients unblock "Living Room TV"
+unifi clients get --blocked
+unifi clients unblock "Unknown ESP Device"
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
 
@@ -159,6 +203,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

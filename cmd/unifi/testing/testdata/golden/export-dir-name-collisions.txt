@@ -1,0 +1,19 @@
+$ unifi export dns --dir site
+exit: 0
+--- stdout ---
+--- stderr ---
+✓ Exported 8 objects into 8 files below site.
+  → Compare them with the site at any time: `unifi diff -f site --recursive`.
+
+$ unifi diff -f site -R
+exit: 0
+--- stdout ---
+No differences: 8 objects in sync.
+--- stderr ---
+
+$ unifi export dns known-clients vouchers --dir site2
+exit: 0
+--- stdout ---
+--- stderr ---
+✓ Exported 56 objects into 56 files below site2.
+  → Compare them with the site at any time: `unifi diff -f site2 --recursive`.

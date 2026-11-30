@@ -21,12 +21,25 @@ There are three ways to sign in:
                    the cloud sign-in. The key is named after this machine and
                    valid for --key-expiration (one year by default). Sign-in and
                    key creation both use undocumented endpoints of the UI account
-                   service and may stop working; the password is never stored.
+                   service and may stop working. The password is never stored.
+                   The session of the sign-in is stored next to the key, in the
+                   credential store, so that `unifi logout` can revoke the key;
+                   --no-store-session leaves it out, and logout then asks you to
+                   sign in again.
+
+A console with its factory certificate is not trusted by your machine. With
+--local, `unifi login` then shows the certificate's SHA-256 fingerprint and
+offers to pin it: the certificate is saved next to the configuration and
+only that certificate is trusted for this controller from then on, so a
+different one later is an error. Compare the fingerprint with the one the
+console shows. Scripts pass --pin-certificate. Skipping verification with
+--insecure-skip-tls-verify remains possible and is the weaker choice.
 
 Scripts and agents sign in without a terminal by passing everything as flags.
 The API key is read from --api-key-stdin, from the UNIFI_API_KEY environment
-variable or from --api-key, in that order of preference: command-line
-arguments are visible to other users of the machine.
+variable or from --api-key, in that order of preference. Avoid --api-key:
+a command-line argument is visible to every user of the machine in the
+process list and is written to your shell history.
 
 Usage:
   unifi login [flags]
@@ -36,7 +49,7 @@ Examples:
   unifi login
 
   # A console on the local network with its factory certificate
-  unifi login --local --address https://192.168.1.1 --insecure-skip-tls-verify
+  unifi login --local --address https://192.168.1.1 --pin-certificate
 
   # Non-interactive: key on standard input, console and site as flags
   unifi login --api-key-stdin --console "Dream Machine" --site Default --name home < key.txt
@@ -54,7 +67,7 @@ Examples:
 Flags:
       --address string             address of the local controller, such as https://unifi.local
       --all-consoles               create one context for every console of the account
-      --api-key string             API key (prefer --api-key-stdin or UNIFI_API_KEY)
+      --api-key string             API key; it shows in the process list and the shell history, so prefer --api-key-stdin or UNIFI_API_KEY
       --api-key-stdin              read the API key from standard input
       --ca-file string             PEM file with the self-signed certificate of a controller, or its authority (not for unifi.ui.com)
       --console string             console to sign in to, by name or ID
@@ -64,9 +77,12 @@ Flags:
       --local                      sign in to one controller on the local network
       --name string                name of the context to create or replace (default: derived from the console)
       --no-browser                 do not offer to open the API keys page in the browser
+      --no-store-session           with --sso, do not keep the UI session that lets unifi logout revoke the created key
       --no-switch                  keep the current context instead of switching to the new one
       --one-time-code string       current code of the authenticator app, for --sso
       --password-stdin             read the UI account's password from standard input, for --sso
+      --pin-certificate            trust exactly the certificate the local controller presents now, when it is not trusted otherwise
+      --replace-key                with --sso, delete the account's key of the same name instead of creating a numbered one
   -s, --site string                default site of the new context; without it, a terminal sign-in asks when the console has several
       --sso                        EXPERIMENTAL: sign in with the UI account's e-mail and password
       --username string            e-mail address of the UI account, for --sso
@@ -74,6 +90,7 @@ Flags:
 Global Flags:
       --color-scheme string   color scheme: auto, dark or light
       --context string        context to use instead of the current one
-  -o, --output string         output format: text, wide, json, yaml
+      --no-cache              ask the controller for everything instead of using cached answers
+  -o, --output string         output format: text, wide, json, yaml (table is another name for text)
       --theme string          theme to render with instead of the configured one
 --- stderr ---

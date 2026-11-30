@@ -17,7 +17,7 @@ $ unifi networks get Guest -o wide
 exit: 0
 --- stdout ---
 NAME   VLAN  MANAGEMENT  SUBNET           ENABLED  DHCP    DHCP RANGE                       ISOLATION  INTERNET  ZONE     ID
-Guest    30  GATEWAY     192.168.30.1/24  yes      SERVER  192.168.30.100 - 192.168.30.254  -          no        Hotspot  5478d39d-dcd5-4246-ace2-f64676612f2a
+Guest    30  Gateway     192.168.30.1/24  yes      Server  192.168.30.100 - 192.168.30.254  -          no        Hotspot  5478d39d-dcd5-4246-ace2-f64676612f2a
 --- stderr ---
 
 $ unifi networks set Guest --set missing-equals
@@ -38,4 +38,4 @@ exit: 1
 
   Advice:
     • Pass at least one `--set path=value` or `--unset path`.
-    • Find the field paths with `unifi networks describe <name>`.
+    • Find the field paths with `unifi networks get <name> --output yaml`.

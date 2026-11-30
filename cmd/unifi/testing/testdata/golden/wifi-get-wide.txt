@@ -2,7 +2,7 @@ $ unifi wifi get -o wide
 exit: 0
 --- stdout ---
 NAME             TYPE      SECURITY       NETWORK  ENABLED  HIDDEN  CLIENT ISOLATION  ID
-Nordlicht        STANDARD  WPA3_PERSONAL  Trusted  yes      no      no                609498c1-51a6-41d5-a26c-6b2a61b910a0
-Nordlicht Guest  STANDARD  OPEN           Guest    yes      no      yes               26eeb140-8287-43fd-a879-bcf4854c1466
-Nordlicht IoT    STANDARD  WPA2_PERSONAL  IoT      yes      no      no                0519a1f9-415c-4434-a8d7-aae5675d09c5
+Nordlicht        Standard  WPA3 Personal  Trusted  yes      no      no                609498c1-51a6-41d5-a26c-6b2a61b910a0
+Nordlicht Guest  Standard  Open           Guest    yes      no      yes               26eeb140-8287-43fd-a879-bcf4854c1466
+Nordlicht IoT    Standard  WPA2 Personal  IoT      yes      no      no                0519a1f9-415c-4434-a8d7-aae5675d09c5
 --- stderr ---

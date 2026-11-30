@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	humane "github.com/sierrasoftworks/humane-errors-go"
+
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 )
@@ -148,5 +150,202 @@ func TestSnapshotExtract(t *testing.T) {
 
 	if bare := snapshot.Extract(nil); bare.Devices != nil || bare.Errors != nil || bare.Site.Name != "Default" {
 		t.Errorf("an extract of no parts must be the bare envelope: %+v", bare)
+	}
+}
+
+func TestSkeletonAndStates(t *testing.T) {
+	t.Parallel()
+
+	skeleton := dashboard.Skeleton("home", api.Site{Name: "Default"})
+
+	if !skeleton.Empty() || skeleton.Complete() || skeleton.Context != "home" || skeleton.Devices == nil {
+		t.Errorf("unexpected skeleton: %+v", skeleton)
+	}
+
+	for _, part := range dashboard.Parts() {
+		if skeleton.State(part) != dashboard.PartLoading || !skeleton.Loading(part) {
+			t.Errorf("part %q of a skeleton is %q", part, skeleton.State(part))
+		}
+	}
+
+	if skeleton.Loading(dashboard.PartISP) {
+		t.Error("a skeleton cannot know that ISP metrics are on their way")
+	}
+
+	settled := dashboard.Snapshot{Errors: map[dashboard.Part]string{dashboard.PartEvents: "The events failed."}}
+
+	cases := []struct {
+		part dashboard.Part
+		want dashboard.PartState
+	}{
+		{part: dashboard.PartDevices, want: dashboard.PartLoaded},
+		{part: dashboard.PartEvents, want: dashboard.PartFailed},
+	}
+
+	for _, tc := range cases {
+		if got := settled.State(tc.part); got != tc.want {
+			t.Errorf("State(%q) = %q, want %q", tc.part, got, tc.want)
+		}
+	}
+
+	if !settled.Complete() {
+		t.Error("a snapshot without pending parts is not complete")
+	}
+}
+
+func TestMerge(t *testing.T) {
+	t.Parallel()
+
+	at := time.Date(2026, 3, 14, 20, 30, 0, 0, time.UTC)
+	shown := dashboard.Snapshot{
+		Context:   "home",
+		FetchedAt: at,
+		Devices:   []api.Device{{Name: "old switch"}},
+		Clients:   []api.Client{{Name: "old client"}},
+		Events:    []api.Event{{Message: "old event"}},
+		Errors:    map[dashboard.Part]string{dashboard.PartEvents: "The events failed."},
+		Live:      []dashboard.Sample{{Clients: 1}},
+	}
+
+	update := dashboard.Snapshot{
+		Context:   "home",
+		FetchedAt: at.Add(5 * time.Second),
+		Devices:   []api.Device{{Name: "new switch"}},
+		Pending:   map[dashboard.Part]bool{dashboard.PartClients: true, dashboard.PartEvents: true, dashboard.PartISP: true},
+		Throttled: true,
+	}
+
+	merged := shown.Merge(update)
+
+	if merged.Devices[0].Name != "new switch" {
+		t.Error("a settled part of the update did not replace the shown one")
+	}
+
+	if len(merged.Clients) != 1 || merged.Clients[0].Name != "old client" || merged.Loading(dashboard.PartClients) {
+		t.Errorf("a pending part must keep the shown data and stay loaded: %+v pending=%v", merged.Clients, merged.Pending)
+	}
+
+	if merged.Failed(dashboard.PartEvents) == "" || merged.Loading(dashboard.PartEvents) {
+		t.Error("the failure of a part that is being fetched again must stay visible")
+	}
+
+	if !merged.Loading(dashboard.PartISP) {
+		t.Error("ISP metrics seen for the first time as pending must be shown as loading")
+	}
+
+	if !merged.FetchedAt.Equal(update.FetchedAt) || !merged.Throttled || len(merged.Live) != 1 {
+		t.Errorf("the envelope must come from the update and the live samples stay: %+v", merged)
+	}
+
+	fresh := dashboard.Skeleton("home", api.Site{}).Merge(update)
+	if !fresh.Loading(dashboard.PartClients) || fresh.Loading(dashboard.PartDevices) || fresh.Loading(dashboard.PartInfo) {
+		t.Errorf("over a skeleton, exactly the update's pending parts stay loading: %v", fresh.Pending)
+	}
+
+	final := merged.Merge(dashboard.Snapshot{FetchedAt: at.Add(10 * time.Second), Clients: []api.Client{}, Events: []api.Event{{Message: "new event"}}})
+	if !final.Complete() || len(final.Errors) != 0 || len(final.Clients) != 0 || final.Events[0].Message != "new event" {
+		t.Errorf("a complete update must replace everything: %+v", final)
+	}
+}
+
+func TestBackoff(t *testing.T) {
+	t.Parallel()
+
+	var backoff dashboard.Backoff
+
+	wants := []time.Duration{10 * time.Second, 20 * time.Second, 40 * time.Second, 80 * time.Second, 160 * time.Second, dashboard.MaxBackoff, dashboard.MaxBackoff}
+	for round, want := range wants {
+		if got := backoff.Throttled(5 * time.Second); got != want {
+			t.Errorf("round %d: wait = %v, want %v", round, got, want)
+		}
+	}
+
+	backoff.Reset()
+
+	if got := backoff.Throttled(5 * time.Second); got != 10*time.Second {
+		t.Errorf("after a reset the wait is %v, want 10s", got)
+	}
+}
+
+func TestClientsOf(t *testing.T) {
+	t.Parallel()
+
+	clients := []api.Client{
+		{Name: "phone", UplinkDeviceMAC: "AA:BB:CC:00:00:01"},
+		{Name: "laptop", UplinkDeviceMAC: "aa:bb:cc:00:00:01 "},
+		{Name: "nas", UplinkDeviceMAC: "aa:bb:cc:00:00:02"},
+		{Name: "vpn"},
+	}
+
+	cases := []struct {
+		name     string
+		snapshot dashboard.Snapshot
+	}{
+		{name: "never indexed", snapshot: dashboard.Snapshot{Clients: clients}},
+		{name: "indexed", snapshot: dashboard.Snapshot{Clients: clients}.Indexed()},
+		{name: "merged", snapshot: dashboard.Snapshot{}.Merge(dashboard.Snapshot{Clients: clients})},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for range 2 {
+				first := tc.snapshot.ClientsOf("aa:bb:cc:00:00:01")
+				if len(first) != 2 || first[0].Name != "phone" || first[1].Name != "laptop" {
+					t.Errorf("ClientsOf ignores case or order: %+v", first)
+				}
+
+				if second := tc.snapshot.ClientsOf(" AA:BB:CC:00:00:02"); len(second) != 1 || second[0].Name != "nas" {
+					t.Errorf("ClientsOf(second device) = %+v", second)
+				}
+
+				if none := tc.snapshot.ClientsOf(""); len(none) != 0 {
+					t.Errorf("clients without an uplink were attached to the empty address: %+v", none)
+				}
+			}
+		})
+	}
+
+	indexed := dashboard.Snapshot{Clients: clients}.Indexed()
+	_ = indexed.ClientsOf("aa:bb:cc:00:00:02")
+
+	copied := indexed
+	copied.Clients = clients[:1]
+
+	if stale := copied.ClientsOf("aa:bb:cc:00:00:02"); len(stale) != 1 {
+		t.Fatalf("a copy shares the lookup until it is indexed again, got %d clients", len(stale))
+	}
+
+	if fresh := copied.Indexed().ClientsOf("aa:bb:cc:00:00:02"); len(fresh) != 0 {
+		t.Errorf("Indexed did not forget the lookup of the old data: %+v", fresh)
+	}
+}
+
+func TestSnapshotFailure(t *testing.T) {
+	t.Parallel()
+
+	full := humane.New("The controller rejected the API key.", "Run `unifi login` to store a valid API key.")
+
+	snapshot := dashboard.Snapshot{
+		Errors:   map[dashboard.Part]string{dashboard.PartStats: full.Error(), dashboard.PartEvents: "The events failed."},
+		Failures: map[dashboard.Part]humane.Error{dashboard.PartStats: full},
+	}
+
+	if got := snapshot.Failure(dashboard.PartStats); got == nil || len(got.Advice()) != 1 {
+		t.Errorf("the failure lost its advice: %v", got)
+	}
+
+	if got := snapshot.Failure(dashboard.PartEvents); got == nil || got.Error() != "The events failed." || len(got.Advice()) == 0 {
+		t.Errorf("a failure known only by its text must come back as that text, with advice: %v", got)
+	}
+
+	if got := snapshot.Failure(dashboard.PartDevices); got != nil {
+		t.Errorf("a part that did not fail has the failure %v", got)
+	}
+
+	merged := dashboard.Snapshot{}.Merge(snapshot)
+	if got := merged.Failure(dashboard.PartStats); got == nil || len(got.Advice()) != 1 {
+		t.Errorf("Merge lost the advice of a failed part: %v", got)
 	}
 }

@@ -58,10 +58,10 @@ func List(listTheme theme.Theme, consoles []api.Console, width int, options Opti
 		cells := []table.Cell{
 			table.Toned(marker, theme.TonePrimary),
 			table.Toned(console.Name, nameTone),
-			table.Text(orPlaceholder(console.Model)),
-			table.Text(orPlaceholder(console.Version)),
+			table.Text(format.OrPlaceholder(console.Model)),
+			table.Text(format.OrPlaceholder(console.Version)),
 			table.Toned(state, stateTone),
-			table.Text(orPlaceholder(console.IPAddress)),
+			table.Text(format.OrPlaceholder(console.IPAddress)),
 			table.Toned(Access(console), theme.ToneMuted),
 			table.Toned(lastSeen(console, options.Now), theme.ToneMuted),
 		}
@@ -83,10 +83,10 @@ func List(listTheme theme.Theme, consoles []api.Console, width int, options Opti
 // State names a console's connection to the cloud and its tone.
 func State(console api.Console) (string, theme.Tone) {
 	if console.Online {
-		return "online", theme.ToneSuccess
+		return "Online", theme.ToneSuccess
 	}
 
-	return "offline", theme.ToneDanger
+	return "Offline", theme.ToneDanger
 }
 
 // Access tells whether the account owns the console or was invited to it.
@@ -101,13 +101,4 @@ func Access(console api.Console) string {
 // lastSeen renders when a console last reported state.
 func lastSeen(console api.Console, now time.Time) string {
 	return format.Since(now, console.LastSeen)
-}
-
-// orPlaceholder substitutes the placeholder for an empty value.
-func orPlaceholder(value string) string {
-	if value == "" {
-		return format.Placeholder
-	}
-
-	return value
 }

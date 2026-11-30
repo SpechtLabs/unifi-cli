@@ -1,12 +1,12 @@
 $ unifi events get --limit 10 -o wide
 exit: 0
 --- stdout ---
-      TIME  WHEN                 CATEGORY  MESSAGE                                                                                    SUBJECT                  ACTOR  KEY
+       AGE  TIME                 CATEGORY  MESSAGE                                                                                    SUBJECT                  ACTOR  KEY
 ●   3m ago  2026-03-14 20:27:00  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air                 -      EVT_WU_Connected
 ✗  11m ago  2026-03-14 20:19:00  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max    -      EVT_IPS_IpsAlert
 ●  18m ago  2026-03-14 20:12:00  client    Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.                           DESKTOP-7Q2K4LM          -      EVT_WG_Connected
 ●  26m ago  2026-03-14 20:04:00  client    Pixel 9 Pro roamed from AP Hallway Mesh to AP Living Room.                                 Pixel 9 Pro              -      EVT_WU_Roam
-●  35m ago  2026-03-14 19:55:00  admin     admin signed in from 192.168.10.20.                                                        admin                    admin  EVT_AD_Login
+●  35m ago  2026-03-14 19:55:00  admin     admin signed in from 192.168.10.20.                                                        -                        admin  EVT_AD_Login
 ●  47m ago  2026-03-14 19:43:00  client    Pixel 9 Pro (WireGuard) connected to the WireGuard VPN server.                             Pixel 9 Pro (WireGuard)  -      EVT_LU_Connected
 ✗  58m ago  2026-03-14 19:32:00  device    AP Garden was disconnected.                                                                AP Garden                -      EVT_AP_Lost_Contact
 ▲  59m ago  2026-03-14 19:31:00  device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.                                 Garage Switch            -      EVT_SW_PoeDisconnect

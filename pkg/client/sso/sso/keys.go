@@ -21,6 +21,7 @@ import (
 //
 //	POST   {apiBase}/v1/keys       {"name", "expiration", "hostIds", "appScope"}
 //	                               → {"data": {"id", "name", "fullApiKey", "expiresAt", …}, "traceId"}
+//	GET    {apiBase}/v1/keys       → {"data": [{"id", "name", "maskedApiKey", "createdAt", "expiresAt", "lastUsedAt", …}]}
 //	DELETE {apiBase}/v1/keys/{id}
 //	errors                         {"code": "bad_request"|"unauthorized"|"forbidden"|
 //	                                "not_found"|"server_error"|"bad_gateway", "traceId"}
@@ -106,6 +107,51 @@ func (client *Client) CreateAPIKey(ctx context.Context, session sso.Session, req
 	return created, nil
 }
 
+// ListAPIKeys lists the Site Manager API keys of the session's UI account,
+// in the order the service returns them. Listing changes nothing, so it is
+// retried like every idempotent call.
+func (client *Client) ListAPIKeys(ctx context.Context, session sso.Session) ([]sso.APIKeyInfo, humane.Error) {
+	if session.Cookie == "" {
+		return nil, missingCookie()
+	}
+
+	answer, sendErr := client.send(ctx, call{
+		method: http.MethodGet, target: client.apiBaseURL + client.apiKeyPath,
+		cookie: session.Cookie, fromWebApp: true, idempotent: true,
+	})
+	if sendErr != nil {
+		return nil, humane.Wrap(sendErr, "The API keys of the UI account could not be listed.", adviceManualKey)
+	}
+
+	if answer.status < http.StatusOK || answer.status >= http.StatusMultipleChoices {
+		return nil, keyFailure(answer, "list")
+	}
+
+	listing := struct {
+		Data []map[string]any `json:"data"`
+	}{}
+
+	if decodeErr := json.Unmarshal(answer.body, &listing); decodeErr != nil {
+		return nil, humane.Wrap(decodeErr, "The UI account service answered the listing of API keys with something unifi-cli does not understand.",
+			"Key management relies on an undocumented endpoint whose response may have changed; update unifi-cli.",
+			adviceManualKey,
+		)
+	}
+
+	keys := make([]sso.APIKeyInfo, 0, len(listing.Data))
+	for _, entry := range listing.Data {
+		keys = append(keys, sso.APIKeyInfo{
+			ID:         text(entry, "id"),
+			Name:       text(entry, "name"),
+			CreatedAt:  expiry(text(entry, "createdAt")),
+			ExpiresAt:  expiry(text(entry, "expiresAt")),
+			LastUsedAt: expiry(text(entry, "lastUsedAt")),
+		})
+	}
+
+	return keys, nil
+}
+
 // DeleteAPIKey deletes a Site Manager API key with the session's cookies.
 func (client *Client) DeleteAPIKey(ctx context.Context, session sso.Session, id string) humane.Error {
 	if session.Cookie == "" {
@@ -120,7 +166,7 @@ func (client *Client) DeleteAPIKey(ctx context.Context, session sso.Session, id 
 
 	answer, sendErr := client.send(ctx, call{
 		method: http.MethodDelete, target: client.apiBaseURL + client.apiKeyPath + "/" + url.PathEscape(strings.TrimSpace(id)),
-		cookie: session.Cookie, fromWebApp: true,
+		cookie: session.Cookie, fromWebApp: true, idempotent: true,
 	})
 	if sendErr != nil {
 		return humane.Wrap(sendErr, "The API key could not be deleted.",
@@ -216,8 +262,9 @@ func createdKey(body []byte, requestedName string) sso.APIKey {
 	}
 }
 
-// expiry parses the expiry of a key; null and anything unreadable mean the
-// key never expires as far as unifi-cli can tell.
+// expiry parses a timestamp of a key, such as its expiry; null and anything
+// unreadable give the zero time, which for an expiry means that the key
+// never expires as far as unifi-cli can tell.
 func expiry(value string) time.Time {
 	parsed, parseErr := time.Parse(time.RFC3339Nano, value)
 	if parseErr != nil {
@@ -267,6 +314,12 @@ func keyFailure(reply reply, verb string) humane.Error {
 			adviceManualKey,
 		)
 	}
+}
+
+// StatusCode returns the HTTP status the service answered with, for callers
+// that tell an expired session from an outage: see statusCause.StatusCode.
+func (cause keyServiceCause) StatusCode() int {
+	return cause.status
 }
 
 // is reports whether the failure carries the code, or has the status when

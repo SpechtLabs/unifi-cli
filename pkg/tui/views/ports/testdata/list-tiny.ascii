@@ -9,26 +9,27 @@
 │  █                                    │
 │ 18                                    │
 │                                       │
-│ █ 10G  ▆ 2.5G  ▄ 1G  ▂ 100M  □ down   │
-│ × disabled  ϟ PoE  ↑ uplink           │
+│ █ 10 GbE  ▆ 2.5 GbE  ▄ 1 GbE          │
+│ ▂ 100 FE  □ down  × disabled  ϟ PoE   │
+│ ↑ uplink                              │
 ╰───────────────────────────────────────╯
 
- #  NAME               STATUS      SPEED  POE
- 1  Home Assistant     up          1 GbE  auto
- 2  Proxmox Node 1     up          1 GbE  auto
- 3  Printer            up         100 FE  auto
- 4  Port 4             down            -  auto
- 5  Camera Front Door  up         100 FE  auto 4.1 W
- 6  Camera Driveway    up         100 FE  auto 5.3 W
- 7  Intercom           up         100 FE  auto 2.8 W
- 8  Port 8             down            -  auto
- 9  AP Living Room     up        2.5 GbE  auto 14.2 W
-10  Office Switch      up        2.5 GbE  auto 38.5 W
-11  Gaming PC          up        2.5 GbE  auto
-12  Port 12            down            -  auto
-13  Spare              disabled        -  auto
-14  Port 14            down            -  off
-15  Port 15            down            -  auto
-16  Port 16            down            -  auto
-17  Uplink UDM         up ↑       10 GbE  -
-18  NAS                up         10 GbE  -
+ #  NAME      STATUS      SPEED  POE
+ 1  Home As…  Up          1 GbE  auto
+ 2  Proxmox…  Up          1 GbE  auto
+ 3  Printer   Up         100 FE  auto
+ 4  Port 4    Down            -  auto
+ 5  Camera …  Up         100 FE  auto 4.1 W
+ 6  Camera …  Up         100 FE  auto 5.3 W
+ 7  Intercom  Up         100 FE  auto 2.8 W
+ 8  Port 8    Down            -  auto
+ 9  AP Livi…  Up        2.5 GbE  auto 14.2 W
+10  Office …  Up        2.5 GbE  auto 38.5 W
+11  Gaming …  Up        2.5 GbE  auto
+12  Port 12   Down            -  auto
+13  Spare     Disabled        -  auto
+14  Port 14   Down            -  off
+15  Port 15   Down            -  auto
+16  Port 16   Down            -  auto
+17  Uplink …  Up ↑       10 GbE  -
+18  NAS       Up         10 GbE  -

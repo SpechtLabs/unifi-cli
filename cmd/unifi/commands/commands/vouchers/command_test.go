@@ -25,10 +25,10 @@ func TestVouchers(t *testing.T) {
 		{
 			name: "shows the code the controller generated",
 			steps: []resourcetest.Step{
-				{Args: []string{"vouchers", "get"}, WantStdout: []string{"NAME", "CODE", "MINUTES", "GUESTS", "EXPIRED", "Babysitter", "7720316495", "480"}},
+				{Args: []string{"vouchers", "get"}, WantStdout: []string{"NAME", "CODE", "DURATION", "GUESTS", "EXPIRED", "Babysitter", "77203-16495", "8h"}},
 				{Args: []string{"vouchers", "create", "Plumber", "--minutes", "120", "--guests", "2"}, WantStdout: []string{`Created the voucher "Plumber".`}},
 				{Args: []string{"vouchers", "get", "Plumber", "--output", "yaml"}, WantStdout: []string{"kind: Voucher", "timeLimitMinutes: 120", "authorizedGuestLimit: 2", "status:", "code: "}},
-				{Args: []string{"vouchers", "describe", "Plumber"}, WantStdout: []string{"Voucher", "timeLimitMinutes", "Status", "code", "createdAt"}},
+				{Args: []string{"vouchers", "describe", "Plumber"}, WantStdout: []string{"Plumber · Voucher", "Code", "Grants", "2h", "Guests", "0 of 2", "Created", "2026-03-14 "}, NotStdout: []string{"T20:30:00Z"}},
 				{Args: []string{"vouchers", "get", "--filter", "expired=true"}, WantStdout: []string{"Craftsman"}, NotStdout: []string{"Babysitter", "Plumber"}},
 				{Args: []string{"voucher", "delete", "Plumber", "--yes"}, WantStdout: []string{`Deleted the voucher "Plumber".`}},
 			},

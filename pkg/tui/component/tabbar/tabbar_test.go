@@ -26,7 +26,6 @@ func TestRender(t *testing.T) {
 		{name: "default", theme: tuitest.Theme(), width: 72, options: []tabbar.Option{tabbar.WithLabels(screens()...)}},
 		{name: "active-middle", theme: tuitest.Theme(), width: 72, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(2)}},
 		{name: "natural", theme: tuitest.Theme(), width: 0, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(5)}},
-		{name: "no-rule", theme: tuitest.Theme(), width: 72, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(1), tabbar.WithoutRule(true)}},
 		{name: "scrolled", theme: tuitest.Theme(), width: 32, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(4)}},
 		{name: "scrolled-start", theme: tuitest.Theme(), width: 32, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(0)}},
 		{name: "narrow", theme: tuitest.Theme(), width: 6, options: []tabbar.Option{tabbar.WithLabels(screens()...), tabbar.WithActive(3)}},
@@ -42,6 +41,7 @@ func TestRender(t *testing.T) {
 			rendered := tabbar.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			tuitest.Golden(t, tc.name, rendered)
 		})
 	}

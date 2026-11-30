@@ -1,4 +1,4 @@
-Unadopted  ✗ offline
+Unadopted  ✗ Offline
 
 Console
 Name         Unadopted
@@ -7,7 +7,7 @@ UniFi OS     -
 ID           console-new
 
 Cloud
-Status       offline
+Status       Offline
 Last seen    -
 WAN address  -
 Access       invited

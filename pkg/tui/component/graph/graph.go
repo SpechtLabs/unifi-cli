@@ -91,7 +91,7 @@ func (graph Graph) areas(height int) (up, down area) {
 	up.rows = (height + 1) / 2
 	down = area{
 		values: graph.options.mirror, rows: height / 2, down: true,
-		highest: ceiling(graph.options.mirror, graph.options.mirrorMax),
+		highest: ceiling(graph.options.mirror, nil),
 		color:   graph.theme.SeriesColor(graph.options.mirrorSeries),
 	}
 
@@ -171,9 +171,10 @@ func (graph Graph) plot(plotted area, width int) []string {
 }
 
 // gradient returns one color per row from the baseline outward: a fade
-// from the subtle color to the series color, or the flat series color.
+// from the subtle color to the series color. A single row has no room to
+// fade and takes the series color.
 func (graph Graph) gradient(plotted area) []color.Color {
-	if graph.options.flat || plotted.rows == 1 {
+	if plotted.rows == 1 {
 		colors := make([]color.Color, plotted.rows)
 		for index := range colors {
 			colors[index] = plotted.color

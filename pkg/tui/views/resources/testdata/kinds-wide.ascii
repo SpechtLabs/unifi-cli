@@ -1,4 +1,4 @@
-KIND         COMMAND              API       VERBS                                                      DESCRIPTION                                                                              PLURAL         PATH
-Network      unifi networks       official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs                                                                       networks       networks
-PortProfile  unifi port-profiles  internal  get, describe, create, set, edit, delete                   Switch port profiles                                                                     port-profiles  rest/portconf
-Setting      unifi settings       internal  get, describe, set, edit                                   Controller and site settings (management, updates, CyberSecure, high availability, ...)  settings       rest/setting
+COMMAND              KIND         PLURAL         API       VERBS                                                      DESCRIPTION                                                                              PATH
+unifi networks       Network      networks       official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs                                                                       networks
+unifi port-profiles  PortProfile  port-profiles  internal  get, describe, create, set, edit, delete                   Switch port profiles                                                                     rest/portconf
+unifi settings       Setting      settings       internal  get, describe, set, edit                                   Controller and site settings (management, updates, CyberSecure, high availability, ...)  rest/setting

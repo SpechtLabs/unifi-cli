@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -177,6 +178,8 @@ func newShortcutGetCommand(config *config, shortcut Shortcut) *cobra.Command {
 				return scopeErr
 			}
 
+			defer scope.Working("Reading the settings").Stop()
+
 			session, sessionErr := scope.Session()
 			if sessionErr != nil {
 				return sessionErr
@@ -243,6 +246,8 @@ func runShortcutSet(cmd *cobra.Command, config *config, shortcut Shortcut) error
 		return scopeErr
 	}
 
+	defer scope.Working("Reading the settings").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
@@ -283,7 +288,7 @@ func (config *config) shortcutSpec(cmd *cobra.Command, session app.Session, curr
 			continue
 		}
 
-		value, valueErr := config.flagValue(cmd.Context(), cmd, session, field.flag())
+		value, valueErr := config.flagValue(cmd.Context(), cmd, session, nil, field.flag())
 		if valueErr != nil {
 			return nil, valueErr
 		}
@@ -298,16 +303,58 @@ func (config *config) shortcutSpec(cmd *cobra.Command, session app.Session, curr
 
 // reportShortcut reports what a shortcut's `set` changed.
 func reportShortcut(scope *support.Scope, shortcut Shortcut, changes []manifest.Change, dryRun bool) humane.Error {
-	return scope.Emit(changes, func() string {
+	// People read the labels `get` shows.
+	changes = shortcut.labeled(changes)
+
+	status, message := support.StatusOK, "Updated "+shortcut.Noun+"."
+
+	switch {
+	case len(changes) == 0:
+		status, message = support.StatusUnchanged, "Nothing to change: "+shortcut.Noun+" already has these values."
+	case dryRun:
+		message = "Would update " + shortcut.Noun + " (dry run)."
+	}
+
+	result := support.ActionResult{
+		Status: status, Action: verbSet,
+		Target:  support.ActionTarget{Kind: "settings", Name: shortcut.Noun},
+		Changes: changeSentences(changes), Message: message,
+	}
+
+	// A dry run that would change something says so in the shared shape:
+	// status "ok", marked as a dry run, the changes worded as intentions.
+	if dryRun && len(changes) > 0 {
+		result.DryRun, result.Changes = true, intentions(changes)
+	}
+
+	return scope.Emit(result, func() string {
 		switch {
 		case len(changes) == 0:
-			return notice.Info(scope.Theme, "Nothing to change: "+shortcut.Noun+" already has these values.").Render(scope.Width)
+			return notice.Info(scope.Theme, message).Render(scope.Width)
 		case dryRun:
-			return planview.Pending(scope.Theme, "Would update "+shortcut.Noun+" (dry run):", changes, scope.Width)
+			return planview.Pending(scope.Theme, strings.TrimSuffix(message, ".")+":", changes, scope.Width)
 		}
 
-		return planview.Applied(scope.Theme, "Updated "+shortcut.Noun+".", changes, scope.Width)
+		return planview.Applied(scope.Theme, message, changes, scope.Width)
 	})
+}
+
+// labeled returns changes named by the labels of the shortcut's fields
+// instead of their "<object>.<path>".
+func (shortcut Shortcut) labeled(changes []manifest.Change) []manifest.Change {
+	renamed := make([]manifest.Change, 0, len(changes))
+
+	for _, change := range changes {
+		for _, field := range shortcut.Fields {
+			if field.Object+"."+field.Path == change.Path {
+				change.Path = field.Label
+			}
+		}
+
+		renamed = append(renamed, change)
+	}
+
+	return renamed
 }
 
 // store updates an object to spec unless nothing differs or it is a dry run,
@@ -330,7 +377,7 @@ func (config *config) store(ctx context.Context, session app.Session, current ap
 
 // shortcutObjects fetches the objects a shortcut's fields live in, by name.
 func (config *config) shortcutObjects(ctx context.Context, session app.Session, shortcut Shortcut) (map[string]api.Manifest, humane.Error) {
-	manifests, listErr := config.list(ctx, session)
+	manifests, listErr := config.summaries(ctx, session)
 	if listErr != nil {
 		return nil, listErr
 	}

@@ -9,12 +9,17 @@ package loader
 import (
 	"context"
 	"fmt"
+	"maps"
+	"net/http"
+	"slices"
 	"sync"
+	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 	"github.com/spechtlabs/unifi-cli/pkg/client/unifi"
 	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 )
@@ -36,30 +41,57 @@ func New(client unifi.Client, optionFunctions ...Option) *Loader {
 type collector struct {
 	mutex    sync.Mutex
 	snapshot dashboard.Snapshot
+	clock    func() time.Time
+	deliver  func(dashboard.Snapshot)
 }
 
 // settle records the outcome of a part's fetch: its failure, or its result
-// through store. A nil result of a failed fetch is never stored.
+// through store. A nil result of a failed fetch is never stored. While
+// other parts are still pending, the snapshot so far is delivered.
 func (collector *collector) settle(part dashboard.Part, err humane.Error, store func(snapshot *dashboard.Snapshot)) {
 	collector.mutex.Lock()
 	defer collector.mutex.Unlock()
 
+	delete(collector.snapshot.Pending, part)
+
 	if err == nil {
 		store(&collector.snapshot)
+	} else {
+		if collector.snapshot.Errors == nil {
+			collector.snapshot.Errors = map[dashboard.Part]string{}
+		}
 
+		if collector.snapshot.Failures == nil {
+			collector.snapshot.Failures = map[dashboard.Part]humane.Error{}
+		}
+
+		collector.snapshot.Errors[part] = err.Error()
+		collector.snapshot.Failures[part] = err
+		collector.snapshot.Throttled = collector.snapshot.Throttled || transport.IsStatus(err, http.StatusTooManyRequests)
+	}
+
+	if collector.deliver == nil || len(collector.snapshot.Pending) == 0 {
 		return
 	}
 
-	if collector.snapshot.Errors == nil {
-		collector.snapshot.Errors = map[dashboard.Part]string{}
-	}
+	partial := collector.snapshot
+	partial.FetchedAt = collector.clock()
+	partial.Pending = maps.Clone(collector.snapshot.Pending)
+	partial.Errors = maps.Clone(collector.snapshot.Errors)
+	partial.Failures = maps.Clone(collector.snapshot.Failures)
 
-	collector.snapshot.Errors[part] = err.Error()
+	collector.deliver(partial.Indexed())
 }
 
 // Load fetches a snapshot of a site. Every part is fetched concurrently and
 // bounded by the loader's timeout.
 func (loader *Loader) Load(ctx context.Context, site api.Site) (dashboard.Snapshot, humane.Error) {
+	return loader.Stream(ctx, site, nil)
+}
+
+// Stream fetches a snapshot of a site like Load, delivering the snapshot so
+// far each time a part arrives or fails. A nil deliver makes it Load.
+func (loader *Loader) Stream(ctx context.Context, site api.Site, deliver func(dashboard.Snapshot)) (dashboard.Snapshot, humane.Error) {
 	if loader.client == nil {
 		return dashboard.Snapshot{}, humane.New("The dashboard has no controller to load from.",
 			"Select a context with `unifi ctx use <name>` or sign in with `unifi login`.")
@@ -68,29 +100,41 @@ func (loader *Loader) Load(ctx context.Context, site api.Site) (dashboard.Snapsh
 	ctx, cancel := context.WithTimeout(ctx, loader.options.timeout)
 	defer cancel()
 
-	gathered := &collector{snapshot: dashboard.Snapshot{
-		Context: loader.options.contextName,
-		Site:    site,
-		Cloud:   loader.options.siteManager != nil,
-		Devices: []api.Device{},
-		Clients: []api.Client{},
-		Events:  []api.Event{},
-	}}
+	fetches := loader.fetches(site)
+
+	gathered := &collector{
+		clock:   loader.options.clock,
+		deliver: deliver,
+		snapshot: dashboard.Snapshot{
+			Context: loader.options.contextName,
+			Site:    site,
+			Cloud:   loader.options.siteManager != nil,
+			Devices: []api.Device{},
+			Clients: []api.Client{},
+			Events:  []api.Event{},
+			Pending: map[dashboard.Part]bool{},
+		},
+	}
+
+	for part := range fetches {
+		gathered.snapshot.Pending[part] = true
+	}
 
 	var group sync.WaitGroup
 
-	for _, part := range loader.fetches(site) {
-		group.Go(func() { part(ctx, gathered) })
+	for _, fetchPart := range fetches {
+		group.Go(func() { fetchPart(ctx, gathered) })
 	}
 
 	group.Wait()
 
-	snapshot := gathered.snapshot
+	snapshot := gathered.snapshot.Indexed()
 	snapshot.FetchedAt = loader.options.clock()
+	snapshot.Pending = nil
 
-	if failed := controllerFailures(snapshot); failed == len(dashboard.Parts()) {
+	if len(snapshot.Errors) > 0 && len(snapshot.Errors) == len(fetches) {
 		return snapshot, humane.New(
-			fmt.Sprintf("The dashboard could not load anything from the site %q: %s", site.Name, snapshot.Errors[dashboard.PartStats]),
+			fmt.Sprintf("Nothing could be loaded from the site %q: %s", site.Name, firstFailure(snapshot)),
 			"Check that the controller is reachable and the API key is valid with `unifi ctx describe`.",
 			"Run `unifi sites get` to test the connection.")
 	}
@@ -98,58 +142,65 @@ func (loader *Loader) Load(ctx context.Context, site api.Site) (dashboard.Snapsh
 	return snapshot, nil
 }
 
-// controllerFailures counts the controller parts that failed.
-func controllerFailures(snapshot dashboard.Snapshot) int {
-	failed := 0
-
-	for _, part := range dashboard.Parts() {
-		if snapshot.Failed(part) != "" {
-			failed++
+// firstFailure returns the text of the first failed part in the order of
+// dashboard.AllParts, so the message of a failed load is stable.
+func firstFailure(snapshot dashboard.Snapshot) string {
+	for _, part := range dashboard.AllParts() {
+		if reason := snapshot.Failed(part); reason != "" {
+			return reason
 		}
 	}
 
-	return failed
+	return ""
 }
 
 // fetch is the fetch of one part: it stores its result in the collector or
 // notes its failure there.
 type fetch func(ctx context.Context, gathered *collector)
 
-// fetches returns one fetch per part.
-func (loader *Loader) fetches(site api.Site) []fetch {
-	fetches := make([]fetch, 0, len(dashboard.Parts())+1)
-
-	fetches = append(fetches,
-		func(ctx context.Context, gathered *collector) {
+// fetches returns the fetch of every part.
+func (loader *Loader) fetches(site api.Site) map[dashboard.Part]fetch {
+	fetches := map[dashboard.Part]fetch{
+		dashboard.PartInfo: func(ctx context.Context, gathered *collector) {
 			info, err := loader.client.Info(ctx)
 			gathered.settle(dashboard.PartInfo, err, func(snapshot *dashboard.Snapshot) { snapshot.Controller = info })
 		},
-		func(ctx context.Context, gathered *collector) {
+		dashboard.PartStats: func(ctx context.Context, gathered *collector) {
 			stats, err := loader.client.Stats(ctx, site)
 			gathered.settle(dashboard.PartStats, err, func(snapshot *dashboard.Snapshot) { snapshot.Stats = stats })
 		},
-		func(ctx context.Context, gathered *collector) {
+		dashboard.PartDevices: func(ctx context.Context, gathered *collector) {
 			devices, err := loader.client.Devices(ctx, site)
 			gathered.settle(dashboard.PartDevices, err, func(snapshot *dashboard.Snapshot) { snapshot.Devices = devices })
 		},
-		func(ctx context.Context, gathered *collector) {
+		dashboard.PartClients: func(ctx context.Context, gathered *collector) {
 			clients, err := loader.client.Clients(ctx, site)
 			gathered.settle(dashboard.PartClients, err, func(snapshot *dashboard.Snapshot) { snapshot.Clients = clients })
 		},
-		func(ctx context.Context, gathered *collector) {
-			events, err := loader.client.Events(ctx, site, api.EventQuery{Limit: loader.options.eventLimit})
+		dashboard.PartEvents: func(ctx context.Context, gathered *collector) {
+			events, err := loader.client.Events(ctx, site, api.EventQuery{Limit: EventLimit})
 			gathered.settle(dashboard.PartEvents, err, func(snapshot *dashboard.Snapshot) { snapshot.Events = events })
 		},
-	)
+	}
 
-	if loader.options.siteManager == nil {
+	if loader.options.siteManager != nil {
+		fetches[dashboard.PartISP] = func(ctx context.Context, gathered *collector) {
+			metrics, err := loader.ispMetrics(ctx, site)
+			gathered.settle(dashboard.PartISP, err, func(snapshot *dashboard.Snapshot) { snapshot.ISP = metrics })
+		}
+	}
+
+	if len(loader.options.parts) == 0 {
 		return fetches
 	}
 
-	return append(fetches, func(ctx context.Context, gathered *collector) {
-		metrics, err := loader.ispMetrics(ctx, site)
-		gathered.settle(dashboard.PartISP, err, func(snapshot *dashboard.Snapshot) { snapshot.ISP = metrics })
-	})
+	for part := range fetches {
+		if !slices.Contains(loader.options.parts, part) {
+			delete(fetches, part)
+		}
+	}
+
+	return fetches
 }
 
 // ispMetrics fetches the ISP metrics and selects the console's: the entry of

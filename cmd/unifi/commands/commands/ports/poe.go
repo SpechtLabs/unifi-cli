@@ -10,6 +10,7 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/completion"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // The actions of `unifi ports poe`.
@@ -35,7 +36,7 @@ func newPoECommand(opts *options) *cobra.Command {
 			"  cycle     cut the power for a moment, restarting the powered device\n\n" +
 			portsHelp + "\n\n" +
 			"Cutting power to a port that is powering something asks for\n" +
-			"confirmation.",
+			"confirmation; a port that already is in the wanted mode is left alone.",
 		Example: "  unifi ports poe \"Core Switch\" \"Camera Driveway\" off\n" +
 			"  unifi ports poe \"Core Switch\" 9 on\n" +
 			"  unifi ports poe \"Core Switch\" 9-12 off --yes\n" +
@@ -64,7 +65,7 @@ func newCycleCommand(opts *options) *cobra.Command {
 		Example: "  unifi ports cycle \"Core Switch\" \"AP Living Room\"\n" +
 			"  unifi ports cycle \"Core Switch\" 9-11 --yes",
 		Args:              support.ExactArgs("device", "ports"),
-		ValidArgsFunction: completion.DevicePorts(opts.application),
+		ValidArgsFunction: completion.SwitchPorts(opts.application),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runPoE(cmd, opts, args[0], args[1], poeCycle)
 		},
@@ -110,24 +111,31 @@ func runPoE(cmd *cobra.Command, opts *options, deviceReference, spec, action str
 		mode = api.PoEOff
 	}
 
-	if mode == api.PoEOff && chosen.powering() {
-		question := fmt.Sprintf("Turn PoE off on %s of %s? What it powers goes dark.", chosen.portsLabel(), chosen.device.Name)
-		if confirmErr := scope.Confirm(question); confirmErr != nil {
-			return confirmErr
-		}
-	}
-
-	if applyErr := chosen.apply(scope, api.PortPatch{PoEMode: &mode}); applyErr != nil {
-		return applyErr
-	}
-
 	state := "on (auto)"
 	if mode == api.PoEOff {
 		state = "off"
 	}
 
-	return chosen.report(scope, []string{
-		fmt.Sprintf("Turned PoE %s on %s of %s.", state, chosen.portsLabel(), chosen.device.Name),
+	changing := chosen.only(func(port api.Port) bool { return currentPoE(port) != mode })
+	if len(changing.ports) == 0 {
+		return chosen.unchanged(scope, verbPoE,
+			fmt.Sprintf("PoE already is %s on %s of %s.", state, chosen.portsLabel(), chosen.device.Name))
+	}
+
+	// Only cutting power that something runs on is worth a question.
+	if mode == api.PoEOff && changing.powering() {
+		question := fmt.Sprintf("Turn PoE off on %s of %s? What it powers goes dark.", changing.portsLabel(), changing.device.Name)
+		if confirmErr := scope.Confirm(question); confirmErr != nil {
+			return confirmErr
+		}
+	}
+
+	if applyErr := changing.apply(scope, api.PortPatch{PoEMode: &mode}); applyErr != nil {
+		return applyErr
+	}
+
+	return changing.report(scope, verbPoE, []string{
+		fmt.Sprintf("Turned PoE %s on %s of %s.", state, changing.portsLabel(), changing.device.Name),
 	})
 }
 
@@ -152,19 +160,23 @@ func (target target) cycle(scope *support.Scope) humane.Error {
 		}
 	}
 
-	question := fmt.Sprintf("Power-cycle %s of %s? What it powers restarts.", target.portsLabel(), target.device.Name)
-	if confirmErr := scope.Confirm(question); confirmErr != nil {
-		return confirmErr
+	// A port that powers nothing has nothing to restart, and nothing to ask
+	// about.
+	if target.powering() {
+		question := fmt.Sprintf("Power-cycle %s of %s? What it powers restarts.", target.portsLabel(), target.device.Name)
+		if confirmErr := scope.Confirm(question); confirmErr != nil {
+			return confirmErr
+		}
 	}
 
 	for _, port := range target.ports {
 		if cycleErr := target.session.Client.CyclePort(scope.Context(), target.session.Site, target.device, port.Idx); cycleErr != nil {
-			return humane.Wrap(cycleErr, fmt.Sprintf("%s of %q could not be power-cycled.", capitalize(portLabel(port)), target.device.Name),
-				writeAdvice)
+			return humane.Wrap(cycleErr, fmt.Sprintf("%s of %q could not be power-cycled.", format.Sentence(portLabel(port)), target.device.Name),
+				support.WriteAdvice(cycleErr)...)
 		}
 	}
 
-	return target.report(scope, []string{
+	return target.report(scope, verbCycle, []string{
 		fmt.Sprintf("Power-cycled %s of %s.", target.portsLabel(), target.device.Name),
 	}, "The powered device needs a minute to boot.")
 }

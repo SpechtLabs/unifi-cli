@@ -1,12 +1,14 @@
 package shell_test
 
 import (
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
 
 	unifimocks "github.com/spechtlabs/unifi-cli/pkg/client/unifi/mocks"
 	"github.com/spechtlabs/unifi-cli/pkg/shell"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 func TestParseAccepts(t *testing.T) {
@@ -33,7 +35,7 @@ func TestParseAccepts(t *testing.T) {
 		{name: "port by number", line: "show interfaces Core 5", want: []string{"port 5 (Camera Driveway)"}},
 		{name: "keyword after an unquoted name with blanks", line: "show interfaces Core Switch status", want: []string{"PORT", "Spare"}},
 		{name: "device by address", line: "show devices 192.168.1.2", want: []string{"Core Switch", "Firmware"}},
-		{name: "unquoted client with blanks", line: "block Pixel 9", want: []string{"Pixel 9 is blocked."}},
+		{name: "unquoted client with blanks", line: "kick Pixel 9", want: []string{"Pixel 9 was disconnected"}},
 		{name: "optional argument present", line: "show events 2", want: []string{"SEVERITY"}},
 		{name: "comment lines do nothing", line: "! a comment"},
 		{name: "hash comment lines do nothing", line: "# a comment"},
@@ -50,9 +52,9 @@ func TestParseAccepts(t *testing.T) {
 		{name: "filter words narrow clients", line: "show clients network=IoT", want: []string{"Unknown Tablet"}, lacks: []string{"workstation"}},
 		{name: "do runs exec commands in config mode", setup: []string{"conf t"}, line: "do sh ver", want: []string{"10.0.160"}},
 		{name: "show works in config mode", setup: []string{"conf t"}, line: "show sites", want: []string{"Lake House"}},
-		{name: "do with a filter", setup: []string{"conf t"}, line: "do show clients | count", want: []string{"Number of lines: 7"}},
+		{name: "do with a filter", setup: []string{"conf t"}, line: "do show clients | count", want: []string{"Number of lines: 6"}},
 		{name: "sh means show in interface mode", setup: []string{"conf t", "int Core NAS"}, line: "sh", want: []string{"Core Switch port 3 (NAS)"}},
-		{name: "shut abbreviates shutdown", setup: []string{"conf t", "int Core NAS"}, line: "shut", want: []string{"shut down."}},
+		{name: "shut abbreviates shutdown", setup: []string{"conf t", "int Core NAS", "shut"}, line: "y", want: []string{"shut down."}},
 		{name: "no sh negates shutdown", setup: []string{"conf t", "int Core NAS"}, line: "no sh", want: []string{"enabled."}},
 	}
 
@@ -208,4 +210,156 @@ func TestJSONFilterNeedsData(t *testing.T) {
 	}
 
 	assertContains(t, result.Problem, "% This command has no structured output", "show clients | json")
+}
+
+// Text filters in front of `| json` select the records that are printed.
+func TestJSONAfterTextFilters(t *testing.T) {
+	names := func(t *testing.T, output string) []string {
+		t.Helper()
+
+		var records []struct {
+			Name     string `json:"name"`
+			Metadata struct {
+				Name string `json:"name"`
+			} `json:"metadata"`
+		}
+
+		if decodeErr := json.Unmarshal([]byte(output), &records); decodeErr != nil {
+			t.Fatalf("the output is not a JSON list: %v\n%s", decodeErr, output)
+		}
+
+		found := make([]string, 0, len(records))
+		for _, record := range records {
+			found = append(found, record.Name+record.Metadata.Name)
+		}
+
+		return found
+	}
+
+	cases := []struct {
+		name string
+		line string
+		want []string
+	}{
+		{name: "json alone prints everything", line: "show clients | json", want: []string{"Guest Laptop", "nas", "Pixel 9", "Unknown Tablet", "workstation"}},
+		{name: "include before json", line: "show clients | include nas | json", want: []string{"nas"}},
+		{name: "include matches what the table shows", line: "show clients | include wired | json", want: []string{"nas", "workstation"}},
+		{name: "exclude before json", line: "show clients | exclude WiFi | json", want: []string{"nas", "Unknown Tablet", "workstation"}},
+		{name: "begin before json", line: "show clients | begin Unknown | json", want: []string{"Unknown Tablet", "workstation"}},
+		{name: "chained text filters", line: "show clients | include Trusted | exclude wired | json", want: []string{"Pixel 9"}},
+		{name: "nothing left is an empty list", line: "show clients | include zzz | json", want: []string{}},
+		{name: "devices", line: "show devices | include switch | json", want: []string{"Core Switch"}},
+		{name: "objects of a kind", line: "show networks | include Trusted | json", want: []string{"Trusted"}},
+		{name: "sites", line: "show sites | include lake | json", want: []string{"Lake House"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, _ := newShell(t)
+
+			result := run(t, engine, tc.line)
+			if got := names(t, result.Output); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("%q printed %q, want %q", tc.line, got, tc.want)
+			}
+		})
+	}
+
+	rejected := []struct {
+		name string
+		line string
+		want string
+	}{
+		{name: "json after count", line: "show clients | count | json", want: "cannot follow `| count`"},
+		{name: "json after a text filter on output without records", line: "show version | include home | json", want: "not a list of records"},
+		{name: "json after a text filter on a tree", line: "show topology | include nas | json", want: "not a list of records"},
+	}
+
+	for _, tc := range rejected {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, _ := newShell(t)
+
+			result := engine.Execute(t.Context(), tc.line)
+			if result.Err == nil {
+				t.Fatalf("%q was accepted:\n%s", tc.line, result.Output)
+			}
+
+			assertContains(t, result.Problem, tc.want)
+		})
+	}
+}
+
+// Columns and the error marker are measured in terminal cells, so names
+// with wide characters do not shift what follows them.
+func TestWideCharactersStayAligned(t *testing.T) {
+	engine, backend := newShell(t)
+
+	backend.Controller.ClientsResult[0].Name = "会議室 TV"
+	backend.Controller.ClientsResult[1].Name = "Bürofläche 📱"
+
+	result := run(t, engine, "show clients")
+
+	columns := map[int]bool{}
+
+	for line := range strings.SplitSeq(result.Output, "\n") {
+		if before, _, found := strings.Cut(line, "192.168."); found {
+			columns[format.Width(before)] = true
+		}
+	}
+
+	if len(columns) != 1 {
+		t.Errorf("the address column starts at different cells %v:\n%s", columns, result.Output)
+	}
+
+	run(t, engine, "conf t")
+
+	prompt := engine.Prompt().String()
+	broken := engine.Execute(t.Context(), `client "会議室 TV" bogus`)
+
+	// The caret sits under the "b" of bogus: 6 cells for the three wide
+	// characters, not 3.
+	want := format.Width(prompt) + format.Width(`client "会議室 TV" `)
+	if caret, _, _ := strings.Cut(broken.Problem, "\n"); format.Width(caret) != want+1 {
+		t.Errorf("the caret is at cell %d, want %d:\n%s%s\n%s", format.Width(caret)-1, want, prompt, `client "会議室 TV" bogus`, broken.Problem)
+	}
+}
+
+// The shell has no output redirection; it says so instead of taking the
+// file name for a filter.
+func TestRedirectionIsExplained(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+	}{
+		{name: "redirect", line: "show clients > clients.txt"},
+		{name: "append", line: "show clients >> clients.txt"},
+		{name: "without a blank", line: "show clients >clients.txt"},
+		{name: "after a filter", line: "show clients | include nas > nas.txt"},
+		{name: "in a configuration mode", line: "do show version > version.txt"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			engine, backend := newShell(t)
+
+			result := engine.Execute(t.Context(), tc.line)
+			if result.Err == nil {
+				t.Fatalf("%q was accepted:\n%s", tc.line, result.Output)
+			}
+
+			assertContains(t, result.Problem, "no output redirection", `unifi shell -c "show clients" > clients.txt`, "| json")
+
+			if made := backend.Controller.Calls(); len(made) != 0 {
+				t.Errorf("the line still ran: %+v", made)
+			}
+		})
+	}
+
+	engine, _ := newShell(t)
+
+	// Comparisons in a client filter and quoted text are not redirections.
+	for _, line := range []string{"show clients rxBytes>10MB", `show clients | include ">"`} {
+		if result := engine.Execute(t.Context(), line); result.Err != nil {
+			t.Errorf("%q was taken for a redirection: %v", line, result.Err)
+		}
+	}
 }

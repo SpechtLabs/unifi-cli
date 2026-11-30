@@ -13,6 +13,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/client/sitemanager"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/credential"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	loginview "github.com/spechtlabs/unifi-cli/pkg/tui/views/login"
 )
 
@@ -62,9 +63,21 @@ func (session *signIn) cloud(ctx context.Context) (loginview.Result, humane.Erro
 	return session.save(ctx, setup{
 		mode:    mode,
 		account: cloudAccount(identity),
-		secret:  credential.Secret{APIKey: key, Cookie: identity.cookie},
+		secret:  credential.Secret{APIKey: key, Cookie: session.sessionToStore(identity)},
 		plans:   plans,
 	})
+}
+
+// sessionToStore returns the UI session to keep next to the API key: the
+// one of the sign-in that created the key, because `unifi logout` needs it
+// to revoke that key, and nothing otherwise. --no-store-session keeps
+// nothing; logout then asks to sign in again.
+func (session *signIn) sessionToStore(signedIn identity) string {
+	if signedIn.key.ID == "" || session.values.noSession {
+		return ""
+	}
+
+	return signedIn.cookie
 }
 
 // cloudAccount builds the account entry of a cloud sign-in. For a key the
@@ -112,7 +125,7 @@ func (session *signIn) cloudKey(ctx context.Context, created string) (string, []
 		cancel()
 
 		if consolesErr == nil {
-			session.progressf("The API key works: it can see %s.", countConsoles(len(consoles)))
+			session.progressf("The API key works: it can see %s.", format.Plural(len(consoles), "console", "consoles"))
 
 			return key, consoles, nil
 		}
@@ -126,15 +139,6 @@ func (session *signIn) cloudKey(ctx context.Context, created string) (string, []
 		session.warn(humane.New("The Site Manager did not accept this API key.",
 			"Check that it was copied completely, then paste it again."))
 	}
-}
-
-// countConsoles phrases a number of consoles.
-func countConsoles(count int) string {
-	if count == 1 {
-		return "1 console"
-	}
-
-	return fmt.Sprintf("%d consoles", count)
 }
 
 // pickConsoles chooses the consoles to set up: all of them, the one named by

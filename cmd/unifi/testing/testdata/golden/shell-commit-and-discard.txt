@@ -1,0 +1,104 @@
+$ unifi shell << 'EOF'
+conf t
+network IoT
+vlan 31
+show
+commit
+end
+EOF
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+  site: Default
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: iot.home.arpa
+      ipAddressRange:
+        start: 192.168.20.100
+        stop: 192.168.20.254
+      leaseTimeSeconds: 43200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.20.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  name: IoT
+  vlanId: 31
+  zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+
+network "IoT"
+  ~ vlanId: 20 → 31
+network "IoT"
+  ~ vlanId: 20 → 31
+✓ Network "IoT" updated.
+--- stderr ---
+
+$ unifi networks get IoT
+exit: 0
+--- stdout ---
+NAME  VLAN  MANAGEMENT  SUBNET           ENABLED
+IoT     31  Gateway     192.168.20.1/24  yes
+--- stderr ---
+
+$ unifi shell << 'EOF'
+conf t
+network IoT
+vlan 32
+abort
+end
+EOF
+exit: 0
+--- stdout ---
+● Discarded 1 staged change.
+--- stderr ---
+
+$ unifi shell << 'EOF'
+conf t
+network IoT
+vlan 33
+exit
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The script leaves the network "IoT" without applying its 1 staged change.
+  Line 4 of standard input failed (`exit`).
+
+  Advice:
+    • Add a `commit` line before the script leaves the mode.
+    • Add `abort` instead if the changes are not wanted.
+    • The script stopped at this line. Nothing was changed.
+
+$ unifi shell << 'EOF'
+conf t
+network IoT
+vlan 34
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The script leaves the network "IoT" without applying its 1 staged change.
+  Standard input ended after line 3 in an unfinished state.
+
+  Advice:
+    • Add a `commit` line before the script leaves the mode.
+    • Add `abort` instead if the changes are not wanted.
+    • The script stopped at this line. Nothing was changed.
+
+$ unifi networks get IoT
+exit: 0
+--- stdout ---
+NAME  VLAN  MANAGEMENT  SUBNET           ENABLED
+IoT     31  Gateway     192.168.20.1/24  yes
+--- stderr ---

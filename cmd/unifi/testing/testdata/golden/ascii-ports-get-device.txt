@@ -1,0 +1,20 @@
+$ unifi ports get 'Garage Switch'
+exit: 0
+--- stdout ---
++- Garage Switch ------------------- 4/8 up | PoE 4.4 W -+
+| 1  2  3  4  5  6  7  8                                 |
+| .  -p .  .  -  -  x  +^                                |
+|                                                        |
+| + 1 GbE  - 100 FE  . down  x disabled  p PoE  ^ uplink |
++--------------------------------------------------------+
+
+#  NAME           STATUS     SPEED  POE         PROFILE  NETWORK  CONNECTED TO       DOWN        UP
+1  AP Garden      Down           -  auto        Trunk    Default  -                     -         -
+2  Camera Garage  Up        100 FE  auto 4.4 W  IoT      IoT      Camera Garage   33 kbps  2.3 Mbps
+3  Port 3         Down           -  auto        All      Default  -                     -         -
+4  Port 4         Down           -  auto        All      Default  -                     -         -
+5  Wallbox        Up        100 FE  -           IoT      IoT      Wallbox          1 kbps    2 kbps
+6  Garage Door    Up        100 FE  -           IoT      IoT      Garage Door      1 kbps    1 kbps
+7  Old Printer    Disabled       -  -           All      Default  -                     -         -
+8  Uplink Core    Up ^       1 GbE  -           Trunk    Default  Core Switch    2.3 Mbps   35 kbps
+--- stderr ---

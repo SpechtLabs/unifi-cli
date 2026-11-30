@@ -19,8 +19,10 @@ func newDescribeCommand(config *config) *cobra.Command {
 		Use:   fmt.Sprintf("describe <%s>", config.argument),
 		Short: fmt.Sprintf("Show every field of one %s", descriptor.Singular),
 		Long: fmt.Sprintf("Show every field of one %s.\n\n", descriptor.Singular) +
-			"The labels are the object's own field paths, so each can be passed to\n" +
-			fmt.Sprintf("`%s set <%s> --set <path>=<value>` unchanged.\n\n", config.path(), config.argument) +
+			"The kinds people look at most are laid out in words, with references\n" +
+			"shown by name; the others list their fields under the paths that\n" +
+			fmt.Sprintf("`%s set <%s> --set <path>=<value>` takes. `--output yaml` always\n", config.path(), config.argument) +
+			"prints the complete object as the controller spells it.\n\n" +
 			"Secrets such as passphrases and keys read `<redacted>`. `--show-secrets`\n" +
 			"prints them in `--output yaml` and `--output json`, never in the text view.\n" +
 			"When several objects share the name, `--id` picks one.",
@@ -30,30 +32,41 @@ func newDescribeCommand(config *config) *cobra.Command {
 			"describe --id <id>",
 		),
 		Args:              config.referenceArgs(),
-		ValidArgsFunction: completion.FirstArg(completion.Resources(config.application, descriptor)),
+		ValidArgsFunction: completion.FirstArg(completion.ResourcesDescribed(config.application, descriptor, config.descriptions)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, scopeErr := support.Begin(cmd, config.application)
 			if scopeErr != nil {
 				return scopeErr
 			}
 
+			defer scope.Working("Looking up the " + descriptor.Singular).Stop()
+
 			session, sessionErr := scope.Session()
 			if sessionErr != nil {
 				return sessionErr
 			}
 
-			found, fetchErr := config.fetch(scope.Context(), session, selectorOf(cmd, args))
+			found, _, fetchErr := config.fetch(scope.Context(), session, selectorOf(cmd, args))
 			if fetchErr != nil {
 				return fetchErr
 			}
 
 			return scope.Emit(emitted(found, showSecrets), func() string {
-				return resourcesview.Describe(scope.Theme, descriptor, shown(found), scope.Width, config.viewOptions(scope, session))
+				// The detail view names every reference, shown in the
+				// table or not.
+				options := resourcesview.Options{
+					NameHeader: config.nameHeader,
+					References: config.references(scope.Context(), session, true),
+					Location:   config.application.Now().Location(),
+				}
+
+				return resourcesview.Describe(scope.Theme, descriptor, shown(found), scope.Width, options)
 			})
 		},
 	}
 
 	addIDFlag(cmd)
+	config.addKeyFlags(cmd)
 	addSecretsFlag(cmd, &showSecrets)
 
 	return cmd

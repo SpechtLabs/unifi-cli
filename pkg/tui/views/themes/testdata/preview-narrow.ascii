@@ -6,12 +6,12 @@
   dark and Snow Storm on light terminals
 
   DEVICE          STATE     CLIENTS  UPTIME
-  Gateway         online         42  31d 4h
-  Core Switch     online         18  31d 4h
-  AP Living Room  updating        9      2m
-  AP Garage       offline         0       -
+  Gateway         Online         42  31d 4h
+  Core Switch     Online         18  31d 4h
+  AP Living Room  Updating        9      2m
+  AP Garage       Offline         0       -
 
-  ● Online  ▲ Updating  ✗ Offline  ● Pending
+  ● Online  ● Updating  ✗ Offline  ▲ Pending
 
   ○ Disabled   PoE    Guest
 
@@ -61,12 +61,12 @@
   dark and Snow Storm on light terminals
 
   DEVICE          STATE     CLIENTS  UPTIME
-  Gateway         online         42  31d 4h
-  Core Switch     online         18  31d 4h
-  AP Living Room  updating        9      2m
-  AP Garage       offline         0       -
+  Gateway         Online         42  31d 4h
+  Core Switch     Online         18  31d 4h
+  AP Living Room  Updating        9      2m
+  AP Garage       Offline         0       -
 
-  ● Online  ▲ Updating  ✗ Offline  ● Pending
+  ● Online  ● Updating  ✗ Offline  ▲ Pending
 
   ○ Disabled   PoE    Guest
 

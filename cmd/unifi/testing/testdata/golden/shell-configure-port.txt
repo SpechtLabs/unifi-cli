@@ -2,15 +2,12 @@ $ unifi shell -c 'conf t' -c 'interface '\''Core Switch'\'' NAS' -c 'poe off'
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ Line 3 of --command failed (`poe off`): Port 26 (NAS) of "Core Switch" cannot deliver PoE.
+✗ Port 26 (NAS) of "Core Switch" cannot deliver PoE.
+  Line 3 of --command failed (`poe off`).
 
   Advice:
     • List the PoE ports with `do show poe`.
     • The script stopped at this line. Nothing was changed.
-    • Details are in the log: /state/unifi.log
-
-  Caused by:
-    → line 3: poe off
 
 $ unifi shell -c 'configure terminal' -c 'interface '\''Core Switch'\'' 8' -c 'name Aquarium' -c end -c 'show interfaces '\''Core Switch'\'' Aquarium'
 exit: 0
@@ -31,10 +28,10 @@ Output rate     0 bps, 0 B total
 $ unifi ports get 'Core Switch' Aquarium
 exit: 0
 --- stdout ---
-Aquarium  port 8 of Core Switch  ○ down
+Aquarium  port 8 of Core Switch  ○ Down
 
 Port                                        Link
-Number          8                           Status     down
+Number          8                           Status     Down
 Connector       RJ45                        Enabled    yes
 Profile         All                         Speed      -
 Native network  Default                     Max speed  1 GbE

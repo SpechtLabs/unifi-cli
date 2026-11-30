@@ -192,3 +192,37 @@ func TestRedactingHandlerRespectsLevelAndNilNext(t *testing.T) {
 	// A nil next handler must not panic.
 	slog.New(logging.NewRedactingHandler(nil)).Error("into the void", "key", "value")
 }
+
+// TestIsSecretKeySharesTheClassifier pins that the log redacts what the
+// shared classifier of pkg/secret calls secret, which the log's own word
+// list used to miss, and nothing the classifier excludes.
+func TestIsSecretKeySharesTheClassifier(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		key  string
+		want bool
+	}{
+		{key: "community", want: true},
+		{key: "snmp_community", want: true},
+		{key: "passcode", want: true},
+		{key: "guestPin", want: true},
+		{key: "x_passphrase", want: true},
+		{key: "wpa_psk", want: true},
+		{key: "key", want: true},
+		{key: "publicKey", want: false},
+		{key: "keyId", want: false},
+		{key: "x_ssh_auth_password_enabled", want: false},
+		{key: "username", want: false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.key, func(t *testing.T) {
+			t.Parallel()
+
+			if got := logging.IsSecretKey(tc.key); got != tc.want {
+				t.Errorf("IsSecretKey(%q) = %v, want %v", tc.key, got, tc.want)
+			}
+		})
+	}
+}

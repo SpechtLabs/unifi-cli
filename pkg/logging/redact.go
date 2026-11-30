@@ -3,9 +3,8 @@ package logging
 import (
 	"context"
 	"log/slog"
-	"slices"
-	"strings"
-	"unicode"
+
+	"github.com/spechtlabs/unifi-cli/pkg/secret"
 )
 
 // Redacted replaces the value of every attribute whose key looks secret.
@@ -14,11 +13,12 @@ const Redacted = "[redacted]"
 // RedactingHandler is a slog.Handler that blanks the values of attributes
 // whose key looks secret before passing the record on.
 //
-// A key looks secret when one of its words is `key`, `password`, `secret`,
-// `token`, `cookie` or `authorization` (or a close variant). Words are
-// separated by `_`, `-`, `.`, spaces or a camelCase boundary, and case is
-// ignored, so `api_key`, `apiKey`, `X-API-KEY`, `Set-Cookie` and
-// `sessionToken` are all redacted while `keyboard` and `monkey` are not.
+// What looks secret is decided by pkg/secret, the classifier the cache and
+// the manifests use as well: words such as password, passcode, pin, secret,
+// token, cookie, authorization and community, UniFi's `x_` prefix, and keys
+// ending in `key`. So `api_key`, `apiKey`, `X-API-KEY`, `Set-Cookie` and
+// `sessionToken` are all redacted while `keyboard`, `publicKey` and `keyId`
+// are not. A bare `key` is redacted as well.
 // Attributes inside groups are checked too, and a group whose own key looks
 // secret is redacted as a whole.
 //
@@ -93,67 +93,16 @@ func redactAttr(attr slog.Attr) slog.Attr {
 }
 
 // IsSecretKey reports whether an attribute key looks like it names a
-// secret. See RedactingHandler for the rules.
+// secret. It is secret.IsKey, the classifier all of unifi-cli shares, plus
+// one rule of the log's own: a bare `key` is redacted too, because in a log
+// line an attribute called `key` is more likely an API key than a lookup
+// key, and redacting too much costs nothing here.
 func IsSecretKey(attrName string) bool {
-	return slices.ContainsFunc(splitWords(attrName), secretWord)
-}
-
-// secretWord reports whether a lowercase word names a secret.
-func secretWord(word string) bool {
-	switch word {
-	case "key", "keys", "apikey", "password", "passwd", "passphrase", "secret", "secrets",
-		"token", "tokens", "cookie", "cookies", "authorization", "otp":
-		return true
-	default:
-		return false
-	}
-}
-
-// splitWords cuts an attribute name into lowercase words at separators and
-// at camelCase boundaries.
-func splitWords(attrName string) []string {
-	words := []string{}
-	current := strings.Builder{}
-	runes := []rune(attrName)
-
-	flush := func() {
-		if current.Len() > 0 {
-			words = append(words, strings.ToLower(current.String()))
-			current.Reset()
-		}
-	}
-
-	for index, char := range runes {
-		if !unicode.IsLetter(char) && !unicode.IsDigit(char) {
-			flush()
-
-			continue
-		}
-
-		if wordStartsAt(runes, index) {
-			flush()
-		}
-
-		current.WriteRune(char)
-	}
-
-	flush()
-
-	return words
-}
-
-// wordStartsAt reports a camelCase boundary before runes[index]: a capital
-// after a lowercase letter or digit ("apiKey"), or the last capital of an
-// acronym that is followed by a lowercase letter ("APIKey").
-func wordStartsAt(runes []rune, index int) bool {
-	if index == 0 || !unicode.IsUpper(runes[index]) {
-		return false
-	}
-
-	previous := runes[index-1]
-	if unicode.IsLower(previous) || unicode.IsDigit(previous) {
+	if secret.IsKey(attrName) {
 		return true
 	}
 
-	return unicode.IsUpper(previous) && index+1 < len(runes) && unicode.IsLower(runes[index+1])
+	words := secret.Words(attrName)
+
+	return len(words) == 1 && (words[0] == "key" || words[0] == "keys")
 }

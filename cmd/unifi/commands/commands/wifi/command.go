@@ -26,10 +26,10 @@ func NewCommand(optionFunctions ...Option) *cobra.Command {
 			"with their security mode, the network clients land on, and the radio bands,\n" +
 			"as found under Settings > WiFi.\n" +
 			"\n" +
-			"`--network` takes the name of a network from `unifi networks get`. Secrets\n" +
-			"such as a passphrase are never passed as flags; set them with `edit`, or\n" +
-			"from a manifest with `unifi apply`.\n" +
-			"\n" +
+			"`--network` takes the name of a network from `unifi networks get`. A\n" +
+			"personal security mode needs a passphrase: pipe it in with\n" +
+			"`--passphrase-stdin`, or run the command on a terminal to be asked for it.\n" +
+			"It is never taken from a flag's value. `set --passphrase-stdin` rotates it.\n\n" +
 			"This kind is served by the official Network API.",
 		GroupID: support.GroupSettings,
 	})

@@ -125,7 +125,8 @@ func selectKinds(registry resource.Registry, api string, args []string) ([]resou
 		descriptor, known := registry.Lookup(args[0])
 		if !known {
 			return nil, humane.New(fmt.Sprintf("%q is not a known kind.", args[0]),
-				fmt.Sprintf("Use one of: %s.", strings.Join(registry.Kinds(), ", ")))
+				fmt.Sprintf("Use one of: %s.", strings.Join(registry.Names(), ", ")),
+				"A kind is also accepted by its manifest kind, such as WifiBroadcast.")
 		}
 
 		return []resource.Descriptor{descriptor}, nil

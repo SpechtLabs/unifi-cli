@@ -26,7 +26,7 @@ func TestACLs(t *testing.T) {
 		{
 			name: "lists, switches and changes rules",
 			steps: []resourcetest.Step{
-				{Args: []string{"acls", "get"}, WantStdout: []string{"NAME", "TYPE", "ACTION", "ENABLED", "Isolate cameras", "IPV4", "BLOCK"}},
+				{Args: []string{"acls", "get"}, WantStdout: []string{"NAME", "TYPE", "ACTION", "ENABLED", "Isolate cameras", "IPv4", "Block"}},
 				{Args: []string{"acls", "enable", "Block unknown lab MAC"}, WantStdout: []string{`Enabled the ACL rule "Block unknown lab MAC".`}},
 				{Args: []string{"acl", "set", "Isolate cameras", "--action", "ALLOW", "--description", "Temporarily open"}, WantStdout: []string{"action: BLOCK", "ALLOW", "description:"}},
 				{Args: []string{"acls", "create", "Lab", "--type", "MAC", "--action", "BLOCK"}, WantStdout: []string{`Created the ACL rule "Lab".`}},

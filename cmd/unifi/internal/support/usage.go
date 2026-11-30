@@ -3,21 +3,17 @@ package support
 import (
 	"fmt"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // helpAdvice is the next step for a usage mistake when the command is not
 // known.
 const helpAdvice = "Run the command with `--help` to see its usage and examples."
-
-// flagSuggestionDistance is how many edits a mistyped flag may be away from
-// a real one to be suggested.
-const flagSuggestionDistance = 2
 
 // The beginnings of the messages pflag reports flag mistakes with.
 const (
@@ -119,53 +115,22 @@ func flagName(cmd *cobra.Command, described string) string {
 }
 
 // suggestFlag returns the flag of a command closest to a mistyped name, or
-// "" when none is close.
+// "" when none is close. Hidden flags are never suggested.
 func suggestFlag(cmd *cobra.Command, mistyped string) string {
-	best, bestDistance := "", flagSuggestionDistance+1
+	names := []string{}
 
-	consider := func(flag *pflag.Flag) {
-		if flag.Hidden {
-			return
-		}
-
-		if distance := editDistance(mistyped, flag.Name); distance < bestDistance || distance == bestDistance && flag.Name < best {
-			best, bestDistance = flag.Name, distance
+	collect := func(flag *pflag.Flag) {
+		if !flag.Hidden {
+			names = append(names, flag.Name)
 		}
 	}
 
-	cmd.Flags().VisitAll(consider)
-	cmd.InheritedFlags().VisitAll(consider)
+	cmd.Flags().VisitAll(collect)
+	cmd.InheritedFlags().VisitAll(collect)
 
-	return best
-}
+	closest, _ := format.Closest(mistyped, names, format.SuggestDistance)
 
-// editDistance is the Levenshtein distance between two words.
-func editDistance(from, to string) int {
-	source, target := []rune(from), []rune(to)
-	row := make([]int, len(target)+1)
-
-	for column := range row {
-		row[column] = column
-	}
-
-	for sourceIndex := 1; sourceIndex <= len(source); sourceIndex++ {
-		diagonal := row[0]
-		row[0] = sourceIndex
-
-		for targetIndex := 1; targetIndex <= len(target); targetIndex++ {
-			above := row[targetIndex]
-
-			cost := 1
-			if source[sourceIndex-1] == target[targetIndex-1] {
-				cost = 0
-			}
-
-			row[targetIndex] = min(above+1, row[targetIndex-1]+1, diagonal+cost)
-			diagonal = above
-		}
-	}
-
-	return row[len(target)]
+	return closest
 }
 
 // explainUsage rewrites the message of an error that is not humane. Those
@@ -295,9 +260,9 @@ func explainUnknownCommand(text string) (string, []string, bool) {
 		[]string{fmt.Sprintf("Run `%s --help` to see its usage and examples.", path)}, true
 }
 
-// scans reports whether text matches a format exactly, storing its numbers.
-func scans(text, format string, targets ...any) bool {
-	matched, scanErr := fmt.Sscanf(text, format, targets...)
+// scans reports whether text matches a pattern exactly, storing its numbers.
+func scans(text, pattern string, targets ...any) bool {
+	matched, scanErr := fmt.Sscanf(text, pattern, targets...)
 
 	return scanErr == nil && matched == len(targets)
 }
@@ -338,8 +303,7 @@ func sentence(text string) string {
 		return "The command failed."
 	}
 
-	first, size := utf8.DecodeRuneInString(text)
-	text = string(unicode.ToUpper(first)) + text[size:]
+	text = format.Sentence(text)
 
 	if strings.ContainsRune(".!?", rune(text[len(text)-1])) {
 		return text

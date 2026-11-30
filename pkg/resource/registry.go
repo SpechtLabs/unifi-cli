@@ -49,12 +49,35 @@ func (registry Registry) All() []Descriptor {
 	return slices.Clone(registry.descriptors)
 }
 
-// Lookup finds a descriptor by kind, plural or singular, ignoring case.
+// Lookup finds a descriptor by any name a kind goes by, ignoring case: its
+// kind ("WifiBroadcast"), its plural slug ("wifi-broadcasts"), its singular,
+// and its command, with spaces or dashes ("firewall policies",
+// "firewall-policies").
 func (registry Registry) Lookup(name string) (Descriptor, bool) {
+	wanted := strings.TrimSpace(name)
+
 	for _, descriptor := range registry.descriptors {
-		if strings.EqualFold(string(descriptor.Kind), name) ||
-			strings.EqualFold(descriptor.Plural, name) ||
-			strings.EqualFold(descriptor.Singular, name) {
+		if strings.EqualFold(string(descriptor.Kind), wanted) ||
+			strings.EqualFold(descriptor.Plural, wanted) ||
+			strings.EqualFold(descriptor.Singular, wanted) {
+			return descriptor, true
+		}
+	}
+
+	// Commands come second: "routes" is a command of one kind and could be
+	// read as part of another's plural, and the names above are the more
+	// specific ones.
+	for _, descriptor := range registry.descriptors {
+		// A command is the same name with spaces or dashes between its
+		// words: "port forwards", "port-forwards", "firewall-policies".
+		if descriptor.Command != "" && dashed(descriptor.Command) == dashed(wanted) {
+			return descriptor, true
+		}
+	}
+
+	// Last, the other names of the commands: "wan", "ssids", "pf".
+	for _, descriptor := range registry.descriptors {
+		if slices.ContainsFunc(descriptor.Aliases, func(alias string) bool { return dashed(alias) == dashed(wanted) }) {
 			return descriptor, true
 		}
 	}
@@ -92,6 +115,22 @@ func (registry Registry) Reference(kind api.Kind) (Descriptor, bool) {
 	return Descriptor{}, false
 }
 
+// dashed folds a name for comparison: lower case, with dashes for spaces.
+func dashed(name string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(name)), " ", "-")
+}
+
+// Names returns the names kinds are asked for by, in catalog order: the
+// command that manages each kind, with dashes for spaces.
+func (registry Registry) Names() []string {
+	names := make([]string, 0, len(registry.descriptors))
+	for _, descriptor := range registry.descriptors {
+		names = append(names, descriptor.Slug())
+	}
+
+	return names
+}
+
 // Kinds returns the kind names in catalog order.
 func (registry Registry) Kinds() []string {
 	kinds := make([]string, 0, len(registry.descriptors))
@@ -113,6 +152,9 @@ func Builtin() Registry {
 	return NewRegistry(
 		Descriptor{
 			Kind: KindNetwork, Plural: "networks", Singular: "network",
+			Aliases:     []string{"network", "vlans", "vlan"},
+			Fields:      []string{"enabled", "vlanId", "management", "default", "zoneId", "isolationEnabled", "internetAccessEnabled", "mdnsForwardingEnabled", "cellularBackupEnabled", "ipv4Configuration", "ipv6Configuration", "dhcpGuarding"},
+			Labels:      map[string]string{"GATEWAY": "Gateway", "SWITCH": "Switch", "UNMANAGED": "Unmanaged", "SERVER": "Server", "RELAY": "Relay", "NONE": "None"},
 			Command:     "networks",
 			Description: "Networks and VLANs",
 			Family:      FamilyIntegration, Path: "networks", IDField: "id", NameField: "name",
@@ -131,6 +173,13 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindWifiBroadcast, Plural: "wifi-broadcasts", Singular: "WiFi network",
+			Aliases: []string{"wlan", "ssids", "ssid"},
+			Fields:  []string{"type", "enabled", "network", "securityConfiguration", "hotspotConfiguration", "broadcastingFrequenciesGHz", "broadcastingDeviceFilter", "hideName", "clientIsolationEnabled", "bandSteeringEnabled", "multicastToUnicastConversionEnabled", "uapsdEnabled"},
+			Required: []Requirement{{
+				Path: "securityConfiguration.passphrase", Label: "WiFi passphrase",
+				WhenPath: "securityConfiguration.type", WhenSuffix: "_PERSONAL", MinLength: 8, MaxLength: 63,
+			}},
+			Labels:      map[string]string{"OPTIONAL": "Optional", "REQUIRED": "Required", "DISABLED": "Disabled", "ALL": "All", "CAPTIVE_PORTAL": "Captive portal", "STANDARD": "Standard", "IOT_OPTIMIZED": "IoT optimized", "OPEN": "Open", "WPA2_PERSONAL": "WPA2 Personal", "WPA3_PERSONAL": "WPA3 Personal", "WPA2_WPA3_PERSONAL": "WPA2/WPA3 Personal", "WPA2_ENTERPRISE": "WPA2 Enterprise", "WPA3_ENTERPRISE": "WPA3 Enterprise", "NATIVE": "Native", "SPECIFIC": "Specific"},
 			Command:     "wifi",
 			Description: "WiFi networks (SSIDs)",
 			Family:      FamilyIntegration, Path: "wifi/broadcasts", IDField: "id", NameField: "name",
@@ -146,6 +195,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindFirewallZone, Plural: "firewall-zones", Singular: "firewall zone",
+			Aliases:     []string{"firewall zone", "fw zones", "fw zone"},
+			Labels:      map[string]string{"USER_DEFINED": "User defined", "SYSTEM_DEFINED": "System defined"},
 			Command:     "firewall zones",
 			Description: "Firewall zones",
 			Family:      FamilyIntegration, Path: "firewall/zones", IDField: "id", NameField: "name",
@@ -157,6 +208,9 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindFirewallPolicy, Plural: "firewall-policies", Singular: "firewall policy",
+			Aliases:     []string{"firewall policy", "firewall rules", "fw policies", "fw policy", "fw rules"},
+			Fields:      []string{"enabled", "description", "action", "source", "destination", "ipProtocolScope", "loggingEnabled", "reportFlowEnabled", "schedule", "connectionStateFilter", "ipsecFilter"},
+			Labels:      map[string]string{"ALLOW": "Allow", "BLOCK": "Block", "REJECT": "Reject", "IPV4_AND_IPV6": "IPv4 and IPv6", "IPV4": "IPv4", "IPV6": "IPv6"},
 			Command:     "firewall policies",
 			Description: "Zone-based firewall policies",
 			Family:      FamilyIntegration, Path: "firewall/policies", IDField: "id", NameField: "name",
@@ -172,6 +226,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindACLRule, Plural: "acl-rules", Singular: "ACL rule",
+			Aliases:     []string{"acl"},
+			Labels:      map[string]string{"IPV4": "IPv4", "MAC": "MAC", "ALLOW": "Allow", "BLOCK": "Block"},
 			Command:     "acls",
 			Description: "Switch ACL rules",
 			Family:      FamilyIntegration, Path: "acl-rules", IDField: "id", NameField: "name",
@@ -184,11 +240,14 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindDNSPolicy, Plural: "dns-policies", Singular: "DNS policy",
+			Aliases:     []string{"dns-records"},
+			Labels:      map[string]string{"A_RECORD": "A", "AAAA_RECORD": "AAAA", "CNAME_RECORD": "CNAME", "MX_RECORD": "MX", "TXT_RECORD": "TXT", "SRV_RECORD": "SRV", "FORWARD_DOMAIN": "Forward domain"},
 			Command:     "dns",
 			Description: "Local DNS records and DNS policies",
 			Family:      FamilyIntegration, Path: "dns/policies", IDField: "id", NameField: "domain",
 			ReadOnlyFields: integrationReadOnly,
 			KeyFields:      []string{"type"},
+			Fields:         []string{"enabled", "ipv4Address", "ipv6Address", "targetDomain", "ipAddress", "ttlSeconds", "mailServerDomain", "priority", "text"},
 			Columns: []Column{
 				{Header: "Type", Path: "type"},
 				{Header: "Value", Path: "ipv4Address", Alternates: []string{"ipv6Address", "targetDomain", "ipAddress"}},
@@ -198,6 +257,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindTrafficMatchingList, Plural: "matching-lists", Singular: "traffic matching list",
+			Aliases:     []string{"traffic list", "traffic matching-lists"},
+			Labels:      map[string]string{"PORTS": "Ports", "IPV4_ADDRESSES": "IPv4 addresses", "IPV6_ADDRESSES": "IPv6 addresses"},
 			Command:     "traffic lists",
 			Description: "Port and IP address lists used by firewall policies",
 			Family:      FamilyIntegration, Path: "traffic-matching-lists", IDField: "id", NameField: "name",
@@ -209,20 +270,24 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindVoucher, Plural: "vouchers", Singular: "voucher",
+			Aliases:     []string{"voucher"},
+			Fields:      []string{"timeLimitMinutes", "authorizedGuestLimit", "dataUsageLimitMBytes", "rxRateLimitKbps", "txRateLimitKbps"},
 			Command:     "vouchers",
 			Description: "Hotspot vouchers",
 			Family:      FamilyIntegration, Path: "hotspot/vouchers", IDField: "id", NameField: "name",
 			Ephemeral:      true,
 			ReadOnlyFields: []string{"id", "createdAt", "code", "authorizedGuestCount", "activatedAt", "expiresAt", "expired"},
 			Columns: []Column{
-				{Header: "Code", Path: "code"},
-				{Header: "Minutes", Path: "timeLimitMinutes"},
+				{Header: "Code", Path: "code", Format: FormatCode},
+				{Header: "Duration", Path: "timeLimitMinutes", Format: FormatMinutes},
 				{Header: "Guests", Path: "authorizedGuestLimit"},
 				{Header: "Expired", Path: "expired", Inverted: true},
 			},
 		},
 		Descriptor{
 			Kind: KindFirewallGroup, Plural: "firewall-groups", Singular: "firewall group",
+			Aliases:     []string{"firewall group", "fw groups", "fw group"},
+			Labels:      map[string]string{"address-group": "Address group", "ipv6-address-group": "IPv6 address group", "port-group": "Port group"},
 			Command:     "firewall groups",
 			Description: "Legacy firewall address and port groups",
 			Family:      FamilyLegacy, Path: "rest/firewallgroup", IDField: "_id", NameField: "name",
@@ -234,6 +299,9 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindPortProfile, Plural: "port-profiles", Singular: "port profile",
+			Aliases:     []string{"port-profile"},
+			Fields:      []string{"forward", "native_networkconf_id", "poe_mode", "op_mode", "autoneg", "isolation", "stp_port_mode", "lldpmed_enabled", "port_security_enabled", "tagged_vlan_mgmt", "excluded_networkconf_ids"},
+			Labels:      map[string]string{"all": "All", "native": "Native", "customize": "Custom", "disabled": "Disabled", "pasv24": "24v"},
 			Command:     "port-profiles",
 			Description: "Switch port profiles",
 			Family:      FamilyLegacy, Path: "rest/portconf", IDField: "_id", NameField: "name",
@@ -247,6 +315,9 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindPortForward, Plural: "port-forwards", Singular: "port forward",
+			Aliases:     []string{"pf", "port-forward"},
+			Fields:      []string{"enabled", "proto", "src", "dst_port", "fwd", "fwd_port", "pfwd_interface", "log"},
+			Labels:      map[string]string{"tcp": "TCP", "udp": "UDP", "tcp_udp": "TCP/UDP"},
 			Command:     "port-forwards",
 			Description: "Port forwarding rules",
 			Family:      FamilyLegacy, Path: "rest/portforward", IDField: "_id", NameField: "name",
@@ -261,6 +332,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindStaticRoute, Plural: "static-routes", Singular: "static route",
+			Aliases:     []string{"route"},
+			Fields:      []string{"enabled", "type", "static-route_network", "static-route_type", "static-route_nexthop", "static-route_distance", "static-route_interface"},
 			Command:     "routes",
 			Description: "Static routes",
 			Family:      FamilyLegacy, Path: "rest/routing", IDField: "_id", NameField: "name",
@@ -274,6 +347,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindInternet, Plural: "internet-connections", Singular: "internet connection",
+			Aliases:     []string{"wan"},
+			Labels:      map[string]string{"dhcp": "DHCP", "static": "Static", "pppoe": "PPPoE", "failover-only": "Failover only", "weighted": "Weighted"},
 			Command:     "internet",
 			Description: "Internet (WAN) connections",
 			Family:      FamilyLegacy, Path: "rest/networkconf", IDField: "_id", NameField: "name",
@@ -288,6 +363,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindVPNServer, Plural: "vpn-servers", Singular: "VPN server",
+			Aliases:     []string{"vpn server"},
+			Labels:      map[string]string{"wireguard-server": "WireGuard server", "openvpn-server": "OpenVPN server", "l2tp-server": "L2TP server"},
 			Command:     "vpn servers",
 			Description: "VPN servers (WireGuard, OpenVPN, L2TP)",
 			Family:      FamilyLegacy, Path: "rest/networkconf", IDField: "_id", NameField: "name",
@@ -302,6 +379,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindVPNClient, Plural: "vpn-clients", Singular: "VPN client",
+			Aliases:     []string{"vpn client"},
+			Labels:      map[string]string{"wireguard-client": "WireGuard client", "openvpn-client": "OpenVPN client"},
 			Command:     "vpn clients",
 			Description: "VPN client tunnels",
 			Family:      FamilyLegacy, Path: "rest/networkconf", IDField: "_id", NameField: "name",
@@ -314,6 +393,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindSiteToSiteVPN, Plural: "site-to-site-vpns", Singular: "site-to-site VPN",
+			Aliases:     []string{"vpn s2s", "vpn site-vpn"},
+			Labels:      map[string]string{"ipsec-vpn": "IPsec", "openvpn-vpn": "OpenVPN"},
 			Command:     "vpn site-to-site",
 			Description: "Site-to-site VPN tunnels",
 			Family:      FamilyLegacy, Path: "rest/networkconf", IDField: "_id", NameField: "name",
@@ -349,6 +430,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindTrafficRule, Plural: "traffic-rules", Singular: "traffic rule",
+			Aliases:     []string{"traffic rule"},
+			Labels:      map[string]string{"BLOCK": "Block", "ALLOW": "Allow", "INTERNET": "Internet", "APP": "App", "APP_CATEGORY": "App category", "DOMAIN": "Domain", "IP": "IP address", "REGION": "Region", "LOCAL_NETWORK": "Local network"},
 			Command:     "traffic rules",
 			Description: "Policy engine traffic rules",
 			Family:      FamilyV2, Path: "trafficrules", IDField: "_id", NameField: "description",
@@ -361,7 +444,9 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindTrafficRoute, Plural: "traffic-routes", Singular: "traffic route",
+			Labels:      map[string]string{"INTERNET": "Internet", "DOMAIN": "Domain", "IP": "IP address", "REGION": "Region"},
 			Command:     "traffic routes",
+			Aliases:     []string{"traffic route"},
 			Description: "Policy engine traffic routes",
 			Family:      FamilyV2, Path: "trafficroutes", IDField: "_id", NameField: "description",
 			ReadOnlyFields: legacyReadOnly,
@@ -373,6 +458,8 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindKnownClient, Plural: "known-clients", Singular: "known client",
+			Aliases:     []string{"known-client"},
+			Fields:      []string{"name", "fixed_ip", "use_fixedip", "note", "noted", "blocked"},
 			Command:     "known-clients",
 			Description: "Client records: aliases, fixed IPs and notes",
 			Family:      FamilyLegacy, Path: "rest/user", IDField: "_id", NameField: "mac",
@@ -392,6 +479,7 @@ func Builtin() Registry {
 		},
 		Descriptor{
 			Kind: KindSetting, Plural: "settings", Singular: "setting",
+			Aliases:     []string{"setting"},
 			Command:     "settings",
 			Description: "Controller and site settings (management, updates, CyberSecure, high availability, ...)",
 			Family:      FamilyLegacy, Path: "rest/setting", IDField: "_id", NameField: "key",

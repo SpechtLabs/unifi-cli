@@ -6,10 +6,4 @@ exit: 1
 
   Advice:
     • List the ports with `unifi ports get "Core Switch"`.
-    • Refer to a port by its name or its number.
-    • List them with `unifi ports get "Core Switch"`.
-    • Refer to it by name, MAC address, IP address or ID.
-    • Details are in the log: /state/unifi.log
-
-  Caused by:
-    → No port matches "Jacuzzi".
+    • Refer to it by its name or its number.

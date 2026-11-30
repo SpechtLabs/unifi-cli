@@ -35,6 +35,12 @@ func TestRender(t *testing.T) {
 		{name: "toned", theme: tuitest.Theme(), width: 40, options: []panel.Option{
 			panel.WithTitle("WAN failover"), panel.WithTone(theme.ToneDanger), panel.WithBody("Primary uplink is down."),
 		}},
+		{name: "focused", theme: tuitest.Theme(), width: 40, options: []panel.Option{
+			panel.WithTitle("Internet"), panel.WithSubtitle("online"), panel.WithFocus(true), panel.WithBody(body),
+		}},
+		{name: "focused-ascii", theme: tuitest.ASCIITheme(), width: 40, options: []panel.Option{
+			panel.WithTitle("Internet"), panel.WithFocus(true), panel.WithBody(body),
+		}},
 		{name: "narrow", theme: tuitest.Theme(), width: 18, options: []panel.Option{
 			panel.WithTitle("Internet connectivity"), panel.WithSubtitle("online"), panel.WithBody(body),
 		}},
@@ -52,6 +58,7 @@ func TestRender(t *testing.T) {
 			rendered := panel.New(tc.theme, tc.options...).Render(tc.width, tc.height)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 
 			if tc.width > 0 {
 				componenttest.AssertRectangular(t, rendered, tc.width)

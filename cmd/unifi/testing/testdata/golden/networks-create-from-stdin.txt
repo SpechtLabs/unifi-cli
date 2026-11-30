@@ -20,23 +20,22 @@ exit: 0
 $ unifi networks describe Workshop
 exit: 0
 --- stdout ---
-Workshop   Network 
+Workshop · Network
 
-Site                             Default
-ID                               3f6dedbc-1c28-4e43-a0f7-6733246824c9
+Site             Default
+ID               3f6dedbc-1c28-4e43-a0f7-6733246824c9
 
-Spec
-cellularBackupEnabled            false
-enabled                          true
-internetAccessEnabled            true
-ipv4Configuration.hostIpAddress  192.168.60.1
-ipv4Configuration.prefixLength   24
-isolationEnabled                 false
-management                       GATEWAY
-mdnsForwardingEnabled            false
-vlanId                           60
+Network
+VLAN             60
+Managed by       Gateway
+Enabled          yes
 
-Status
-metadata.configurable            true
-metadata.origin                  USER_DEFINED
+IPv4
+Gateway          192.168.60.1/24
+
+Access
+Isolated         no
+Internet access  yes
+mDNS forwarding  no
+Cellular backup  no
 --- stderr ---

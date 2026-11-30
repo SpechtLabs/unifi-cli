@@ -8,7 +8,6 @@ package export
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -21,6 +20,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/output"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // flags holds the flags of `unifi export`.
@@ -54,13 +54,17 @@ func NewCommand(options ...Option) *cobra.Command {
 			"and for `unifi apply`. Without arguments every kind is exported; name kinds\n" +
 			"to export only those (see `unifi resources get`).\n\n" +
 			"By default the manifests go to standard output as a YAML stream led by a\n" +
-			"comment that names the site, the controller version and the time;\n" +
+			"comment that names the site and the controller version;\n" +
 			"`--output json` prints a JSON array instead. `--file` writes one file,\n" +
 			"`--dir` a tree of `<site>/<kind>/<name>.yaml` with one object per file\n" +
 			"and a stable order, so a re-export shows up as a clean diff. `--dir` never\n" +
 			"deletes files; export into an empty directory for an exact mirror.\n\n" +
+			"Kinds are named by their command (`wifi`, `firewall policies`), their\n" +
+			"manifest kind (`WifiBroadcast`) or their plural (`wifi-broadcasts`).\n\n" +
 			"Manifests omit the controller's object IDs and, for a single site, the\n" +
-			"site name, so they can be applied to another site or controller. Objects\n" +
+			"site name. They still refer to other objects, such as a network's firewall\n" +
+			"zone, by controller ID, so an export applies to the site it came from and\n" +
+			"is not portable to another site or controller yet. Objects\n" +
 			"that share a name and cannot be told apart otherwise keep their ID.\n" +
 			"`--keep-ids` keeps all IDs, `--all-sites` exports every site and records\n" +
 			"each object's site in metadata.site.\n\n" +
@@ -77,10 +81,11 @@ func NewCommand(options ...Option) *cobra.Command {
 			"  unifi export networks wifi-broadcasts --output json\n" +
 			"  unifi export --file site.yaml\n" +
 			"  unifi export --dir config/ --all-sites\n" +
-			"  unifi export --skip-unavailable | unifi diff -f - --site \"Lake House\"",
+			"  unifi export wifi \"firewall policies\" --skip-unavailable\n" +
+			"  unifi export | unifi diff -f -",
 		GroupID:           support.GroupConfig,
 		Args:              cobra.ArbitraryArgs,
-		ValidArgsFunction: completion.Kinds(cfg.application),
+		ValidArgsFunction: completion.KindNames(cfg.application),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return run(cmd, cfg, exportFlags, args)
 		},
@@ -109,6 +114,8 @@ func run(cmd *cobra.Command, cfg *config, exportFlags *flags, kinds []string) er
 		return scopeErr
 	}
 
+	defer scope.Working("Exporting the configuration").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
@@ -121,7 +128,8 @@ func run(cmd *cobra.Command, cfg *config, exportFlags *flags, kinds []string) er
 
 	if len(collected.skipped) > 0 {
 		scope.Note(notice.Warning(scope.Theme,
-			fmt.Sprintf("Skipped %d kinds the controller could not list: %s.", len(collected.skipped), strings.Join(collected.skipped, ", ")),
+			fmt.Sprintf("Skipped %s the controller could not list: %s.",
+				format.Plural(len(collected.skipped), "kind", "kinds"), strings.Join(collected.skipped, ", ")),
 			"These kinds use APIs this controller, or the connection to it, does not offer.").Render(scope.Width))
 	}
 
@@ -138,9 +146,13 @@ func run(cmd *cobra.Command, cfg *config, exportFlags *flags, kinds []string) er
 			return writeErr
 		}
 
-		return scope.Print(notice.Success(scope.Theme,
-			fmt.Sprintf("Exported %d objects to %s.", len(collected.manifests), exportFlags.file),
-			fmt.Sprintf("Compare it with the site at any time: `unifi diff -f %s`.", exportFlags.file)).Render(scope.Width))
+		// The notice is not part of the export: it goes to the diagnostics
+		// stream, whatever the output format.
+		scope.Note(notice.Success(scope.Theme,
+			fmt.Sprintf("Exported %s to %s.", format.Plural(len(collected.manifests), "object", "objects"), exportFlags.file),
+			fmt.Sprintf("Compare it with the site at any time: `unifi diff -f %s`.", shellQuote(exportFlags.file))).Render(scope.Width))
+
+		return nil
 	}
 
 	return manifest.Encode(cmd.OutOrStdout(), collected.manifests, encoding, header(scope, session, collected))
@@ -153,9 +165,21 @@ func writeTree(scope *support.Scope, cfg *config, session app.Session, directory
 		return writeErr
 	}
 
-	return scope.Print(notice.Success(scope.Theme,
-		fmt.Sprintf("Exported %d objects into %d files below %s.", len(collected.manifests), len(files), directory),
-		fmt.Sprintf("Compare them with the site at any time: `unifi diff -f %s --recursive`.", directory)).Render(scope.Width))
+	scope.Note(notice.Success(scope.Theme,
+		fmt.Sprintf("Exported %s into %s below %s.",
+			format.Plural(len(collected.manifests), "object", "objects"), format.Plural(len(files), "file", "files"), directory),
+		fmt.Sprintf("Compare them with the site at any time: `unifi diff -f %s --recursive`.", shellQuote(directory))).Render(scope.Width))
+
+	return nil
+}
+
+// shellQuote quotes a path for a command the user can paste into a shell.
+func shellQuote(path string) string {
+	if path != "" && !strings.ContainsAny(path, " \t'\"$`\\*?&|;<>()") {
+		return path
+	}
+
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
 // collect exports the selected site, or every site with --all-sites.
@@ -224,7 +248,7 @@ func header(scope *support.Scope, session app.Session, collected exported) strin
 	}
 
 	controller := session.Resolved.Controller.Name
-	if info, infoErr := session.Client.Info(scope.Context()); infoErr == nil && info.ApplicationVersion != "" {
+	if info, infoErr := scope.App.ControllerInfo(scope.Context(), session); infoErr == nil && info.ApplicationVersion != "" {
 		controller += " (UniFi Network " + info.ApplicationVersion + ")"
 	}
 
@@ -232,7 +256,6 @@ func header(scope *support.Scope, session app.Session, collected exported) strin
 		"unifi-cli export",
 		label + strings.Join(collected.sites, ", "),
 		"Controller: " + controller,
-		"Exported:   " + scope.App.Now().UTC().Format(time.RFC3339),
 		fmt.Sprintf("Objects:    %d", len(collected.manifests)),
 		"",
 		"Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.",

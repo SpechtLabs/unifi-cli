@@ -1,0 +1,64 @@
+$ unifi events
+exit: 0
+--- stdout ---
+       AGE  CATEGORY  MESSAGE                                                                                    SUBJECT
+●   3m ago  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+●  18m ago  client    Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.                           DESKTOP-7Q2K4LM
+●  26m ago  client    Pixel 9 Pro roamed from AP Hallway Mesh to AP Living Room.                                 Pixel 9 Pro
+●  35m ago  admin     admin signed in from 192.168.10.20.                                                        -
+●  47m ago  client    Pixel 9 Pro (WireGuard) connected to the WireGuard VPN server.                             Pixel 9 Pro (WireGuard)
+✗  58m ago  device    AP Garden was disconnected.                                                                AP Garden
+▲  59m ago  device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.                                 Garage Switch
+●   1h ago  client    Nintendo Switch connected to Nordlicht IoT on AP Living Room.                              Nintendo Switch
+▲   1h ago  security  Detected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.168.20.55).   Vacuum
+●   1h ago  client    Guest Guest-iPhone connected to Nordlicht Guest on AP Living Room.                         Guest-iPhone
+●   2h ago  client    Voucher "Weekend guests 1" authorized Guest-iPhone for 2 days.                             Guest-iPhone
+●   2h ago  admin     admin updated firewall/policies "Reject Cameras to Internet".                              -
+●   3h ago  client    TV Living Room connected to port 6 of Core Switch.                                         TV Living Room
+●   4h ago  system    Speed test on WAN completed: 942.6 Mbps down, 471.3 Mbps up, 4 ms.                         Dream Machine Pro Max
+●   5h ago  client    Gaming PC connected to port 19 of Core Switch.                                             Gaming PC
+✗   5h ago  security  Blocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42:443.       Dream Machine Pro Max
+▲   6h ago  client    Weather Station has a weak signal (-78 dBm) on AP Living Room.                             Weather Station
+●   7h ago  update    Firmware 2.1.8 is available for Office Switch.                                             Office Switch
+●   7h ago  client    Workstation connected to port 1 of Office Switch.                                          Workstation
+●   9h ago  device    USW Flex Mini is waiting for adoption.                                                     USW Flex Mini
+●  10h ago  system    The weekly configuration backup completed and was uploaded to the cloud.                   -
+▲  11h ago  security  Ad blocking filtered 1,284 DNS queries on the Guest network in the last 24 hours.          -
+▲  13h ago  client    Unknown ESP Device was blocked from the network.                                           Unknown ESP Device
+●  13h ago  admin     admin blocked Unknown ESP Device.                                                          Unknown ESP Device
+▲  13h ago  security  A new device (Espressif, ESP-4F21C0) joined Nordlicht IoT.                                 Unknown ESP Device
+▲  15h ago  device    AP Hallway Mesh changed its 2.4 GHz channel from 6 to 11 because of interference.          AP Hallway Mesh
+●  17h ago  system    NAS off-site backup window: upload peaked at 71 Mbps on WAN.                               Dream Machine Pro Max
+●  17h ago  update    AP Living Room was updated from 8.0.59 to 8.0.62.                                          AP Living Room
+●  17h ago  update    AP Office was updated from 8.0.59 to 8.0.62.                                               AP Office
+●  17h ago  update    Automatic updates started for 2 devices.                                                   system
+●  19h ago  client    Kindle disconnected from Nordlicht.                                                        Kindle
+✗  20h ago  security  Blocked ET TOR Known Tor exit node traffic from 192.0.2.14 to 203.0.113.42.                Dream Machine Pro Max
+●  21h ago  admin     admin created hotspot/vouchers "Weekend guests 2".                                         -
+●  21h ago  admin     admin created hotspot/vouchers "Weekend guests 1".                                         -
+●  22h ago  admin     admin signed in from 192.168.10.101.                                                       -
+●  23h ago  device    Core Switch uses 83.4 W of its 400 W PoE budget.                                           Core Switch
+●   1d ago  system    Internet returned to WAN (Nordlicht Fiber) after 4 minutes on WAN2.                        Dream Machine Pro Max
+▲   1d ago  system    Internet failed over from WAN (Nordlicht Fiber) to WAN2 (Polarnetz Mobile LTE).            Dream Machine Pro Max
+●   1d ago  admin     viewer signed in from 192.168.10.22.                                                       -
+●   1d ago  client    Raspberry Pi Lab connected to port 6 of Office Switch.                                     Raspberry Pi Lab
+▲   1d ago  security  Geo filtering blocked 312 connection attempts from 2 countries in the last 24 hours.       -
+●   2d ago  device    AP Hallway Mesh connected wirelessly to AP Living Room.                                    AP Hallway Mesh
+▲   2d ago  device    AP Hallway Mesh was disconnected.                                                          AP Hallway Mesh
+●   2d ago  admin     admin changed the "ips" settings.                                                          -
+●   3d ago  update    UniFi Network 10.0.162 is available.                                                       Dream Machine Pro Max
+✗   3d ago  security  Blocked ET MALWARE Known command-and-control domain lookup from Vacuum (192.168.20.55).    Vacuum
+●   4d ago  client    Echo Dot Bedroom connected to Nordlicht IoT on AP Hallway Mesh.                            Echo Dot Bedroom
+●   5d ago  admin     admin created hotspot/vouchers "Babysitter".                                               -
+●   6d ago  device    AP Hallway Mesh was restarted by admin.                                                    AP Hallway Mesh
+--- stderr ---
+
+$ unifi events --limit 3
+exit: 0
+--- stdout ---
+       AGE  CATEGORY  MESSAGE                                                                                    SUBJECT
+●   3m ago  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+●  18m ago  client    Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.                           DESKTOP-7Q2K4LM
+--- stderr ---

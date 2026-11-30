@@ -1,6 +1,6 @@
 $ unifi events get --filter 'subject="AP Garden"' -o wide
 exit: 0
 --- stdout ---
-      TIME  WHEN                 CATEGORY  MESSAGE                      SUBJECT    ACTOR  KEY
+       AGE  TIME                 CATEGORY  MESSAGE                      SUBJECT    ACTOR  KEY
 ✗  58m ago  2026-03-14 19:32:00  device    AP Garden was disconnected.  AP Garden  -      EVT_AP_Lost_Contact
 --- stderr ---

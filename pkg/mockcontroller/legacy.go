@@ -20,6 +20,7 @@ const (
 	errDuplicateName  = "api.err.NameDuplicated"
 	errInvalidPort    = "api.err.InvalidPortIdx"
 	errNoPoE          = "api.err.PortPoeNotSupported"
+	errCannotDelete   = "api.err.CannotDeleteObject"
 )
 
 // routeLegacy serves /api/s/{site}/...
@@ -292,7 +293,7 @@ func (site *site) forgetClient(forgotten *client) {
 }
 
 func (application *application) restartDevice(current *call, site *site, device *device) {
-	device.uptime = 0
+	device.restart(application.clock())
 
 	application.record(current, site, "restart", device.mac, 0)
 	application.addEvent(site, event{
@@ -305,7 +306,7 @@ func (application *application) restartDevice(current *call, site *site, device 
 func (application *application) adoptDevice(current *call, site *site, device *device) {
 	if device.state == statePending {
 		device.state = stateOnline
-		device.uptime = 60
+		device.restart(application.clock())
 
 		if device.name == "" {
 			device.name = device.model
@@ -330,7 +331,7 @@ func (application *application) upgradeDevice(current *call, site *site, device 
 	previous := device.version
 	device.version = device.upgradeTo
 	device.upgradeTo = ""
-	device.uptime = 0
+	device.restart(application.clock())
 
 	application.addEvent(site, event{
 		category: categoryUpdate, severity: severityInfo, key: "EVT_SW_Upgraded",

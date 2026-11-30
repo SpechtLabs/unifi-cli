@@ -252,6 +252,25 @@ func (client *Client) ListResources(ctx context.Context, site api.Site, descript
 	return manifests, err
 }
 
+// ListResourceSummaries implements unifi.Client.
+func (client *Client) ListResourceSummaries(ctx context.Context, site api.Site, descriptor resource.Descriptor) ([]api.Manifest, humane.Error) {
+	ctx, span := client.start(ctx, "ListResourceSummaries", resourceAttributes(site, descriptor)...)
+	manifests, err := client.next.ListResourceSummaries(ctx, site, descriptor)
+	finishList(span, len(manifests), err)
+
+	return manifests, err
+}
+
+// GetResource implements unifi.Client.
+func (client *Client) GetResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) (api.Manifest, humane.Error) {
+	attributes := append(resourceAttributes(site, descriptor), AttributeResourceID.String(id))
+	ctx, span := client.start(ctx, "GetResource", attributes...)
+	manifest, err := client.next.GetResource(ctx, site, descriptor, id)
+	finish(span, err)
+
+	return manifest, err
+}
+
 // CreateResource implements unifi.Client.
 func (client *Client) CreateResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, manifest api.Manifest) (api.Manifest, humane.Error) {
 	ctx, span := client.start(ctx, "CreateResource", resourceAttributes(site, descriptor)...)

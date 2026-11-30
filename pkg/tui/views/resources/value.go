@@ -24,23 +24,7 @@ const maxListItems = 3
 // Lookup returns the value at a dotted path inside a spec, and whether the
 // path exists.
 func Lookup(spec map[string]any, path string) (any, bool) {
-	var current any = spec
-
-	for segment := range strings.SplitSeq(path, ".") {
-		object, isObject := current.(map[string]any)
-		if !isObject {
-			return nil, false
-		}
-
-		value, present := object[segment]
-		if !present {
-			return nil, false
-		}
-
-		current = value
-	}
-
-	return current, true
+	return manifest.Lookup(spec, path)
 }
 
 // Compact renders a spec value on one line: scalars as they are written in
@@ -292,9 +276,5 @@ func summarized(shown []string, hidden int, suffix string) string {
 // countOf words a count with a plural noun, as in "3 networks" and
 // "1 network".
 func countOf(count int, plural string) string {
-	if count == 1 {
-		return "1 " + strings.TrimSuffix(plural, "s")
-	}
-
-	return strconv.Itoa(count) + " " + plural
+	return format.Plural(count, strings.TrimSuffix(plural, "s"), plural)
 }

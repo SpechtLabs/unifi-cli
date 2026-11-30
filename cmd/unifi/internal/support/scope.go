@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/charmbracelet/colorprofile"
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -44,11 +45,21 @@ type Scope struct {
 	// Height is the terminal's height, zero when unknown.
 	Height int
 
-	// Interactive reports whether both input and output are terminals.
+	// Interactive reports whether both standard input and standard output
+	// are terminals. The COLUMNS and LINES variables do not make a pipe
+	// interactive; they only override Width and Height.
 	Interactive bool
 
 	out    io.Writer
 	errOut io.Writer
+
+	// progress is the scope's progress line, see Progress.
+	progressMu sync.Mutex
+	progress   *Progress
+
+	// progressOff is set once a full-screen program owns the terminal:
+	// from then on no progress line is drawn, see RunProgram.
+	progressOff bool
 }
 
 // Begin resolves the scope of a command invocation from the global flags and
@@ -57,6 +68,10 @@ type Scope struct {
 func Begin(cmd *cobra.Command, application *app.App) (*Scope, humane.Error) {
 	ctx := cmd.Context()
 	flags := cmd.Flags()
+
+	if noCache, _ := flags.GetBool(FlagNoCache); noCache {
+		application.DisableCache()
+	}
 
 	formatName, _ := flags.GetString(FlagOutput)
 	if formatName == "" {
@@ -77,7 +92,15 @@ func Begin(cmd *cobra.Command, application *app.App) (*Scope, humane.Error) {
 			"`auto` follows the background of your terminal.")
 	}
 
-	resolvedTheme, themeErr := application.Theme(ctx, app.ThemeSelection{Name: themeName, Scheme: scheme})
+	// The terminal's background is only worth finding out for output a
+	// person reads on a terminal.
+	selection := app.ThemeSelection{
+		Name:     themeName,
+		Scheme:   scheme,
+		Terminal: !format.Structured() && (isTerminalWriter(cmd.OutOrStdout()) || isTerminalWriter(cmd.ErrOrStderr())),
+	}
+
+	resolvedTheme, themeErr := application.Theme(ctx, selection)
 	if themeErr != nil {
 		if themeName != "" {
 			return nil, themeErr
@@ -96,7 +119,11 @@ func Begin(cmd *cobra.Command, application *app.App) (*Scope, humane.Error) {
 	}
 
 	scope.Width, scope.Height = terminalSize(cmd.OutOrStdout(), application)
-	scope.Interactive = scope.Width > 0 && isTerminal(cmd.InOrStdin())
+
+	// COLUMNS and LINES only override the size. Whether a person is at the
+	// other end is decided by the streams themselves: `unifi dashboard | cat`
+	// must not start a full-screen program because COLUMNS happens to be set.
+	scope.Interactive = isTerminalWriter(cmd.OutOrStdout()) && isTerminal(cmd.InOrStdin())
 
 	return scope, nil
 }
@@ -127,6 +154,13 @@ func (scope *Scope) Selection() app.Selection {
 
 // Session connects the selected context and picks the site.
 func (scope *Scope) Session() (app.Session, humane.Error) {
+	// Connecting can take a moment on a slow link; the line only appears
+	// when it does.
+	// A command that already says what it is doing keeps its own line.
+	if !scope.working() {
+		defer scope.Working("Contacting the controller").Stop()
+	}
+
 	return scope.App.Session(scope.Context(), scope.Selection())
 }
 
@@ -163,6 +197,56 @@ func terminalSize(writer io.Writer, application *app.App) (width, height int) {
 	}
 
 	return width, height
+}
+
+// isTerminalWriter reports whether a writer is a terminal.
+func isTerminalWriter(writer io.Writer) bool {
+	file, isFile := writer.(*os.File)
+
+	return isFile && term.IsTerminal(int(file.Fd()))
+}
+
+// OutputIsTerminal reports whether the result stream is a terminal, whatever
+// COLUMNS says about its width. Views that pad their lines trim them
+// otherwise.
+func (scope *Scope) OutputIsTerminal() bool {
+	return isTerminalWriter(scope.Cmd.OutOrStdout())
+}
+
+// SchemeIsAuto reports whether the color scheme follows the terminal's
+// background, because neither --color-scheme nor the preferences fix it. A
+// full-screen program may then re-theme itself when the terminal reports
+// its background: see ThemeForBackground.
+func (scope *Scope) SchemeIsAuto() bool {
+	flag, _ := scope.Cmd.Flags().GetString(FlagColorScheme)
+
+	return scope.App.SchemeIsAuto(scope.Context(), flag)
+}
+
+// ThemeForBackground returns the scope's theme in the variant for a dark or
+// a light background. A bubbletea model that receives a
+// tea.BackgroundColorMsg passes its IsDark() here and swaps its theme for
+// the result; it should only do so while SchemeIsAuto is true. The theme
+// keeps its name and glyphs; only the scheme changes. When the variant
+// cannot be loaded the scope's theme is returned unchanged.
+func (scope *Scope) ThemeForBackground(dark bool) theme.Theme {
+	wanted := string(theme.Light)
+	if dark {
+		wanted = string(theme.Dark)
+	}
+
+	if string(scope.Theme.Scheme) == wanted {
+		return scope.Theme
+	}
+
+	name, _ := scope.Cmd.Flags().GetString(FlagTheme)
+
+	variant, themeErr := scope.App.Theme(scope.Context(), app.ThemeSelection{Name: name, Scheme: wanted})
+	if themeErr != nil {
+		return scope.Theme
+	}
+
+	return variant
 }
 
 // isTerminal reports whether a reader is a terminal.

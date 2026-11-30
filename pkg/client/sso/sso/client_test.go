@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 
 	root "github.com/spechtlabs/unifi-cli/pkg/client/sso"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sso/sso"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 const (
@@ -432,5 +434,273 @@ func TestKeyDefaults(t *testing.T) {
 
 	if sso.DefaultAPIBaseURL != "https://developer.svc.ui.com" || sso.DefaultAPIKeyPath != "/v1/keys" {
 		t.Errorf("defaults = %s%s", sso.DefaultAPIBaseURL, sso.DefaultAPIKeyPath)
+	}
+}
+
+// counted answers every request with one status and counts the requests.
+func counted(t *testing.T, statuses ...int) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+
+	seen := &atomic.Int32{}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.WriteHeader(statuses[min(int(seen.Add(1)), len(statuses))-1])
+		_, _ = writer.Write([]byte(`{"code":"bad_gateway","traceId":"t"}`))
+	}))
+	t.Cleanup(server.Close)
+
+	return server, seen
+}
+
+func TestOnlyIdempotentCallsAreRetried(t *testing.T) {
+	t.Parallel()
+
+	session := root.Session{Cookie: testCookie}
+
+	cases := []struct {
+		name         string
+		statuses     []int
+		call         func(client *sso.Client) humane.Error
+		wantErr      bool
+		wantRequests int32
+	}{
+		{
+			name: "sign-in is sent once on 502", statuses: []int{502, 200}, wantErr: true, wantRequests: 1,
+			call: func(client *sso.Client) humane.Error {
+				_, err := client.Login(context.Background(), root.Credentials{Username: "user@example.com", Password: testPassword})
+
+				return err
+			},
+		},
+		{
+			name: "sign-in is sent once on 429", statuses: []int{429, 200}, wantErr: true, wantRequests: 1,
+			call: func(client *sso.Client) humane.Error {
+				_, err := client.Login(context.Background(), root.Credentials{Username: "user@example.com", Password: testPassword})
+
+				return err
+			},
+		},
+		{
+			name: "key creation is sent once on 503", statuses: []int{503, 200}, wantErr: true, wantRequests: 1,
+			call: func(client *sso.Client) humane.Error {
+				_, err := client.CreateAPIKey(context.Background(), session, root.APIKeyRequest{})
+
+				return err
+			},
+		},
+		{
+			name: "key deletion is retried on 502", statuses: []int{502, 504, 200}, wantRequests: 3,
+			call: func(client *sso.Client) humane.Error {
+				return client.DeleteAPIKey(context.Background(), session, "key-1")
+			},
+		},
+		{
+			name: "key deletion gives up after four attempts", statuses: []int{502}, wantErr: true, wantRequests: 4,
+			call: func(client *sso.Client) humane.Error {
+				return client.DeleteAPIKey(context.Background(), session, "key-1")
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, seen := counted(t, tc.statuses...)
+			client := sso.New(sso.WithBaseURL(server.URL), sso.WithAPIBaseURL(server.URL), sso.WithRetryBackoff(time.Millisecond))
+
+			err := tc.call(client)
+			if (err != nil) != tc.wantErr || seen.Load() != tc.wantRequests {
+				t.Errorf("error = %v after %d requests, want failure %v after %d", err, seen.Load(), tc.wantErr, tc.wantRequests)
+			}
+		})
+	}
+}
+
+func TestSessionNeverFollowsARedirectToAnotherOrigin(t *testing.T) {
+	t.Parallel()
+
+	session := root.Session{Cookie: testCookie}
+
+	cases := []struct {
+		name       string
+		httpClient *http.Client
+		call       func(client *sso.Client) humane.Error
+	}{
+		{
+			name: "sign-in",
+			call: func(client *sso.Client) humane.Error {
+				_, err := client.Login(context.Background(), root.Credentials{Username: "user@example.com", Password: testPassword})
+
+				return err
+			},
+		},
+		{
+			name: "key creation with an injected HTTP client", httpClient: &http.Client{},
+			call: func(client *sso.Client) humane.Error {
+				_, err := client.CreateAPIKey(context.Background(), session, root.APIKeyRequest{})
+
+				return err
+			},
+		},
+		{
+			name: "key deletion",
+			call: func(client *sso.Client) humane.Error {
+				return client.DeleteAPIKey(context.Background(), session, "key-1")
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			elsewhere := &atomic.Int32{}
+			other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { elsewhere.Add(1) }))
+			t.Cleanup(other.Close)
+
+			// 307 keeps method, body and headers, the worst case for a leak.
+			origin := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				http.Redirect(writer, request, other.URL+request.URL.Path, http.StatusTemporaryRedirect)
+			}))
+			t.Cleanup(origin.Close)
+
+			client := sso.New(sso.WithBaseURL(origin.URL), sso.WithAPIBaseURL(origin.URL), sso.WithHTTPClient(tc.httpClient))
+
+			err := tc.call(client)
+
+			var redirectError *transport.RedirectError
+			if err == nil || !errors.As(err, &redirectError) || redirectError.To != other.URL {
+				t.Fatalf("error = %v, want a refused redirect to %s", err, other.URL)
+			}
+
+			display := err.Display()
+			if !strings.Contains(display, "The UI account service redirected the request to another origin") ||
+				strings.Contains(display, testPassword) || strings.Contains(display, "session-value") {
+				t.Errorf("Display() = %q", display)
+			}
+
+			if elsewhere.Load() != 0 {
+				t.Errorf("the other origin received %d requests", elsewhere.Load())
+			}
+
+			if tc.httpClient != nil && tc.httpClient.CheckRedirect != nil {
+				t.Errorf("the injected HTTP client was changed")
+			}
+		})
+	}
+}
+
+func TestListAPIKeys(t *testing.T) {
+	t.Parallel()
+
+	const listing = `{"data":[
+		{"id":"key-1","name":"unifi-cli (laptop)","type":"SITE_MANAGER","maskedApiKey":"****","createdAt":"2026-03-14T15:07:30Z","expiresAt":"2027-03-14T15:07:30Z","lastUsedAt":"2026-04-01T08:00:00Z"},
+		{"id":"key-2","name":"unifi-cli (laptop)","expiresAt":null,"lastUsedAt":null}
+	],"httpStatusCode":200,"traceId":"t"}`
+
+	cases := []struct {
+		name        string
+		answer      response
+		cookie      string
+		want        []root.APIKeyInfo
+		wantMessage string
+		wantAdvice  string
+		noRequest   bool
+	}{
+		{
+			name: "keys in the order of the service", answer: response{status: 200, body: listing}, cookie: testCookie,
+			want: []root.APIKeyInfo{
+				{ID: "key-1", Name: "unifi-cli (laptop)", CreatedAt: time.Date(2026, 3, 14, 15, 7, 30, 0, time.UTC), ExpiresAt: time.Date(2027, 3, 14, 15, 7, 30, 0, time.UTC), LastUsedAt: time.Date(2026, 4, 1, 8, 0, 0, 0, time.UTC)},
+				{ID: "key-2", Name: "unifi-cli (laptop)"},
+			},
+		},
+		{name: "no keys", answer: response{status: 200, body: `{"data":[]}`}, cookie: testCookie, want: []root.APIKeyInfo{}},
+		{name: "missing cookie", noRequest: true, wantMessage: "no cookie", wantAdvice: "unifi login --sso"},
+		{name: "session not accepted", answer: response{status: 401, body: `{"code":"unauthorized","traceId":"t-401"}`}, cookie: testCookie, wantMessage: "did not accept the session", wantAdvice: `trace ID "t-401"`},
+		{name: "not json", answer: response{status: 200, body: `<html/>`}, cookie: testCookie, wantMessage: "does not understand", wantAdvice: "update unifi-cli"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			seen := http.Request{}
+			seenBody := map[string]any{}
+			server := serve(t, tc.answer, &seen, &seenBody)
+
+			keys, err := sso.New(sso.WithAPIBaseURL(server.URL)).ListAPIKeys(context.Background(), root.Session{Cookie: tc.cookie})
+
+			if tc.noRequest != (seen.Method == "") {
+				t.Fatalf("request sent = %v, want %v", seen.Method != "", !tc.noRequest)
+			}
+
+			if !tc.noRequest && (seen.Method != http.MethodGet || seen.URL.Path != "/v1/keys" || seen.Header.Get("Cookie") != tc.cookie ||
+				seen.Header.Get("Origin") != "https://unifi.ui.com") {
+				t.Errorf("request = %s %s %v", seen.Method, seen.URL.Path, seen.Header)
+			}
+
+			if tc.wantMessage == "" {
+				if err != nil || !reflect.DeepEqual(keys, tc.want) {
+					t.Fatalf("ListAPIKeys() = %+v, %v; want %+v", keys, err, tc.want)
+				}
+
+				return
+			}
+
+			if err == nil {
+				t.Fatal("ListAPIKeys() error = nil")
+			}
+
+			if display := err.Display(); !strings.Contains(display, tc.wantMessage) || !strings.Contains(display, tc.wantAdvice) {
+				t.Errorf("Display() = %q, want %q and %q", display, tc.wantMessage, tc.wantAdvice)
+			}
+		})
+	}
+}
+
+// TestOneTimeCodeErrorsSayOneThing pins that a rejected code is never also
+// reported as a missing one: the message and its cause tell the same story.
+func TestOneTimeCodeErrorsSayOneThing(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name         string
+		code         string
+		answer       response
+		wantRejected bool
+		want         string
+		wantNot      []string
+	}{
+		{name: "missing code", answer: response{status: 499}, want: "requires a one-time code", wantNot: []string{"not accept"}},
+		{name: "rejected code", code: testCode, answer: response{status: 401, body: `{"code":"MFA_TOKEN_INVALID"}`}, wantRejected: true, want: "The one-time code was not accepted.", wantNot: []string{"is required", "requires a one-time code"}},
+		{name: "rejected code by status 499", code: testCode, answer: response{status: 499}, wantRejected: true, want: "The one-time code was not accepted.", wantNot: []string{"is required", "requires a one-time code"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			seen := http.Request{}
+			seenBody := map[string]any{}
+			server := serve(t, tc.answer, &seen, &seenBody)
+
+			_, err := sso.New(sso.WithBaseURL(server.URL)).Login(context.Background(), root.Credentials{Username: "user@example.com", Password: testPassword, OneTimeCode: tc.code})
+
+			var mfaRequired root.MFARequiredError
+			if err == nil || !errors.As(err, &mfaRequired) || mfaRequired.Rejected != tc.wantRejected {
+				t.Fatalf("Login() error = %v, cause %+v; want MFARequiredError{Rejected: %v}", err, mfaRequired, tc.wantRejected)
+			}
+
+			display := err.Display()
+			if !strings.Contains(display, tc.want) {
+				t.Errorf("Display() = %q, want it to contain %q", display, tc.want)
+			}
+
+			for _, unwanted := range tc.wantNot {
+				if strings.Contains(display, unwanted) {
+					t.Errorf("Display() = %q, must not contain %q", display, unwanted)
+				}
+			}
+		})
 	}
 }

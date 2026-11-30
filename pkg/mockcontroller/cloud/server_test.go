@@ -148,16 +148,16 @@ func TestAuthentication(t *testing.T) {
 	}{
 		{name: "no credentials", method: http.MethodGet, path: "/v1/hosts", want: http.StatusUnauthorized},
 		{name: "wrong key", method: http.MethodGet, path: "/v1/hosts", header: "nope", want: http.StatusUnauthorized},
-		{name: "wrong key beats valid cookie", method: http.MethodGet, path: "/v1/hosts", header: "nope", cookie: cloud.DemoSessionToken, want: http.StatusUnauthorized},
+		{name: "wrong key beats valid cookie", method: http.MethodGet, path: "/v1/hosts", header: "nope", cookie: cloud.SessionToken(cloud.DefaultAPIKey), want: http.StatusUnauthorized},
 		{name: "valid key", method: http.MethodGet, path: "/v1/hosts", header: cloud.DefaultAPIKey, want: http.StatusOK},
-		{name: "valid cookie", method: http.MethodGet, path: "/ea/isp-metrics/5m", cookie: cloud.DemoSessionToken, want: http.StatusOK},
+		{name: "valid cookie", method: http.MethodGet, path: "/ea/isp-metrics/5m", cookie: cloud.SessionToken(cloud.DefaultAPIKey), want: http.StatusOK},
 		{name: "wrong cookie", method: http.MethodGet, path: "/ea/isp-metrics/5m", cookie: "stale", want: http.StatusUnauthorized},
 		{name: "connector without credentials", method: http.MethodGet, path: "/v1/connector/consoles/" + cloud.ConsoleHomeID + "/proxy/network/x", want: http.StatusUnauthorized},
 		{name: "key creation without credentials", method: http.MethodPost, path: "/v1/keys", want: http.StatusUnauthorized},
 		{name: "key listing with an api key only", method: http.MethodGet, path: "/v1/keys", header: cloud.DefaultAPIKey, want: http.StatusUnauthorized},
-		{name: "key listing with the session", method: http.MethodGet, path: "/v1/keys", cookie: cloud.DemoSessionToken, want: http.StatusOK},
+		{name: "key listing with the session", method: http.MethodGet, path: "/v1/keys", cookie: cloud.SessionToken(cloud.DefaultAPIKey), want: http.StatusOK},
 		{name: "key deletion with a stale session", method: http.MethodDelete, path: "/v1/keys/demo-key-1", cookie: "stale", want: http.StatusUnauthorized},
-		{name: "old key route is gone", method: http.MethodPost, path: "/v1/api-keys", cookie: cloud.DemoSessionToken, want: http.StatusNotFound},
+		{name: "old key route is gone", method: http.MethodPost, path: "/v1/api-keys", cookie: cloud.SessionToken(cloud.DefaultAPIKey), want: http.StatusNotFound},
 		{name: "unknown path", method: http.MethodGet, path: "/v1/unknown", header: cloud.DefaultAPIKey, want: http.StatusNotFound},
 		{name: "wrong method", method: http.MethodDelete, path: "/v1/hosts", header: cloud.DefaultAPIKey, want: http.StatusNotFound},
 	}
@@ -263,7 +263,7 @@ func TestSignIn(t *testing.T) {
 				return
 			}
 
-			want := ssoapi.Session{AccountID: cloud.DemoAccountID, Email: cloud.DemoUsername, Name: "Demo User", Cookie: cloud.SessionCookieName + "=" + cloud.DemoSessionToken}
+			want := ssoapi.Session{AccountID: cloud.DemoAccountID, Email: cloud.DemoUsername, Name: "Demo User", Cookie: cloud.SessionCookieName + "=" + cloud.SessionToken("handed-out-key")}
 			if err != nil || session != want {
 				t.Fatalf("Login() = %+v, %v; want %+v", session, err, want)
 			}
@@ -288,7 +288,7 @@ func keyCall(t *testing.T, method string, target string, body string) (int, map[
 	t.Helper()
 
 	request, _ := http.NewRequestWithContext(context.Background(), method, target, strings.NewReader(body))
-	request.AddCookie(&http.Cookie{Name: cloud.SessionCookieName, Value: cloud.DemoSessionToken})
+	request.AddCookie(&http.Cookie{Name: cloud.SessionCookieName, Value: cloud.SessionToken(cloud.DefaultAPIKey)})
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -339,7 +339,7 @@ func TestKeyLifecycle(t *testing.T) {
 
 	baseURL := start(t, "/cloud", cloud.WithMaxAPIKeys(2))
 	client := sso.New(sso.WithBaseURL(baseURL), sso.WithAPIBaseURL(baseURL))
-	session := ssoapi.Session{Cookie: cloud.SessionCookieName + "=" + cloud.DemoSessionToken}
+	session := ssoapi.Session{Cookie: cloud.SessionCookieName + "=" + cloud.SessionToken(cloud.DefaultAPIKey)}
 
 	cases := []struct {
 		name       string
@@ -385,6 +385,13 @@ func TestKeyLifecycle(t *testing.T) {
 		t.Errorf("listing = %v", keys)
 	}
 
+	listedKeys, listErr := client.ListAPIKeys(context.Background(), session)
+	if listErr != nil || len(listedKeys) != 2 || listedKeys[0].ID != "demo-key-1" || listedKeys[0].Name != "unifi-cli" ||
+		!listedKeys[0].ExpiresAt.Equal(time.Date(2027, time.March, 14, 15, 7, 30, 0, time.UTC)) || !listedKeys[1].ExpiresAt.IsZero() ||
+		!listedKeys[0].CreatedAt.Equal(time.Date(2026, time.March, 14, 15, 7, 30, 0, time.UTC)) {
+		t.Fatalf("ListAPIKeys() = %+v, %v", listedKeys, listErr)
+	}
+
 	if err := client.DeleteAPIKey(context.Background(), session, "demo-key-1"); err != nil {
 		t.Fatalf("DeleteAPIKey() error = %v", err)
 	}
@@ -409,5 +416,49 @@ func TestNilNetworkHandler(t *testing.T) {
 
 	if recorder.Code != http.StatusNotFound {
 		t.Errorf("status = %d, want 404", recorder.Code)
+	}
+}
+
+func TestSessionIsBoundToTheAPIKey(t *testing.T) {
+	t.Parallel()
+
+	baseURL := start(t, "", cloud.WithAPIKey("private-key"))
+
+	cases := []struct {
+		name   string
+		cookie string
+		want   int
+	}{
+		{name: "the constant of earlier versions", cookie: "demo-session", want: http.StatusUnauthorized},
+		{name: "the session of the default key", cookie: cloud.SessionToken(cloud.DefaultAPIKey), want: http.StatusUnauthorized},
+		{name: "the key itself", cookie: "private-key", want: http.StatusUnauthorized},
+		{name: "empty", cookie: "", want: http.StatusUnauthorized},
+		{name: "the session of the configured key", cookie: cloud.SessionToken("private-key"), want: http.StatusOK},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, path := range []string{"/v1/keys", "/v1/hosts"} {
+				request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, baseURL+path, http.NoBody)
+				request.AddCookie(&http.Cookie{Name: cloud.SessionCookieName, Value: tc.cookie})
+
+				response, err := http.DefaultClient.Do(request)
+				if err != nil {
+					t.Fatalf("request failed: %v", err)
+				}
+
+				_ = response.Body.Close()
+
+				if response.StatusCode != tc.want {
+					t.Errorf("GET %s = %d, want %d", path, response.StatusCode, tc.want)
+				}
+			}
+		})
+	}
+
+	if token := cloud.SessionToken("private-key"); len(token) != 64 || token == cloud.SessionToken("other-key") || strings.Contains(token, "private-key") {
+		t.Errorf("SessionToken() = %q", token)
 	}
 }

@@ -18,8 +18,10 @@
  □
 18
 
-█ 10G  ▆ 2.5G
-▄ 1G  ▂ 100M
+█ 10 GbE
+▆ 2.5 GbE
+▄ 1 GbE
+▂ 100 FE
 □ down
 × disabled
 ϟ PoE

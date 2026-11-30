@@ -132,6 +132,82 @@ var _ = Describe("Cloud accounts", func() {
 	})
 
 	Context("signed in with the experimental e-mail and password flow", func() {
+		var (
+			account *uiAccount
+			before  []accountKey
+		)
+
+		BeforeEach(func() {
+			// Every sign-in creates an API key on the account. The specs
+			// delete what they created, so the account never fills up.
+			account = signInToUIAccount()
+			before = account.keys()
+			DeferCleanup(func() { account.deleteKeysExcept(before) })
+		})
+
+		ssoLogin := func(name string, extra ...string) result {
+			GinkgoHelper()
+
+			args := append([]string{
+				"login", "--sso", "--cloud-address", shared.cloudURL, "--insecure-skip-tls-verify",
+				"--username", ssoUsername, "--password-stdin", "--one-time-code", ssoOneTimeCode,
+				"--console", consoleID, "--name", name,
+			}, extra...)
+
+			return cli.runWithInput(ssoPassword+"\n", args...)
+		}
+
+		It("numbers a second key of the same name and replaces it with --replace-key", func() {
+			By("starting from an account without keys of this tool")
+			account.deleteKeysExcept(nil)
+			before = nil
+
+			By("signing in for the first time, which creates a key named after this machine")
+			Expect(ssoLogin("first")).To(succeed())
+
+			afterFirst := account.keys()
+			Expect(afterFirst).To(HaveLen(1))
+
+			created := afterFirst[0]
+			Expect(created.Name).To(HavePrefix("unifi-cli"))
+
+			By("signing in again, which keeps the key and numbers the new one")
+			Expect(ssoLogin("second")).To(succeed())
+
+			afterSecond := account.keys()
+			Expect(afterSecond).To(HaveLen(len(before) + 2))
+			Expect(keyNames(afterSecond)).To(ContainElement(created.Name))
+			Expect(keyNames(afterSecond)).To(ContainElement(HavePrefix(created.Name+" ")), "the second key carries a number")
+
+			By("signing in with --replace-key, which deletes the key of that name and creates it anew")
+			Expect(ssoLogin("third", "--replace-key")).To(succeed())
+
+			afterThird := account.keys()
+			Expect(afterThird).To(HaveLen(len(before)+2), "replacing does not add a key")
+
+			replaced := []accountKey{}
+
+			for _, key := range afterThird {
+				if key.Name == created.Name {
+					replaced = append(replaced, key)
+				}
+			}
+
+			Expect(replaced).To(HaveLen(1), "exactly one key carries the name")
+			Expect(replaced[0].ID).NotTo(Equal(created.ID), "it is a new key, not the old one")
+
+			By("working with the replaced key")
+			Expect(cli.run("consoles", "get")).To(succeed())
+		})
+
+		It("refuses --replace-key outside the e-mail and password flow", func() {
+			login := cli.run("login", "--cloud-address", shared.cloudURL, "--insecure-skip-tls-verify",
+				"--api-key", shared.apiKey, "--console", consoleID, "--name", "cloud", "--replace-key")
+
+			Expect(login).To(exitWith(1))
+			Expect(login.stderr).To(ContainSubstring("--sso"))
+		})
+
 		It("creates an API key for the account and continues as a cloud sign-in", func() {
 			login := cli.runWithInput(ssoPassword+"\n", "login", "--sso", "--cloud-address", shared.cloudURL,
 				"--insecure-skip-tls-verify", "--username", ssoUsername, "--password-stdin",

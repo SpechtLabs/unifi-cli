@@ -29,18 +29,13 @@ $ unifi login --local --address http://controller.test --api-key wrong-key --nam
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ The sign-in to the controller at "http://controller.test/proxy/network" failed.
+✗ The controller rejected the API key.
+  The sign-in to the controller at "http://controller.test" failed.
 
   Advice:
     • Check that the key was created on this console under Settings → Control Plane → Integrations.
     • A Site Manager API key from https://unifi.ui.com is a cloud key: sign in with `unifi login`
       without `--local`.
-    • Details are in the log: /state/unifi.log
-
-  Caused by:
-    → The controller's application information cannot be read.
-    → The controller rejected the API key.
-    → GET /integration/v1/info returned HTTP 401: Unauthorized
 
 $ unifi login --cloud-address http://controller.test/cloud --api-key-stdin --console 'Dream Machine Pro Max' --name via-cloud --no-switch << 'EOF'
 demo-api-key
@@ -81,17 +76,16 @@ exit: 1
     • Pass the key on standard input with `--api-key-stdin`, for example
       `unifi login --api-key-stdin < key.txt`.
     • Or set the UNIFI_API_KEY environment variable.
-    • Or pass `--api-key <key>`; note that other users of this machine can see command-line
-      arguments.
+    • `--api-key <key>` works too, but shows the key in the process list and the shell history.
     • Run `unifi login` on a terminal for the guided sign-in.
 
 $ unifi ctx get -o wide
 exit: 0
 --- stdout ---
-   NAME       ACCOUNT    TYPE   CONTROLLER  SITE
-   cloud      demo       cloud  udm-cloud   Default
-   home       local      local  udm         Default
-   lake       local      local  udm         Lake House
-→  second     second     local  second      Lake House
-   via-cloud  via-cloud  cloud  via-cloud   Default
+   NAME       ACCOUNT    TYPE   CONTROLLER  SITE        ADDRESS OR CONSOLE
+   cloud      demo       cloud  udm-cloud   Default     demo-console-home
+   home       local      local  udm         Default     http://controller.test
+   lake       local      local  udm         Lake House  http://controller.test
+→  second     second     local  second      Lake House  http://controller.test
+   via-cloud  via-cloud  cloud  via-cloud   Default     demo-console-home
 --- stderr ---

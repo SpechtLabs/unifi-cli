@@ -20,6 +20,7 @@ import (
 type flags struct {
 	manifests support.ManifestFlags
 	prune     bool
+	force     bool
 }
 
 // NewCommand returns `unifi diff`.
@@ -52,6 +53,7 @@ func NewCommand(options ...Option) *cobra.Command {
 
 	support.AddManifestFlags(cmd, &diffFlags.manifests)
 	cmd.Flags().BoolVar(&diffFlags.prune, "prune", false, "also show the objects that apply --prune would delete")
+	cmd.Flags().BoolVar(&diffFlags.force, "force", false, "accept fields that no object of a kind on the site has, instead of refusing them as typos")
 
 	return cmd
 }
@@ -63,14 +65,20 @@ func run(cmd *cobra.Command, cfg *config, diffFlags *flags) error {
 		return scopeErr
 	}
 
+	defer scope.Working("Comparing with the controller").Stop()
+
 	session, sessionErr := scope.Session()
 	if sessionErr != nil {
 		return sessionErr
 	}
 
-	plans, planErr := scope.Plans(session, diffFlags.manifests, manifest.PlanOptions{Prune: diffFlags.prune})
+	plans, planErr := scope.Plans(session, diffFlags.manifests, manifest.PlanOptions{Prune: diffFlags.prune, Force: diffFlags.force})
 	if planErr != nil {
 		return planErr
+	}
+
+	for _, plan := range plans {
+		scope.Warn(plan.Warnings...)
 	}
 
 	if emitErr := scope.Emit(plans, func() string {

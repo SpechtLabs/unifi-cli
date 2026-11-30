@@ -48,6 +48,7 @@ func TestRender(t *testing.T) {
 			rendered := footer.New(tc.theme, tc.options...).Render(tc.width)
 
 			componenttest.AssertFits(t, rendered, tc.width)
+			componenttest.AssertGlyphs(t, tc.theme, rendered)
 			componenttest.AssertHeight(t, rendered, 1)
 			tuitest.Golden(t, tc.name, rendered)
 		})

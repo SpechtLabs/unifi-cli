@@ -15,14 +15,19 @@ and for `unifi apply`. Without arguments every kind is exported; name kinds
 to export only those (see `unifi resources get`).
 
 By default the manifests go to standard output as a YAML stream led by a
-comment that names the site, the controller version and the time;
+comment that names the site and the controller version;
 `--output json` prints a JSON array instead. `--file` writes one file,
 `--dir` a tree of `<site>/<kind>/<name>.yaml` with one object per file
 and a stable order, so a re-export shows up as a clean diff. `--dir` never
 deletes files; export into an empty directory for an exact mirror.
 
+Kinds are named by their command (`wifi`, `firewall policies`), their
+manifest kind (`WifiBroadcast`) or their plural (`wifi-broadcasts`).
+
 Manifests omit the controller's object IDs and, for a single site, the
-site name, so they can be applied to another site or controller. Objects
+site name. They still refer to other objects, such as a network's firewall
+zone, by controller ID, so an export applies to the site it came from and
+is not portable to another site or controller yet. Objects
 that share a name and cannot be told apart otherwise keep their ID.
 `--keep-ids` keeps all IDs, `--all-sites` exports every site and records
 each object's site in metadata.site.
@@ -45,7 +50,8 @@ unifi export
 unifi export networks wifi-broadcasts --output json
 unifi export --file site.yaml
 unifi export --dir config/ --all-sites
-unifi export --skip-unavailable | unifi diff -f - --site "Lake House"
+unifi export wifi "firewall policies" --skip-unavailable
+unifi export | unifi diff -f -
 ```
 
 **Flags**
@@ -68,6 +74,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

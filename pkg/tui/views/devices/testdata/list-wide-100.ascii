@@ -1,0 +1,7 @@
+   NAME                   TYPE     MODEL            IP             STATE    CLIENTS  UPTIME  VERSION
+●  Dream Machine Pro Max  Gateway  UDM Pro Max      192.168.1.1    Online         2  41d 5h  4.1.13
+●  Office Switch          Switch   USW Flex 2.5G …  192.168.99.3   Online         5  19d 7h  2.1.6 ↑
+●  AP Living Room         AP       U7 Pro           192.168.99.11  Online        11  23d 2h  8.0.62
+●  AP Hallway Mesh        AP       U6 Mesh          192.168.99.13  Online         9  6d 11h  6.6.77
+✗  AP Garden              AP       U7 Outdoor       192.168.99.14  Offline        -       -  8.0.62
+▲  USW Flex Mini          Switch   USW Flex Mini    192.168.1.47   Pending        -       -  2.1.2

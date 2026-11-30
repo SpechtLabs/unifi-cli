@@ -1,10 +1,12 @@
 package logout_test
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 
+	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/login"
@@ -15,6 +17,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/client/sso"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
+	"github.com/spechtlabs/unifi-cli/pkg/credential"
 	"github.com/spechtlabs/unifi-cli/pkg/mockcontroller/cloud"
 )
 
@@ -375,7 +378,7 @@ func TestLogoutRevokesTheKeyOfASignIn(t *testing.T) {
 			},
 			wantValid:  true,
 			wantStdout: []string{`Signed out of the context "sso".`, "is still valid at Ubiquiti"},
-			wantStderr: []string{"The sign-in to the UI account failed."},
+			wantStderr: []string{"rejected the e-mail address or the password"},
 		},
 		{
 			name: "declining the sign-out changes nothing",
@@ -440,7 +443,7 @@ func TestLogoutRevokesTheKeyOfASignIn(t *testing.T) {
 				}
 			}
 
-			for _, secret := range []string{cloud.DefaultAPIKey, cloud.DemoSessionToken, cloud.DemoPassword} {
+			for _, secret := range []string{cloud.DefaultAPIKey, cloud.SessionToken(cloud.DefaultAPIKey), cloud.DemoPassword} {
 				if strings.Contains(result.Stdout+result.Stderr, secret) {
 					t.Errorf("a secret was printed:\n%s\n%s", result.Stdout, result.Stderr)
 				}
@@ -504,4 +507,153 @@ func TestLogoutLeavesOtherKeysAlone(t *testing.T) {
 			t.Errorf("result = %+v", got)
 		}
 	})
+}
+
+func TestLogoutTellsAnOutageFromAnExpiredSession(t *testing.T) {
+	t.Parallel()
+
+	// unreachable points the account's cloud at a port nothing listens on.
+	unreachable := func(t *testing.T, env *clitest.Env) {
+		t.Helper()
+
+		controller, _ := env.Config.File.Controller("sso")
+		controller.CloudAddress = "http://127.0.0.1:1"
+		env.Config.File.SetController(controller)
+	}
+
+	t.Run("an account service that cannot be reached is not called an expired session", func(t *testing.T) {
+		t.Parallel()
+
+		env := signedInWithSSO(t)
+		unreachable(t, env)
+
+		result := runWith(t, env, nil, "sso", "--yes", "--revoke-key")
+		if result.Code != 1 {
+			t.Fatalf("exit code %d, want 1", result.Code)
+		}
+
+		flat := strings.Join(strings.Fields(result.Stderr), " ")
+		if strings.Contains(flat, "expired") || !strings.Contains(flat, "could not be reached") || !strings.Contains(flat, "https://unifi.ui.com/settings/api-keys") {
+			t.Errorf("stderr:\n%s", result.Stderr)
+		}
+	})
+
+	t.Run("on a terminal an outage does not ask to sign in again", func(t *testing.T) {
+		t.Parallel()
+
+		env := signedInWithSSO(t)
+		unreachable(t, env)
+
+		prompter := supportmocks.NewPrompter()
+		prompter.Confirmations[askSignOut] = true
+		prompter.Confirmations[askRevoke] = true
+
+		result := runWith(t, env, prompter, "sso")
+		if result.Code != 0 || strings.Join(prompter.Asked, "|") != askSignOut+"|"+askRevoke {
+			t.Fatalf("code %d, asked %q", result.Code, prompter.Asked)
+		}
+
+		flat := strings.Join(strings.Fields(result.Stdout+result.Stderr), " ")
+		if strings.Contains(flat, "expired") || !strings.Contains(flat, "could not be reached") || !strings.Contains(flat, "is still valid at Ubiquiti") {
+			t.Errorf("output:\n%s\n%s", result.Stdout, result.Stderr)
+		}
+	})
+
+	t.Run("an expired session is called that, and asks to sign in", func(t *testing.T) {
+		t.Parallel()
+
+		env := signedInWithSSO(t)
+		expireSession(t, env)
+
+		result := runWith(t, env, nil, "sso", "--yes", "--revoke-key")
+
+		flat := strings.Join(strings.Fields(result.Stderr), " ")
+		if result.Code != 1 || !strings.Contains(flat, "The UI session saved at sign-in has expired.") {
+			t.Errorf("code %d, stderr:\n%s", result.Code, result.Stderr)
+		}
+	})
+
+	t.Run("no saved session is called that", func(t *testing.T) {
+		t.Parallel()
+
+		env := signedInWithSSO(t)
+
+		secret, _ := env.Credentials.Get(t.Context(), "sso")
+		secret.Cookie = ""
+		env.Credentials.Seed("sso", secret)
+
+		result := runWith(t, env, nil, "sso", "--yes", "--revoke-key")
+
+		flat := strings.Join(strings.Fields(result.Stderr), " ")
+		if result.Code != 1 || !strings.Contains(flat, "No UI session was saved at sign-in.") || strings.Contains(flat, "expired") {
+			t.Errorf("code %d, stderr:\n%s", result.Code, result.Stderr)
+		}
+	})
+
+	t.Run("a key that is already gone at Ubiquiti counts as revoked", func(t *testing.T) {
+		t.Parallel()
+
+		env := signedInWithSSO(t)
+		if !keyStillValid(t, env) {
+			t.Fatalf("the key was not there to begin with")
+		}
+
+		// keyStillValid deleted it: the service now answers "not found".
+		result := runWith(t, env, nil, "sso", "--yes", "--revoke-key")
+		if result.Code != 0 || !strings.Contains(result.Stdout, "Revoked the API key") {
+			t.Errorf("code %d, stdout:\n%s\nstderr:\n%s", result.Code, result.Stdout, result.Stderr)
+		}
+	})
+}
+
+func TestLogoutAllCarriesOnPastAKeyThatCannotBeDeleted(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+	env.Credentials.DeleteFunc = func(_ context.Context, account string) humane.Error {
+		if account == "local" {
+			return humane.New("The keychain refused to delete the entry.", "Unlock the keychain.")
+		}
+
+		// The mock's own behavior for every other account.
+		env.Credentials.Seed(account, credential.Secret{})
+
+		return nil
+	}
+
+	result := run(t, env, "--all", "--yes")
+	if result.Code != 1 {
+		t.Fatalf("exit code %d, want 1; stdout:\n%s", result.Code, result.Stdout)
+	}
+
+	// The sign-out happened and is reported; the failure names what is left.
+	file, _ := env.Config.Load(t.Context())
+	if len(file.Contexts) != 0 || len(file.Accounts) != 0 {
+		t.Errorf("the configuration still has %d contexts and %d accounts", len(file.Contexts), len(file.Accounts))
+	}
+
+	deleted := []string{}
+	for _, call := range env.Credentials.Calls() {
+		if call.Method == "Delete" {
+			deleted = append(deleted, call.Account)
+		}
+	}
+
+	if strings.Join(deleted, ",") != "demo,local" {
+		t.Errorf("delete was attempted for %v, want every account despite the failure", deleted)
+	}
+
+	out := strings.Join(strings.Fields(result.Stdout), " ")
+	for _, want := range []string{"Signed out of all 3 contexts.", `Removed the API key of the account "demo"`, `The API key of the account "local" is still in the credential store.`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stdout lacks %q:\n%s", want, result.Stdout)
+		}
+	}
+
+	failure := strings.Join(strings.Fields(result.Stderr), " ")
+	for _, want := range []string{`the API key of the account "local" could not be deleted`, "The contexts were removed", "keychain"} {
+		if !strings.Contains(failure, want) {
+			t.Errorf("stderr lacks %q:\n%s", want, result.Stderr)
+		}
+	}
 }

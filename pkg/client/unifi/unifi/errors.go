@@ -7,6 +7,7 @@ import (
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
@@ -21,7 +22,7 @@ type LegacyError struct {
 
 // Error implements error.
 func (legacyError *LegacyError) Error() string {
-	return "the controller answered " + legacyError.Code
+	return "the controller says: " + transport.PlainMessage(legacyError.Code)
 }
 
 // explainLegacy adds the meaning of an internal API error code to a failed
@@ -69,8 +70,30 @@ func legacyProblem(code string, cause error) humane.Error {
 		return humane.Wrap(cause, "The controller cannot find the object.",
 			"List the objects again; it may have been deleted or its identifier changed.")
 	default:
-		return humane.Wrap(cause, fmt.Sprintf("The controller rejected the request with %q.", code),
+		return humane.Wrap(cause, fmt.Sprintf("The controller rejected the request: %s.", transport.PlainMessage(code)),
 			"Check the values you sent; the code names the field or rule that failed.",
 			"Try the same change in the controller's web interface to see its full explanation.")
 	}
+}
+
+// PartialResultError reports that a listing of full objects is incomplete:
+// the list was read, but the complete configuration of some objects was
+// not. ListResources fails with it instead of passing summaries off as
+// complete objects.
+type PartialResultError struct {
+	// Kind is the kind that was listed.
+	Kind api.Kind
+
+	// FailedIDs holds the identifiers of the objects that could not be read
+	// completely, sorted.
+	FailedIDs []string
+
+	// Total is the number of objects the list named.
+	Total int
+}
+
+// Error implements error.
+func (partial *PartialResultError) Error() string {
+	return fmt.Sprintf("%d of %d %s objects could not be read completely: %s",
+		len(partial.FailedIDs), partial.Total, partial.Kind, strings.Join(partial.FailedIDs, ", "))
 }

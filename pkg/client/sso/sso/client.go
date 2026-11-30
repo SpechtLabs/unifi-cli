@@ -23,13 +23,12 @@ package sso
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
-	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	"github.com/spechtlabs/unifi-cli/pkg/client/sso"
+	"github.com/spechtlabs/unifi-cli/pkg/client/transport"
 )
 
 // loginPath is the sign-in endpoint below the base URL.
@@ -48,10 +47,7 @@ type Client struct {
 	baseURL    string
 	apiBaseURL string
 	apiKeyPath string
-	httpClient *http.Client
-	logger     *slog.Logger
-	userAgent  string
-	clock      func() time.Time
+	exchanger  *transport.Exchanger
 }
 
 // New returns a client for the production services unless options say
@@ -63,10 +59,7 @@ func New(optionFunctions ...Option) *Client {
 		baseURL:    resolved.baseURL,
 		apiBaseURL: resolved.apiBaseURL,
 		apiKeyPath: resolved.apiKeyPath,
-		httpClient: resolved.httpClient,
-		logger:     resolved.logger,
-		userAgent:  resolved.userAgent,
-		clock:      resolved.clock,
+		exchanger:  resolved.exchanger(),
 	}
 }
 
@@ -87,7 +80,7 @@ func (client *Client) Login(ctx context.Context, credentials sso.Credentials) (s
 		RememberMe: true,
 	}
 
-	reply, sendErr := client.postJSON(ctx, client.baseURL+loginPath, "", payload)
+	reply, sendErr := client.send(ctx, call{method: http.MethodPost, target: client.baseURL + loginPath, payload: payload})
 	if sendErr != nil {
 		return sso.Session{}, humane.Wrap(sendErr, "Signing in to the UI account failed.", adviceAPIKeyLogin)
 	}

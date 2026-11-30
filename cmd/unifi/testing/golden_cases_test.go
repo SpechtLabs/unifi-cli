@@ -29,6 +29,7 @@ func goldenCases() []goldenCase {
 		helpCases(),
 		errorCases(),
 		validationCases(),
+		newBehaviorCases(),
 		clientCases(),
 		deviceCases(),
 		portCases(),
@@ -181,6 +182,122 @@ func validationCases() []goldenCase {
 			run("shell", "-c", "show ?"),
 			run("shell", "-c", "conf t", "-c", "?"),
 		}},
+	}
+}
+
+// newBehaviorCases pin behavior that arrived after the first goldens were
+// recorded.
+func newBehaviorCases() []goldenCase {
+	const wifiManifest = "apiVersion: network.unifi.specht-labs.de/v1alpha1\nkind: WifiBroadcast\nmetadata:\n  name: Nordlicht Shed\nspec:\n" +
+		"  type: STANDARD\n  enabled: true\n  network:\n    type: NATIVE\n  securityConfiguration:\n    type: WPA2_PERSONAL\n"
+
+	asciiGlyphs := func(t *testing.T, env *clitest.Env) {
+		t.Helper()
+
+		if result := env.Run(t, "config", "set", "glyphs", "ascii"); result.Code != 0 {
+			t.Fatalf("select the ASCII glyph set: %s", result.Stderr)
+		}
+	}
+
+	return []goldenCase{
+		{name: "shell-secrets-stay-hidden", steps: []step{
+			run("shell", "-c", "configure terminal", "-c", "wifi 'Nordlicht IoT'", "-c", "show"),
+			run("shell", "-c", "configure terminal", "-c", "wifi 'Nordlicht IoT'", "-c", "?"),
+			run("shell", "-c", "show wifi"),
+			run("shell", "-c", "show running-config | include passphrase"),
+		}},
+		{name: "shell-commit-and-discard", steps: []step{
+			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 31\nshow\ncommit\nend\n"},
+			run("networks", "get", "IoT"),
+			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 32\nabort\nend\n"},
+			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 33\nexit\n"},
+			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 34\n"},
+			run("networks", "get", "IoT"),
+		}},
+		{name: "shell-json-filter", steps: []step{
+			run("shell", "-c", "show clients > clients.txt"),
+			run("shell", "-c", "show clients | json", "-o", "json"),
+			run("shell", "-c", "show sites | json"),
+		}},
+		{name: "apply-kind-must-be-singular", steps: []step{
+			{args: []string{"apply", "-f", "-"}, stdin: "apiVersion: network.unifi.specht-labs.de/v1alpha1\nkind: networks\nmetadata:\n  name: Lab\nspec:\n  vlanId: 50\n"},
+		}},
+		{name: "export-dir-name-collisions", workdir: true, steps: []step{
+			run("export", "dns", "--dir", "site"),
+			run("diff", "-f", "site", "-R"),
+			run("export", "dns", "known-clients", "vouchers", "--dir", "site2"),
+		}},
+		{name: "unknown-field-and-force", steps: []step{
+			run("networks", "set", "Guest", "--set", "isolationEnabld=true"),
+			run("networks", "set", "Guest", "--set", "futureField=1", "--force"),
+			run("networks", "create", "Lab", "--vlan", "50", "--subnet", "192.168.50.1/24", "--set", "vlanID=51"),
+			{args: []string{"apply", "-f", "-"}, stdin: "apiVersion: network.unifi.specht-labs.de/v1alpha1\nkind: Network\nmetadata:\n  name: IoT\nspec:\n  vlanID: 21\n"},
+			{args: []string{"apply", "-f", "-", "--force"}, stdin: "apiVersion: network.unifi.specht-labs.de/v1alpha1\nkind: Network\nmetadata:\n  name: IoT\nspec:\n  futureField: 1\n"},
+		}},
+		{name: "wifi-passphrase-required", steps: []step{
+			{args: []string{"apply", "-f", "-"}, stdin: wifiManifest},
+			{args: []string{"apply", "-f", "-"}, stdin: wifiManifest + "    passphrase: correct-horse-battery\n"},
+			run("wifi", "get", "Nordlicht Shed", "-o", "yaml"),
+			run("wifi", "create", "Nordlicht Typed", "--security", "WPA2_PERSONAL", "--set", "securityConfiguration.passphrase=on-the-command-line"),
+		}},
+		{name: "secret-inside-a-list-refused", steps: []step{
+			run("radius", "set", "Default", "--set", "auth_servers.0.x_secret=on-the-command-line"),
+			{args: []string{"radius", "set", "Default", "--set-stdin", "auth_servers.0.x_secret"}, stdin: "from-standard-input\n"},
+			run("radius", "get", "Default", "-o", "yaml", "--show-secrets"),
+		}},
+		{name: "ports-huge-range", steps: []step{
+			run("ports", "disable", coreSwitch, "1-100000", "--yes"),
+			run("ports", "enable", coreSwitch, "0-3"),
+			run("ports", "enable", coreSwitch, "5-2"),
+			run("ports", "get", coreSwitch, "--filter", "enabled=false"),
+		}},
+		{name: "bool-flag-with-separate-value", steps: []step{
+			run("networks", "create", "Lab", "--vlan", "50", "--subnet", "192.168.50.1/24", "--enabled", "false"),
+			run("networks", "create", "Lab", "--vlan", "50", "--subnet", "192.168.50.1/24", "--enabled=false"),
+			run("networks", "get", "Lab"),
+		}},
+		{name: "theme-create-edit-delete", themes: true, environ: map[string]string{"EDITOR": "true"}, steps: []step{
+			run("theme", "create", "homelab", "--extends", "nord"),
+			run("theme", "get"),
+			run("theme", "path"),
+			run("theme", "create", "homelab"),
+			run("theme", "create", "nord"),
+			run("theme", "edit", "homelab"),
+			run("theme", "use", "homelab"),
+			run("theme", "delete", "homelab"),
+			run("theme", "delete", "homelab", "--yes"),
+			run("theme", "delete", "nord", "--yes"),
+			run("theme", "get"),
+		}},
+		{name: "ctx-rename-entries", steps: []step{
+			run("login", "--local", "--address", "<url>", "--api-key", "demo-api-key", "--name", "office"),
+			run("ctx", "get"),
+			run("ctx", "rename", "office", "work", "--entries"),
+			run("ctx", "get"),
+			run("sites", "get"),
+			run("ctx", "rename", "home", "house", "--entries"),
+			run("ctx", "get"),
+		}},
+		{name: "events-bare", steps: []step{
+			run("events"),
+			run("events", "--limit", "3"),
+		}},
+		{name: "ports-get-poe-site-wide", args: []string{"ports", "get", "--poe"}},
+		{name: "ports-get-poe-site-wide-json", steps: []step{{args: []string{"ports", "get", "--poe", "-o", "json"}, head: 30}}},
+		{name: "devices-restart-several", steps: []step{
+			run("devices", "restart", "AP Office", "AP Living Room", "--yes"),
+			run("devices", "restart", "AP Office", "Attic Switch", "--yes"),
+			run("devices", "restart", "AP Office", "AP Garden", "--yes"),
+			run("devices", "restart", "AP Office", "AP Living Room", "--yes", "-o", "json"),
+		}},
+		{name: "clients-get-wide-columns-100", args: []string{"clients", "get", "-o", "wide", "--limit", "5"}, columns: 100},
+		{name: "devices-get-wide-piped", args: []string{"devices", "get", "-o", "wide"}},
+		{name: "ascii-ports-get", setup: asciiGlyphs, args: []string{"ports", "get"}, columns: 100},
+		{name: "ascii-ports-get-device", setup: asciiGlyphs, args: []string{"ports", "get", "Garage Switch"}},
+		{name: "ascii-topology", setup: asciiGlyphs, args: []string{"topology", "--clients"}, columns: 140},
+		{name: "ascii-topology-tree", setup: asciiGlyphs, args: []string{"topology", "--layout", "tree"}},
+		{name: "ascii-dashboard-once", setup: asciiGlyphs, args: []string{"dashboard", "--once"}, columns: 120},
+		{name: "ascii-devices-get", setup: asciiGlyphs, args: []string{"devices", "get"}},
 	}
 }
 
@@ -432,6 +549,8 @@ func resourceWriteCases() []goldenCase {
 			run("networks", "set", "Lab", "--vlan", "51", "--set", "isolationEnabled=true"),
 			run("networks", "set", "Lab", "--vlan", "51"),
 			run("networks", "disable", "Lab"),
+			run("networks", "disable", "Lab", "--yes"),
+			run("networks", "disable", "Lab", "--yes"),
 			run("networks", "get"),
 			run("networks", "enable", "Lab"),
 			run("networks", "delete", "Lab"),
@@ -456,8 +575,13 @@ func resourceWriteCases() []goldenCase {
 			run("networks", "get"),
 		}},
 		{name: "wifi-create-disable", steps: []step{
-			run("wifi", "create", "Nordlicht Lab", "--set", "type=STANDARD", "--set", "network.type=NATIVE"),
+			run("wifi", "create", "Nordlicht Lab", "--security", "WPA2_PERSONAL", "--network", "Trusted"),
+			{args: []string{"wifi", "create", "Nordlicht Lab", "--security", "WPA2_PERSONAL", "--network", "Trusted", "--passphrase-stdin"}, stdin: "short\n"},
+			{args: []string{"wifi", "create", "Nordlicht Lab", "--security", "WPA2_PERSONAL", "--network", "Trusted", "--passphrase-stdin"}, stdin: "correct-horse-battery\n"},
+			run("wifi", "create", "Nordlicht Open", "--security", "OPEN", "--network", "Guest"),
+			run("wifi", "describe", "Nordlicht Lab"),
 			run("wifi", "disable", "Nordlicht Guest"),
+			run("wifi", "disable", "Nordlicht Guest", "--yes"),
 			run("wifi", "get"),
 		}},
 		{name: "port-profiles-crud", steps: []step{
@@ -471,7 +595,7 @@ func resourceWriteCases() []goldenCase {
 			run("traffic", "rules", "create", "Block gaming at night", "--set", "action=BLOCK", "--set", "matching_target=INTERNET"),
 			run("traffic", "rules", "get"),
 			run("traffic", "rules", "delete", "Block gaming at night", "--yes"),
-			run("traffic", "rules", "disable", "Kids bedtime"),
+			run("traffic", "rules", "disable", "Kids bedtime", "--yes"),
 		}},
 		{name: "dns-ambiguous-with-id", steps: []step{
 			run("dns", "disable", "nas.home.arpa"),
@@ -487,14 +611,16 @@ func resourceWriteCases() []goldenCase {
 			run("known-clients", "describe", "02:1e:5d:cc:03:57", "-o", "yaml"),
 		}},
 		{name: "secrets-redacted", steps: []step{
-			run("wifi", "set", "Nordlicht IoT", "--set", "securityConfiguration.passphrase=correct-horse-battery"),
+			run("wifi", "set", "Nordlicht IoT", "--set", "securityConfiguration.passphrase=on-the-command-line"),
+			{args: []string{"wifi", "set", "Nordlicht IoT", "--passphrase-stdin"}, stdin: "correct-horse-battery\n"},
 			run("wifi", "get", "Nordlicht IoT", "-o", "yaml"),
 			run("wifi", "get", "Nordlicht IoT", "-o", "json", "--show-secrets"),
 			run("wifi", "describe", "Nordlicht IoT", "--show-secrets"),
 			{args: []string{"export", "wifi-broadcasts"}, save: true},
 			{args: []string{"apply", "-f", "-"}, pipe: true},
 			run("export", "wifi-broadcasts", "--show-secrets"),
-			run("settings", "set", "mgmt", "--set", "x_ssh_password=tr0ub4dor"),
+			run("settings", "set", "mgmt", "--set", "x_ssh_password=on-the-command-line"),
+			{args: []string{"settings", "set", "mgmt", "--set-stdin", "x_ssh_password"}, stdin: "tr0ub4dor\n"},
 			run("settings", "get", "mgmt", "-o", "yaml"),
 			run("settings", "describe", "mgmt", "-o", "json", "--show-secrets"),
 		}},
@@ -822,7 +948,7 @@ func shellCases() []goldenCase {
 			run("ports", "get", coreSwitch, "Aquarium"),
 		}},
 		{name: "shell-script-on-stdin", steps: []step{
-			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 30\nend\nshow networks\n"},
+			{args: []string{"shell"}, stdin: "conf t\nnetwork IoT\nvlan 30\ncommit\nend\nshow networks\n"},
 			run("networks", "get", "IoT"),
 		}},
 		{name: "shell-script-stops-at-failure", steps: []step{

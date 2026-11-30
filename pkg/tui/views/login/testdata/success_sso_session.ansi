@@ -1,0 +1,13 @@
+[38;2;57;204;100m✓[m [1;38;2;57;204;100mSigned in. The context "home" is ready.[m
+
+[38;2;158;162;171mConsole        [m  [38;2;244;245;246mDream Machine Pro Max[m
+[38;2;158;162;171mSite           [m  [38;2;244;245;246mDefault[m
+[38;2;158;162;171mAccount        [m  [38;2;244;245;246mhome (cloud)[m
+[38;2;158;162;171mAPI key        [m  [38;2;244;245;246mstored in the keyring credential store[m
+[38;2;158;162;171mUI session     [m  [38;2;244;245;246mstored with the key, so that `unifi logout` can revoke it[m
+[38;2;158;162;171mCurrent context[m  [38;2;71;151;255mhome[m
+
+[38;2;71;151;255m●[m [1;38;2;71;151;255mNext steps[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi clients get   list the clients on the network[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi dashboard     watch the network live[m
+  [38;2;85;89;99m→[m [38;2;158;162;171munifi ctx get       list and switch contexts[m

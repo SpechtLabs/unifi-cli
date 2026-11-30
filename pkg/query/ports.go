@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -35,7 +36,7 @@ func FindPort(device api.Device, reference string) (api.Port, humane.Error) {
 		}
 
 		return api.Port{}, humane.New(
-			fmt.Sprintf("The device %q has no port %d; its ports are numbered 1 to %d.", device.Name, idx, len(device.Ports)),
+			fmt.Sprintf("The device %q has no port %d; its ports are numbered %s.", device.Name, idx, portNumbers(device)),
 			fmt.Sprintf("List the ports with `%s`.", listCommand))
 	}
 
@@ -44,14 +45,64 @@ func FindPort(device api.Device, reference string) (api.Port, humane.Error) {
 		candidates = append(candidates, candidate{index: index, name: port.Name, keys: []string{port.Name}})
 	}
 
-	index, resolveErr := resolve("port", listCommand, reference, candidates)
+	index, resolveErr := resolve(kind{
+		noun: "port", plural: "ports", listCommand: listCommand,
+		identifiers: "its name or its number", distinct: "the full name or the port number",
+		missing: func(reference string) string {
+			return fmt.Sprintf("The device %q has no port named %q.", device.Name, reference)
+		},
+	}, reference, candidates)
 	if resolveErr != nil {
-		return api.Port{}, humane.Wrap(resolveErr, fmt.Sprintf("The device %q has no port named %q.", device.Name, reference),
-			fmt.Sprintf("List the ports with `%s`.", listCommand),
-			"Refer to a port by its name or its number.")
+		return api.Port{}, resolveErr
 	}
 
 	return device.Ports[index], nil
+}
+
+// portNumbers describes the port numbers of a device for an error message:
+// "1 to 26" when they run without a gap, else the runs, as in "1-8, 17-18".
+// Port numbers are what is printed on the device, and devices with SFP cages
+// or modules do not always number them consecutively.
+func portNumbers(device api.Device) string {
+	numbers := make([]int, 0, len(device.Ports))
+	for _, port := range device.Ports {
+		numbers = append(numbers, port.Idx)
+	}
+
+	slices.Sort(numbers)
+	numbers = slices.Compact(numbers)
+
+	if len(numbers) == 0 {
+		return "not known"
+	}
+
+	lowest, highest := numbers[0], numbers[len(numbers)-1]
+	if highest-lowest+1 == len(numbers) {
+		if lowest == highest {
+			return strconv.Itoa(lowest)
+		}
+
+		return strconv.Itoa(lowest) + " to " + strconv.Itoa(highest)
+	}
+
+	runs := []string{}
+
+	for start := 0; start < len(numbers); {
+		end := start
+		for end+1 < len(numbers) && numbers[end+1] == numbers[end]+1 {
+			end++
+		}
+
+		if end == start {
+			runs = append(runs, strconv.Itoa(numbers[start]))
+		} else {
+			runs = append(runs, strconv.Itoa(numbers[start])+"-"+strconv.Itoa(numbers[end]))
+		}
+
+		start = end + 1
+	}
+
+	return strings.Join(runs, ", ")
 }
 
 // portNumber reads a reference that names a port by number: "5", "#5" or

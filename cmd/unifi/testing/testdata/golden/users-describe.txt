@@ -11,5 +11,5 @@ ID           0efb3ac2-718c-46f7-ac6f-ae3e2ef751f9
 Access
 Role         View only
 Super admin  no
-Last login   2026-03-11 20:30 (3d ago)
+Last login   2026-03-11 20:30:00 (3d ago)
 --- stderr ---

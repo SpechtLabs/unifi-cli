@@ -138,7 +138,7 @@ func integrationDevice(device *device) object {
 func (application *application) integrationDeviceDetails(site *site, device *device) object {
 	details := integrationDevice(device)
 	details["adoptedAt"] = application.clock().Add(-240 * 24 * time.Hour).UTC().Format(time.RFC3339)
-	details["provisionedAt"] = application.clock().Add(-time.Duration(device.uptime) * time.Second).UTC().Format(time.RFC3339)
+	details["provisionedAt"] = application.clock().Add(-time.Duration(device.uptimeAt(application.clock())) * time.Second).UTC().Format(time.RFC3339)
 	details["configurationId"] = hashID("configuration", device.mac)[:16]
 
 	if upstream := site.deviceByMAC(device.uplinkMAC); upstream != nil && device.uplinkMAC != "" {
@@ -202,7 +202,7 @@ func (application *application) integrationStatistics(device *device) object {
 	}
 
 	return object{
-		"uptimeSec":            device.uptime,
+		"uptimeSec":            device.uptimeAt(application.clock()),
 		"lastHeartbeatAt":      now.Add(-7 * time.Second).Format(time.RFC3339),
 		"nextHeartbeatAt":      now.Add(3 * time.Second).Format(time.RFC3339),
 		"loadAverage1Min":      device.cpu / 25,
@@ -259,14 +259,14 @@ func (application *application) legacyDevice(site *site, device *device) object 
 		"site_id":      objectIDFor("site", site.ref),
 		"state":        legacyState(device.reported()),
 		"upgradable":   device.upgradeTo != "",
-		"uptime":       device.uptime,
+		"uptime":       device.uptimeAt(application.clock()),
 		"num_sta":      site.stationCount(device, ""),
 		"tx_bytes":     device.txBytes,
 		"rx_bytes":     device.rxBytes,
 		"tx_bytes-r":   device.txRate,
 		"rx_bytes-r":   device.rxRate,
 		"locating":     device.locating,
-		"system-stats": object{"cpu": decimal(device.cpu), "mem": decimal(device.mem), "uptime": strconv.FormatInt(device.uptime, 10)},
+		"system-stats": object{"cpu": decimal(device.cpu), "mem": decimal(device.mem), "uptime": strconv.FormatInt(device.uptimeAt(application.clock()), 10)},
 	}
 
 	if device.upgradeTo != "" {
@@ -443,7 +443,7 @@ func (application *application) addLegacyWANs(site *site, device *device, render
 			"type":              "wire",
 			"up":                true,
 			"speed":             connection.linkSpeed(),
-			"uptime":            device.uptime,
+			"uptime":            device.uptimeAt(application.clock()),
 			"latency":           connection.latencyMs,
 			"xput_down":         connection.downMbps,
 			"xput_up":           connection.upMbps,

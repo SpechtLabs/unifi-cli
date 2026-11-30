@@ -44,10 +44,10 @@ Sonos Office       192.168.20.53   WiFi 2.4 GHz         98%   256 kbps    4 kbps
 Thermostat         192.168.20.63   WiFi 2.4 GHz         93%     1 kbps    1 kbps
 ThinkPad X1        192.168.10.105  WiFi 5 GHz           97%   640 kbps  210 kbps
 TV Living Room     192.168.20.21   wired               100%  24.6 Mbps  310 kbps
-Unknown ESP Devi…  -               blocked                -          -         -
 Vacuum             192.168.20.55   WiFi 2.4 GHz         90%     2 kbps    5 kbps
 Wallbox            192.168.20.41   wired               100%     1 kbps    2 kbps
 Weather Station    192.168.20.62   WiFi 2.4 GHz         71%      0 bps    1 kbps
 Work Laptop        192.168.10.22   wired               100%   2.2 Mbps  940 kbps
 Workstation        192.168.10.20   wired               100%   8.9 Mbps  1.7 Mbps
+Unknown ESP Devi…  -               blocked                -          -         -
 --- stderr ---

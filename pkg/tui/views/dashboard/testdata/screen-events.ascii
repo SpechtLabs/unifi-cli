@@ -44,5 +44,5 @@
 │ ●   1d ago  viewer signed in from 192.168.10.22.                                                                                         │
 │ ●   1d ago  Raspberry Pi Lab connected to port 6 of Office Switch.                                                                       │
 │ ▲   1d ago  Geo filtering blocked 312 connection attempts from 2 countries in the last 24 hours.                                         │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-q quit  1-3 tabs  r refresh  s site  t theme  c dark/light  ? help                                                     every 5s · unifi dark
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── +8 more ─╯
+q quit  ? help  1-3 tabs  ↑/↓ scroll  a absolute time  r refresh  s site  t theme  c dark/light                        every 5s · unifi dark

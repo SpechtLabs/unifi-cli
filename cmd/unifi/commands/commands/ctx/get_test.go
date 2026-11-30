@@ -29,6 +29,7 @@ func TestGet(t *testing.T) {
 		{name: "an unknown context lists the known ones", args: []string{"get", "attic"}, wantCode: 1, wantStderr: []string{`Context "attic" does not exist.`, "Known contexts: cloud, home, lake."}},
 		{name: "too many arguments", args: []string{"get", "a", "b"}, wantCode: 1, wantStderr: []string{"takes at most one argument: <context>"}},
 		{name: "current prints only the name", args: []string{"current"}, wantStdout: []string{"home"}},
+		{name: "wide shows where the controllers are", args: []string{"get", "--output", "wide"}, wantStdout: []string{"SITE ADDRESS OR CONSOLE", "cloud demo cloud udm-cloud Default demo-console-home", "→ home local local udm Default http://127.0.0.1:"}},
 		{name: "an unknown verb suggests", args: []string{"gte"}, wantCode: 1, wantStderr: []string{`"gte" is not a command of`}},
 	}
 
@@ -64,6 +65,15 @@ func TestGetStructured(t *testing.T) {
 		{Name: "cloud", Account: "demo", Type: config.AccountCloud, Controller: "udm-cloud", Site: "Default"},
 		{Name: "home", Current: true, Account: "local", Type: config.AccountLocal, Controller: "udm", Site: "Default"},
 		{Name: "lake", Account: "local", Type: config.AccountLocal, Controller: "udm", Site: "Lake House"},
+	}
+
+	// Where the controllers are depends on the test server's port.
+	for index := range entries {
+		if entries[index].Target == "" {
+			t.Errorf("entry %q has no target", entries[index].Name)
+		}
+
+		entries[index].Target = ""
 	}
 
 	if len(entries) != len(want) {

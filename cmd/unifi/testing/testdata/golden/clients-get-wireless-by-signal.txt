@@ -1,30 +1,30 @@
 $ unifi clients get --wireless --sort signal
 exit: 0
 --- stdout ---
-NAME                IP              CONNECTION    NETWORK  UPLINK           EXPERIENCE      DOWN        UP
-Sonos Living Room   192.168.20.51   WiFi 2.4 GHz  IoT      AP Living Room          99%  320 kbps    6 kbps
-MacBook Air         192.168.10.104  WiFi 6 GHz    Trusted  AP Office               99%  3.3 Mbps  870 kbps
-Sonos Office        192.168.20.53   WiFi 2.4 GHz  IoT      AP Office               98%  256 kbps    4 kbps
-Pixel 9 Pro         192.168.10.101  WiFi 6 GHz    Trusted  AP Living Room          98%  4.8 Mbps  620 kbps
-ThinkPad X1         192.168.10.105  WiFi 5 GHz    Trusted  AP Office               97%  640 kbps  210 kbps
-Sonos Kitchen       192.168.20.52   WiFi 2.4 GHz  IoT      AP Hallway Mesh         95%     0 bps    2 kbps
-iPhone 16           192.168.10.102  WiFi 5 GHz    Trusted  AP Living Room          96%  1.9 Mbps  240 kbps
-Apple Watch         192.168.10.107  WiFi 2.4 GHz  Trusted  AP Living Room          94%    2 kbps    1 kbps
-Nintendo Switch     192.168.20.50   WiFi 2.4 GHz  IoT      AP Living Room          92%     0 bps     0 bps
-iPad Air            192.168.10.103  WiFi 5 GHz    Trusted  AP Living Room          95%  9.4 Mbps  180 kbps
-DESKTOP-7Q2K4LM     192.168.30.23   WiFi 5 GHz    Guest    AP Office               92%  3.1 Mbps  410 kbps
-Thermostat          192.168.20.63   WiFi 2.4 GHz  IoT      AP Living Room          93%    1 kbps    1 kbps
-Echo Dot Bedroom    192.168.20.54   WiFi 2.4 GHz  IoT      AP Hallway Mesh         93%    4 kbps    3 kbps
-Galaxy S25          192.168.10.106  WiFi 5 GHz    Trusted  AP Hallway Mesh         91%  1.1 Mbps   96 kbps
-Guest-iPhone        192.168.30.21   WiFi 5 GHz    Guest    AP Living Room          90%  1.4 Mbps   85 kbps
-Vacuum              192.168.20.55   WiFi 2.4 GHz  IoT      AP Living Room          90%    2 kbps    5 kbps
-Kindle              192.168.10.108  WiFi 2.4 GHz  Trusted  AP Hallway Mesh         89%     0 bps     0 bps
-Dishwasher          192.168.20.64   WiFi 2.4 GHz  IoT      AP Hallway Mesh         88%     0 bps     0 bps
-Oven                192.168.20.66   WiFi 2.4 GHz  IoT      AP Hallway Mesh         87%     0 bps     0 bps
-Pixel-8a            192.168.30.22   WiFi 5 GHz    Guest    AP Hallway Mesh         83%  220 kbps   31 kbps
-Shelly Plug Washer  192.168.20.60   WiFi 2.4 GHz  IoT      AP Hallway Mesh         86%     0 bps    1 kbps
-Shelly Plug Dryer   192.168.20.61   WiFi 2.4 GHz  IoT      AP Hallway Mesh         84%     0 bps    1 kbps
-Smart Meter Reader  192.168.20.65   WiFi 2.4 GHz  IoT      AP Living Room          79%     0 bps    2 kbps
-Weather Station     192.168.20.62   WiFi 2.4 GHz  IoT      AP Living Room          71%     0 bps    1 kbps
-Unknown ESP Device  -               blocked       -        -                         -         -         -
+NAME                IP              CONNECTION    NETWORK  UPLINK           EXPERIENCE      DOWN        UP   SIGNAL
+Sonos Living Room   192.168.20.51   WiFi 2.4 GHz  IoT      AP Living Room          99%  320 kbps    6 kbps  -48 dBm
+MacBook Air         192.168.10.104  WiFi 6 GHz    Trusted  AP Office               99%  3.3 Mbps  870 kbps  -49 dBm
+Sonos Office        192.168.20.53   WiFi 2.4 GHz  IoT      AP Office               98%  256 kbps    4 kbps  -51 dBm
+Pixel 9 Pro         192.168.10.101  WiFi 6 GHz    Trusted  AP Living Room          98%  4.8 Mbps  620 kbps  -52 dBm
+ThinkPad X1         192.168.10.105  WiFi 5 GHz    Trusted  AP Office               97%  640 kbps  210 kbps  -55 dBm
+Sonos Kitchen       192.168.20.52   WiFi 2.4 GHz  IoT      AP Hallway Mesh         95%     0 bps    2 kbps  -57 dBm
+iPhone 16           192.168.10.102  WiFi 5 GHz    Trusted  AP Living Room          96%  1.9 Mbps  240 kbps  -58 dBm
+Apple Watch         192.168.10.107  WiFi 2.4 GHz  Trusted  AP Living Room          94%    2 kbps    1 kbps  -59 dBm
+Nintendo Switch     192.168.20.50   WiFi 2.4 GHz  IoT      AP Living Room          92%     0 bps     0 bps  -60 dBm
+iPad Air            192.168.10.103  WiFi 5 GHz    Trusted  AP Living Room          95%  9.4 Mbps  180 kbps  -61 dBm
+DESKTOP-7Q2K4LM     192.168.30.23   WiFi 5 GHz    Guest    AP Office               92%  3.1 Mbps  410 kbps  -62 dBm
+Thermostat          192.168.20.63   WiFi 2.4 GHz  IoT      AP Living Room          93%    1 kbps    1 kbps  -62 dBm
+Echo Dot Bedroom    192.168.20.54   WiFi 2.4 GHz  IoT      AP Hallway Mesh         93%    4 kbps    3 kbps  -63 dBm
+Galaxy S25          192.168.10.106  WiFi 5 GHz    Trusted  AP Hallway Mesh         91%  1.1 Mbps   96 kbps  -64 dBm
+Guest-iPhone        192.168.30.21   WiFi 5 GHz    Guest    AP Living Room          90%  1.4 Mbps   85 kbps  -65 dBm
+Vacuum              192.168.20.55   WiFi 2.4 GHz  IoT      AP Living Room          90%    2 kbps    5 kbps  -66 dBm
+Kindle              192.168.10.108  WiFi 2.4 GHz  Trusted  AP Hallway Mesh         89%     0 bps     0 bps  -67 dBm
+Dishwasher          192.168.20.64   WiFi 2.4 GHz  IoT      AP Hallway Mesh         88%     0 bps     0 bps  -69 dBm
+Oven                192.168.20.66   WiFi 2.4 GHz  IoT      AP Hallway Mesh         87%     0 bps     0 bps  -70 dBm
+Pixel-8a            192.168.30.22   WiFi 5 GHz    Guest    AP Hallway Mesh         83%  220 kbps   31 kbps  -70 dBm
+Shelly Plug Washer  192.168.20.60   WiFi 2.4 GHz  IoT      AP Hallway Mesh         86%     0 bps    1 kbps  -71 dBm
+Shelly Plug Dryer   192.168.20.61   WiFi 2.4 GHz  IoT      AP Hallway Mesh         84%     0 bps    1 kbps  -73 dBm
+Smart Meter Reader  192.168.20.65   WiFi 2.4 GHz  IoT      AP Living Room          79%     0 bps    2 kbps  -75 dBm
+Weather Station     192.168.20.62   WiFi 2.4 GHz  IoT      AP Living Room          71%     0 bps    1 kbps  -78 dBm
+Unknown ESP Device  -               blocked       -        -                         -         -         -        -
 --- stderr ---

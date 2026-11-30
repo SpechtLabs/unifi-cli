@@ -258,7 +258,7 @@ func (grid Grid) mark(port Port) string {
 	case port.Uplink:
 		return grid.theme.Style(theme.TonePrimary).Render(grid.theme.Glyphs.ArrowUp)
 	case port.PoE && port.Up && port.Enabled:
-		return grid.theme.Style(theme.ToneWarning).Render(grid.theme.Glyphs.Lightning)
+		return grid.theme.Style(theme.ToneWarning).Render(poeMark(grid.theme.Glyphs))
 	}
 
 	return " "

@@ -1,0 +1,4 @@
+DEVICE                 MODEL                INSTALLED     UPDATE  RESULT      DETAIL
+AP Living Room         U7 Pro               8.0.62     →  8.0.71  started     -
+Office Switch          USW Flex 2.5G 8 PoE  2.1.6      →  2.1.8   failed      The controller answered 503 Service Unava…
+Dream Machine Pro Max  UDM Pro Max          4.1.13     →  -       up to date  -

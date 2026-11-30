@@ -12,8 +12,8 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 )
 
-// defaultHistoryLimit is the number of lines a history keeps.
-const defaultHistoryLimit = 1000
+// historyLimit is the number of lines a history keeps.
+const historyLimit = 1000
 
 // The permissions of the history file and its directory: commands can name
 // devices and clients, so only the user may read them.
@@ -30,34 +30,30 @@ func WithHistoryFile(path string) HistoryOption {
 	return func(history *History) { history.path = path }
 }
 
-// WithHistoryLimit caps the number of lines kept.
-func WithHistoryLimit(limit int) HistoryOption {
-	return func(history *History) { history.limit = limit }
-}
-
 // History is the list of lines entered in the shell, oldest first. It drops
 // immediate repetitions, moves a repeated older line to the end, and keeps
-// at most its limit of lines.
+// the newest thousand lines.
+//
+// Several shells can share one history file: Save merges the lines of this
+// session into what the file holds at that moment instead of overwriting
+// it, so no shell loses the lines of another.
 type History struct {
 	path    string
-	limit   int
 	entries []string
-	paused  bool
+
+	// unsaved holds the lines added since the last Save, in order.
+	unsaved []string
 }
 
 // NewHistory returns an empty history. Without WithHistoryFile it lives in
 // memory only.
 func NewHistory(optionFunctions ...HistoryOption) *History {
-	history := &History{limit: defaultHistoryLimit}
+	history := &History{}
 
 	for _, option := range optionFunctions {
 		if option != nil {
 			option(history)
 		}
-	}
-
-	if history.limit <= 0 {
-		history.limit = defaultHistoryLimit
 	}
 
 	return history
@@ -69,37 +65,57 @@ func (history *History) Load() humane.Error {
 		return nil
 	}
 
-	file, openErr := os.Open(history.path)
+	stored, readErr := readHistory(history.path)
+	if readErr != nil {
+		return readErr
+	}
+
+	history.entries = stored
+
+	for _, line := range history.unsaved {
+		history.entries = appendLine(history.entries, line)
+	}
+
+	return nil
+}
+
+// readHistory reads the lines of a history file, oldest first. A missing
+// file has no lines.
+func readHistory(path string) ([]string, humane.Error) {
+	file, openErr := os.Open(path) //nolint:gosec // G304: the history path comes from the application's own paths
 	if errors.Is(openErr, fs.ErrNotExist) {
-		return nil
+		return nil, nil
 	}
 
 	if openErr != nil {
-		return humane.Wrap(openErr, fmt.Sprintf("The shell history %q could not be read.", history.path),
+		return nil, humane.Wrap(openErr, fmt.Sprintf("The shell history %q could not be read.", path),
 			"Check the permissions of the file.",
 			"The shell works without it; the history of this session is kept in memory.")
 	}
 
 	defer func() { _ = file.Close() }()
 
-	history.entries = history.entries[:0]
+	lines := []string{}
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
-		history.append(scanner.Text())
+		lines = appendLine(lines, scanner.Text())
 	}
 
 	if scanErr := scanner.Err(); scanErr != nil {
-		return humane.Wrap(scanErr, fmt.Sprintf("The shell history %q could not be read completely.", history.path),
+		return nil, humane.Wrap(scanErr, fmt.Sprintf("The shell history %q could not be read completely.", path),
 			"Delete the file to start with an empty history.")
 	}
 
-	return nil
+	return lines, nil
 }
 
-// Save writes the history file, replacing it atomically.
+// Save writes the history file. It reads what the file holds now, adds the
+// lines of this session that were not saved yet, and replaces the file
+// atomically through a temporary file with a unique name. Lines another
+// shell saved in the meantime are kept, and show up in this history too.
 func (history *History) Save() humane.Error {
-	if history.path == "" {
+	if history.path == "" || len(history.unsaved) == 0 {
 		return nil
 	}
 
@@ -113,64 +129,93 @@ func (history *History) Save() humane.Error {
 		return humane.Wrap(mkdirErr, fmt.Sprintf("The directory %q for the shell history could not be created.", directory), advice...)
 	}
 
-	content := strings.Join(history.entries, "\n")
+	merged, readErr := readHistory(history.path)
+	if readErr != nil {
+		return readErr
+	}
+
+	for _, line := range history.unsaved {
+		merged = appendLine(merged, line)
+	}
+
+	if writeErr := replaceFile(history.path, merged, advice); writeErr != nil {
+		return writeErr
+	}
+
+	history.entries = merged
+	history.unsaved = nil
+
+	return nil
+}
+
+// replaceFile writes lines to a uniquely named temporary file next to path
+// and renames it over path, so readers never see a half-written file and
+// two writers never share a temporary file.
+func replaceFile(path string, lines []string, advice []string) humane.Error {
+	problem := fmt.Sprintf("The shell history %q could not be written.", path)
+
+	temporary, createErr := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if createErr != nil {
+		return humane.Wrap(createErr, problem, advice...)
+	}
+
+	content := strings.Join(lines, "\n")
 	if content != "" {
 		content += "\n"
 	}
 
-	temporary := history.path + ".tmp"
-	if writeErr := os.WriteFile(temporary, []byte(content), historyFileMode); writeErr != nil {
-		return humane.Wrap(writeErr, fmt.Sprintf("The shell history %q could not be written.", history.path), advice...)
+	_, writeErr := temporary.WriteString(content)
+	closeErr := temporary.Close()
+
+	failure := errors.Join(writeErr, closeErr, os.Chmod(temporary.Name(), historyFileMode))
+	if failure == nil {
+		failure = os.Rename(temporary.Name(), path)
 	}
 
-	if renameErr := os.Rename(temporary, history.path); renameErr != nil {
-		return humane.Wrap(renameErr, fmt.Sprintf("The shell history %q could not be replaced.", history.path), advice...)
+	if failure != nil {
+		_ = os.Remove(temporary.Name())
+
+		return humane.Wrap(failure, problem, advice...)
 	}
 
 	return nil
 }
 
-// Pause stops recording until Resume. Use it around input that must not be
-// remembered, such as the answer to a secret prompt.
-func (history *History) Pause() {
-	history.paused = true
-}
-
-// Resume records lines again.
-func (history *History) Resume() {
-	history.paused = false
-}
-
 // Add records a line. Blank lines are ignored.
 func (history *History) Add(line string) {
-	if history.paused {
-		return
-	}
-
-	history.append(line)
-}
-
-// append adds a line without regard to pausing.
-func (history *History) append(line string) {
 	trimmed := strings.TrimSpace(line)
 	if trimmed == "" {
 		return
 	}
 
-	kept := make([]string, 0, len(history.entries)+1)
+	history.entries = appendLine(history.entries, trimmed)
+	history.unsaved = append(history.unsaved, trimmed)
+}
 
-	for _, entry := range history.entries {
+// appendLine adds a line to a list the way a history keeps them: an older
+// copy of the line is dropped, and only the newest lines up to the limit
+// stay.
+func appendLine(entries []string, line string) []string {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {
+		return entries
+	}
+
+	kept := make([]string, 0, len(entries)+1)
+
+	for _, entry := range entries {
 		if entry != trimmed {
 			kept = append(kept, entry)
 		}
 	}
 
 	kept = append(kept, trimmed)
-	history.entries = kept
 
-	if overflow := len(history.entries) - history.limit; overflow > 0 {
-		history.entries = append([]string{}, history.entries[overflow:]...)
+	if overflow := len(kept) - historyLimit; overflow > 0 {
+		kept = append([]string{}, kept[overflow:]...)
 	}
+
+	return kept
 }
 
 // Len returns the number of lines.

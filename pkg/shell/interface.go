@@ -13,7 +13,7 @@
 //	shell.go         the Shell: Execute, Prompt, Complete, Help
 //	options.go       the functional options
 //	block.go         the output document model
-//	plain.go         the plain-text Renderer
+//	objects.go       configuration objects and changes as plain blocks
 //	token.go         splitting a line into words and pipes
 //	grammar.go       the command tree and how a line walks it
 //	grammar_*.go     the commands of every mode, as data
@@ -27,6 +27,7 @@
 //	history.go       the persisted command history
 //	script.go        running a script of lines
 //	errors.go        the typed errors
+//	plain/           the plain-text Renderer
 //	backend/         the Backend over a connected session
 //	mocks/           the hand-written mocks
 package shell

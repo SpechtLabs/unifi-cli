@@ -11,7 +11,7 @@
 //	keys.go       the key bindings, the footer and the help overlay
 //	overlay.go    the help and site-switcher overlays
 //	widget/       the Widget contract
-//	widgets/      the widgets, one per file
+//	components/   the widgets, one per file
 package dashboard
 
 import (
@@ -19,8 +19,8 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/dashboard"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/components"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widget"
-	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widgets"
 )
 
 // NoFocus is the focus index that highlights no widget.
@@ -28,7 +28,7 @@ const NoFocus = -1
 
 // Widgets lists every widget type in catalog order.
 func Widgets() []widget.Widget {
-	return widgets.All()
+	return components.All()
 }
 
 // Render draws the dashboard once: the header and the configured widgets.
@@ -95,7 +95,7 @@ func Sources(layoutConfig config.Dashboard) []dashboard.Part {
 
 	for _, row := range layoutConfig.Rows {
 		for _, widgetConfig := range row.Widgets {
-			implementation, known := widgets.Lookup(widgetConfig.Type)
+			implementation, known := components.Lookup(widgetConfig.Type)
 			if !known {
 				continue
 			}

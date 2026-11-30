@@ -2,6 +2,6 @@ $ unifi vpn servers get -o wide
 exit: 0
 --- stdout ---
 NAME            TYPE              SUBNET            PORT  ENABLED  ID
-OpenVPN Legacy  openvpn-server    192.168.61.1/24   1194  no       5ee849b071969c17faa49541
-WireGuard       wireguard-server  192.168.60.1/24  51820  yes      2bbd0281512a0a24deb6e51a
+OpenVPN Legacy  OpenVPN server    192.168.61.1/24   1194  no       5ee849b071969c17faa49541
+WireGuard       WireGuard server  192.168.60.1/24  51820  yes      2bbd0281512a0a24deb6e51a
 --- stderr ---

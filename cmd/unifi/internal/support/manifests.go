@@ -6,6 +6,7 @@ import (
 
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 )
 
 // ManifestFlags holds the flags that name the manifests a command reads.
@@ -58,4 +59,11 @@ func (scope *Scope) Plans(session app.Session, flags ManifestFlags, options mani
 	}
 
 	return plans, nil
+}
+
+// Warn writes warnings to the diagnostics stream, one notice each.
+func (scope *Scope) Warn(warnings ...string) {
+	for _, warning := range warnings {
+		scope.Note(notice.Warning(scope.Theme, warning).Render(scope.Width))
+	}
 }

@@ -1,0 +1,24 @@
+$ unifi networks create Lab --vlan 50 --subnet 192.168.50.1/24 --enabled false
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `--enabled` is a switch: write `--enabled=false`.
+
+  Advice:
+    • A switch takes its value after an equals sign, not as a separate word; `--enabled` alone means
+      true.
+    • Run `unifi networks create --help` for examples.
+
+$ unifi networks create Lab --vlan 50 --subnet 192.168.50.1/24 --enabled=false
+exit: 0
+--- stdout ---
+✓ Created the network "Lab".
+  → Inspect it with `unifi networks describe Lab`.
+--- stderr ---
+
+$ unifi networks get Lab
+exit: 0
+--- stdout ---
+NAME  VLAN  MANAGEMENT  SUBNET           ENABLED
+Lab     50  Gateway     192.168.50.1/24  no
+--- stderr ---

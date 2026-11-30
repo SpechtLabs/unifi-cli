@@ -74,16 +74,22 @@ type Device struct {
 	// Clients is the number of clients connected to the device.
 	Clients int `json:"clients" yaml:"clients"`
 
-	// TxBytes is the total number of bytes transmitted.
+	// TxBytes is the total number of bytes the device sent on toward its
+	// clients: their download. Every Tx and Rx in this API counts from the
+	// network equipment's side, never from the client's, so Tx is "down"
+	// for clients and access ports and "up" on a WAN.
 	TxBytes int64 `json:"txBytes" yaml:"txBytes"`
 
-	// RxBytes is the total number of bytes received.
+	// RxBytes is the total number of bytes the device took from its
+	// clients: their upload.
 	RxBytes int64 `json:"rxBytes" yaml:"rxBytes"`
 
-	// TxRateBps is the current transmit rate in bits per second.
+	// TxRateBps is the current rate toward the clients (download) in bits
+	// per second.
 	TxRateBps int64 `json:"txRateBps" yaml:"txRateBps"`
 
-	// RxRateBps is the current receive rate in bits per second.
+	// RxRateBps is the current rate from the clients (upload) in bits per
+	// second.
 	RxRateBps int64 `json:"rxRateBps" yaml:"rxRateBps"`
 
 	// Uplink describes the connection toward the gateway. Nil on the gateway
@@ -173,16 +179,18 @@ type Port struct {
 	// Uplink reports whether the port is the device's uplink.
 	Uplink bool `json:"uplink" yaml:"uplink"`
 
-	// TxBytes is the total number of bytes transmitted.
+	// TxBytes is the total number of bytes the device sent out of the port,
+	// toward whatever is plugged in: the download of a client on the port.
+	// On the device's uplink port it is what goes up toward the gateway.
 	TxBytes int64 `json:"txBytes" yaml:"txBytes"`
 
-	// RxBytes is the total number of bytes received.
+	// RxBytes is the total number of bytes the device received on the port.
 	RxBytes int64 `json:"rxBytes" yaml:"rxBytes"`
 
-	// TxRateBps is the current transmit rate in bits per second.
+	// TxRateBps is the current rate out of the port in bits per second.
 	TxRateBps int64 `json:"txRateBps" yaml:"txRateBps"`
 
-	// RxRateBps is the current receive rate in bits per second.
+	// RxRateBps is the current rate into the port in bits per second.
 	RxRateBps int64 `json:"rxRateBps" yaml:"rxRateBps"`
 
 	// ConnectedTo names the client or device seen on the port, when known.

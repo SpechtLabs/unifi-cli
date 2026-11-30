@@ -198,13 +198,15 @@ var _ = Describe("Ports", func() {
 		It("disables and enables a range of ports", func() {
 			DeferCleanup(func() { cli.run("ports", "enable", coreSwitch, "14-16") })
 
-			By("asking for confirmation")
-			unconfirmed := cli.run("ports", "disable", coreSwitch, "14-16")
+			By("asking for confirmation when a port in the range has something connected")
+			unconfirmed := cli.run("ports", "disable", coreSwitch, "12-14")
 			Expect(unconfirmed).To(exitWith(1))
-			Expect(port(cli, "15").Enabled).To(BeTrue())
+			Expect(unconfirmed.stderr).To(ContainSubstring("--yes"))
+			Expect(port(cli, "12").Enabled).To(BeTrue(), "the port that powers the intercom stays on")
+			Expect(port(cli, "14").Enabled).To(BeTrue())
 
-			By("disabling a range")
-			disable := cli.run("ports", "disable", coreSwitch, "14-16", "--yes")
+			By("disabling a range of ports without link, which cuts nothing off and needs no confirmation")
+			disable := cli.run("ports", "disable", coreSwitch, "14-16")
 			Expect(disable).To(succeed())
 			Expect(disable.stdout).To(ContainSubstring("Disabled ports 14-16 of Core Switch."))
 

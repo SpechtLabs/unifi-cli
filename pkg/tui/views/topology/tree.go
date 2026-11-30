@@ -36,7 +36,7 @@ func internetBranch(topologyTheme theme.Theme, site Site, connected []*topology.
 		facts = append(facts, fmt.Sprintf("%s %s %s (%s)", wan.Name, wan.ISP, wan.IP, wanState(wan)))
 	}
 
-	root.Suffix = strings.Join(facts, " · ")
+	root.Suffix = strings.Join(facts, topologyTheme.Glyphs.Between())
 
 	for _, gateway := range connected {
 		root.Children = append(root.Children, deviceBranch(topologyTheme, gateway, options))
@@ -49,7 +49,7 @@ func internetBranch(topologyTheme theme.Theme, site Site, connected []*topology.
 func deviceBranch(topologyTheme theme.Theme, node *topology.Node, options Options) tree.Node {
 	device := node.Device
 
-	suffix := joinFacts(linkLabel(node.Link), nodeFlow(topologyTheme.Glyphs, node), device.Model, joinFacts(deviceFacts(device)...))
+	suffix := joinFacts(topologyTheme.Glyphs, linkLabel(topologyTheme.Glyphs, node.Link), nodeFlow(topologyTheme.Glyphs, node), device.Model, joinFacts(topologyTheme.Glyphs, deviceFacts(device)...))
 
 	branch := tree.Node{Label: device.Name, Tone: deviceTone(device.State), Suffix: suffix}
 	devices, clients := split(node)
@@ -70,7 +70,7 @@ func deviceBranch(topologyTheme theme.Theme, node *topology.Node, options Option
 
 		branch.Children = append(branch.Children, tree.Node{
 			Label:  client.Client.Name,
-			Suffix: joinFacts(linkLabel(client.Link), nodeFlow(topologyTheme.Glyphs, client), client.Client.IP),
+			Suffix: joinFacts(topologyTheme.Glyphs, linkLabel(topologyTheme.Glyphs, client.Link), nodeFlow(topologyTheme.Glyphs, client), client.Client.IP),
 		})
 	}
 
@@ -78,7 +78,7 @@ func deviceBranch(topologyTheme theme.Theme, node *topology.Node, options Option
 }
 
 // joinFacts joins the facts that are not empty.
-func joinFacts(facts ...string) string {
+func joinFacts(glyphs theme.Glyphs, facts ...string) string {
 	kept := make([]string, 0, len(facts))
 
 	for _, fact := range facts {
@@ -87,5 +87,5 @@ func joinFacts(facts ...string) string {
 		}
 	}
 
-	return strings.Join(kept, " · ")
+	return strings.Join(kept, glyphs.Between())
 }

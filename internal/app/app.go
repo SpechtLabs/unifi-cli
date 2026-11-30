@@ -10,6 +10,8 @@
 //	options.go   the functional options and their production defaults
 //	session.go   turning a context into a connected client and a site
 //	theme.go     resolving the theme and color scheme
+//	cache.go     what is cached about controllers, and for how long
+//	lazylog.go   opening the application log on the first record
 //	defaults.go  the production implementations plugged in by default
 package app
 
@@ -26,6 +28,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/credential"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
 
 // Build identifies the running binary.
@@ -49,11 +52,23 @@ type App struct {
 	fileLoaded bool
 	closers    []func(context.Context)
 
+	// secrets memoizes the secrets read from the credential store, so that
+	// a command asks the OS keychain at most once per account.
+	secrets map[string]credential.Secret
+
+	// cacheDisabled is set by --no-cache.
+	cacheDisabled bool
+
+	// scheme memoizes the detected color scheme of the terminal.
+	scheme         theme.Scheme
+	schemeDetected bool
+
 	// logLevel is the level of the application log when the app opened the
 	// log itself; logLevelFixed tells that the environment set it.
 	logLevel      *slog.LevelVar
 	logLevelFixed bool
 	tracing       trace.TracerProvider
+	tracingOnce   sync.Once
 }
 
 // New wires an application. Every collaborator has a production default, so
@@ -103,6 +118,20 @@ func (app *App) ConfigLocation() string {
 
 // Config returns the configuration, loading it on first use.
 func (app *App) Config(ctx context.Context) (config.File, humane.Error) {
+	file, loadErr := app.loadConfig(ctx)
+	if loadErr != nil {
+		return config.File{}, loadErr
+	}
+
+	// Tracing is set up by whoever loads the configuration first, with the
+	// context of that caller; later calls find it done.
+	app.startTracing(ctx, file.Preferences.Telemetry.OTLPEndpoint)
+
+	return file, nil
+}
+
+// loadConfig returns the configuration, reading it once.
+func (app *App) loadConfig(ctx context.Context) (config.File, humane.Error) {
 	app.mu.Lock()
 	defer app.mu.Unlock()
 
@@ -128,10 +157,15 @@ func (app *App) SaveConfig(ctx context.Context, file config.File) humane.Error {
 	}
 
 	app.mu.Lock()
-	defer app.mu.Unlock()
-
 	app.file, app.fileLoaded = file, true
+	app.secrets = nil
 	app.applyLogLevel(file.Preferences.Log.Level)
+	app.mu.Unlock()
+
+	// A changed configuration may point at other controllers, accounts or
+	// sites: what was cached about them is dropped rather than reasoned
+	// about.
+	app.InvalidateCache(ctx)
 
 	return nil
 }

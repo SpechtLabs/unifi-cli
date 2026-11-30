@@ -41,6 +41,8 @@ func newGetCommand(opts *options) *cobra.Command {
 				return scopeErr
 			}
 
+			defer scope.Working("Listing consoles").Stop()
+
 			resolved, consoles, listErr := list(scope, opts.application)
 			if listErr != nil {
 				return listErr

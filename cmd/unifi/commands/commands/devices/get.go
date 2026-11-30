@@ -47,7 +47,7 @@ func newGetCommand(opts *options) *cobra.Command {
 			"version; `--output wide` shows the version the update installs.\n\n" +
 			"Narrow the list with the shortcut flags or with --filter, which takes\n" +
 			"comma-separated terms such as `type=switch,cpuPercent>50` or a bare word\n" +
-			"that matches any text field. Fields: " + strings.Join(query.DeviceFields(), ", ") + ".\n" +
+			"that matches any text field. Fields:\n\n" + support.FieldList(query.DeviceFields()) + "\n\n" +
 			"`uptime` takes a duration, as in `uptime<7d`; `uptimeSeconds` is the same\n" +
 			"in plain seconds, as JSON and YAML output carry it.",
 		Example: "  unifi devices get\n" +
@@ -66,7 +66,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	}
 
 	flags := cmd.Flags()
-	flags.StringVarP(&cfg.filter, "filter", "f", "", "filter expression, such as 'type=switch,cpuPercent>50'")
+	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'type=switch,cpuPercent>50'")
 	flags.StringVar(&cfg.sort, "sort", "", "sort key: "+strings.Join(query.DeviceSortKeys(), ", "))
 	flags.BoolVar(&cfg.reverse, "reverse", false, "reverse the sort order")
 	flags.IntVar(&cfg.limit, "limit", 0, "show at most this many devices")
@@ -78,7 +78,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	cmd.MarkFlagsMutuallyExclusive("offline", "pending")
 	_ = cmd.RegisterFlagCompletionFunc("sort", completion.Fixed(query.DeviceSortKeys()...))
 	_ = cmd.RegisterFlagCompletionFunc("type", completion.Fixed(deviceTypes()...))
-	_ = cmd.RegisterFlagCompletionFunc("filter", completion.None)
+	_ = cmd.RegisterFlagCompletionFunc("filter", completion.Filter(query.DeviceFields()))
 	_ = cmd.RegisterFlagCompletionFunc("limit", completion.None)
 
 	return cmd
@@ -89,6 +89,10 @@ func runGet(cmd *cobra.Command, cfg *getConfig, args []string) error {
 	scope, scopeErr := support.Begin(cmd, cfg.application)
 	if scopeErr != nil {
 		return scopeErr
+	}
+
+	if limitErr := support.CheckLimit(cfg.limit, "devices"); limitErr != nil {
+		return limitErr
 	}
 
 	wanted, typeErr := parseDeviceType(cfg.deviceType)
@@ -110,7 +114,7 @@ func runGet(cmd *cobra.Command, cfg *getConfig, args []string) error {
 		}
 
 		return scope.Emit(device, func() string {
-			return devicesview.List(scope.Theme, []api.Device{device}, scope.Width, viewOptions)
+			return scope.Table(devicesview.Table(scope.Theme, []api.Device{device}, viewOptions))
 		})
 	}
 
@@ -120,7 +124,7 @@ func runGet(cmd *cobra.Command, cfg *getConfig, args []string) error {
 	}
 
 	return scope.Emit(selected, func() string {
-		return devicesview.List(scope.Theme, selected, scope.Width, viewOptions)
+		return scope.Table(devicesview.Table(scope.Theme, selected, viewOptions))
 	})
 }
 

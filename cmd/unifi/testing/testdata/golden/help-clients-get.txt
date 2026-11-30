@@ -5,7 +5,19 @@ List the clients connected to the site.
 
 Narrow the list with the shortcut flags or with --filter, which takes
 comma-separated terms such as `type=WIRELESS,signalDbm<-70` or a bare word
-that matches any text field. Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name, network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type, uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+that matches any text field. Fields:
+
+  band              blocked           channel           connectedAt
+  experience        guest             hostname          id
+  ip                mac               name              network
+  online            rxBytes           rxRateBps         signalDbm
+  ssid              txBytes           txRateBps         type
+  uplinkDeviceMac   uplinkDeviceName  uplinkPortIdx     vendor
+  vlan
+
+Sorting by signal, usage or connection time adds that column to the
+table. Clients that are blocked are listed after the others, and on a
+terminal a last line counts what is listed.
 
 Usage:
   unifi clients get [client] [flags]
@@ -23,7 +35,7 @@ Examples:
 
 Flags:
       --blocked          only blocked clients
-  -f, --filter string    filter expression, such as 'type=WIRELESS,signalDbm<-70'
+      --filter string    filter expression, such as 'type=WIRELESS,signalDbm<-70'
       --guests           only guests
   -h, --help             help for get
       --limit int        show at most this many clients
@@ -36,7 +48,8 @@ Flags:
 Global Flags:
       --color-scheme string   color scheme: auto, dark or light
       --context string        context to use instead of the current one
-  -o, --output string         output format: text, wide, json, yaml
+      --no-cache              ask the controller for everything instead of using cached answers
+  -o, --output string         output format: text, wide, json, yaml (table is another name for text)
   -s, --site string           site to act on instead of the context's default site
       --theme string          theme to render with instead of the configured one
 --- stderr ---

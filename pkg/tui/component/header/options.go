@@ -19,11 +19,6 @@ type options struct {
 // Option configures a Header.
 type Option func(*options)
 
-// WithProduct sets the product mark. The default is "UniFi".
-func WithProduct(product string) Option {
-	return func(options *options) { options.product = product }
-}
-
 // WithApplication sets the application name shown after the product mark.
 // The default is "Network".
 func WithApplication(application string) Option {

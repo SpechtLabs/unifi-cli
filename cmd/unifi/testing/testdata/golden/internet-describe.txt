@@ -1,7 +1,7 @@
 $ unifi internet describe 'Nordlicht Fiber'
 exit: 0
 --- stdout ---
-Nordlicht Fiber   Internet    internal API 
+Nordlicht Fiber · Internet   internal API 
 
 Site                                                    Default
 ID                                                      a5bc378aa73fc30e6e3e78a1

@@ -1,14 +1,13 @@
-Babysitter   Voucher
+Babysitter · Voucher
 
-Site                  Default
-ID                    c1
+Site     Default
+ID       c1
 
-Spec
-authorizedGuestLimit  1
-timeLimitMinutes      480
+Voucher
+Code     77203-16495
+Grants   8h
+Guests   0 of 1
+Expired  yes
 
-Status
-authorizedGuestCount  0
-code                  7720316495
-createdAt             2026-03-09T20:30:00Z
-expired               true
+Timeline
+Created  2026-03-09 20:30:00

@@ -32,10 +32,73 @@ func TestGet(t *testing.T) {
 			rejects: []string{"UPLINK", "NETWORK", "Camera …"},
 		},
 		{
-			name:    "wide shows everything in full, however narrow the terminal",
-			columns: "80",
+			name:  "wide shows everything in full when the output is not a terminal",
+			args:  []string{"clients", "get", "--output", "wide"},
+			wants: []string{"UPLINK", "MAC", "VENDOR", "SIGNAL", "USAGE", "CONNECTED", "Camera Front Door", "Core Switch #26"},
+		},
+		{
+			name:    "wide on a terminal fits the width, names stay whole",
+			columns: "100",
 			args:    []string{"clients", "get", "--output", "wide"},
-			wants:   []string{"UPLINK", "MAC", "VENDOR", "SIGNAL", "USAGE", "CONNECTED", "Camera Front Door", "Core Switch #26"},
+			wants:   []string{"NAME", "CONNECTION", "Camera Front Door", "Pixel 9 Pro (WireGuard)"},
+			rejects: []string{"MAC", "Camera …"},
+		},
+		{
+			name:  "sorting by a column the table does not show adds it",
+			args:  []string{"clients", "get", "--sort", "usage", "--limit", "3"},
+			wants: []string{"USAGE", "TB"},
+		},
+		{
+			name:    "sorting by a column the table shows adds nothing",
+			args:    []string{"clients", "get", "--sort", "name", "--limit", "3"},
+			wants:   []string{"NAME"},
+			rejects: []string{"USAGE", "SIGNAL"},
+		},
+		{
+			name:    "a pipe gets the table alone, without the count line",
+			args:    []string{"clients", "get"},
+			wants:   []string{"NAME"},
+			rejects: []string{"1 blocked", "clients ·", " clients"},
+		},
+		{
+			name:    "a pipe with COLUMNS set is still a pipe",
+			columns: "140",
+			args:    []string{"clients", "get", "--limit", "2"},
+			wants:   []string{"NAME"},
+			rejects: []string{"2 clients", "clients ·"},
+		},
+		{
+			name:    "wide into a pipe has no count line either",
+			args:    []string{"clients", "get", "--limit", "2", "-o", "wide"},
+			wants:   []string{"NAME", "MAC"},
+			rejects: []string{"2 clients"},
+		},
+		{
+			name:     "a negative limit",
+			args:     []string{"clients", "get", "--limit", "-1"},
+			wantCode: 1,
+			wants:    []string{"`--limit -1` is not a number of clients."},
+		},
+		{
+			name:     "a network that does not exist",
+			args:     []string{"clients", "get", "--network", "nope"},
+			wantCode: 1,
+			wants:    []string{`There is no network named "nope".`, "Use one of:", "IoT", "Trusted", "unifi networks get"},
+		},
+		{
+			name:  "a network that exists, in any case",
+			args:  []string{"clients", "get", "--network", "iot"},
+			wants: []string{"NAME", "IoT"},
+		},
+		{
+			name:  "a network without clients is an empty list, not an error",
+			args:  []string{"clients", "get", "--network", "Management", "--wireless"},
+			wants: []string{"No clients match."},
+		},
+		{
+			name:     "the filter has no short flag",
+			args:     []string{"clients", "get", "-f", "name=NAS"},
+			wantCode: 1,
 		},
 		{
 			name:    "filter by a number",
@@ -124,7 +187,7 @@ func TestFiltersAreValidatedEverywhere(t *testing.T) {
 		},
 		{
 			name:  "events, a bare empty value",
-			args:  []string{"events", "get", "-f", "subject="},
+			args:  []string{"events", "get", "--filter", "subject="},
 			wants: []string{"The filter term `subject=` cannot be applied.", "`subject=\"\"`"},
 		},
 	}
@@ -152,6 +215,45 @@ func TestGetStructured(t *testing.T) {
 	for _, client := range wireless {
 		if client.Type != api.ClientWireless {
 			t.Errorf("--wireless listed the %s client %q", client.Type, client.Name)
+		}
+	}
+}
+
+func TestBlockedClientsComeLast(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	var listed []api.Client
+
+	decode(t, run(t, env, "clients", "get", "-o", "json"), &listed)
+
+	seenBlocked := false
+
+	for _, client := range listed {
+		if client.Blocked {
+			seenBlocked = true
+
+			continue
+		}
+
+		if seenBlocked {
+			t.Fatalf("%q is listed after a blocked client; blocked clients should come last", client.Name)
+		}
+	}
+
+	if !seenBlocked {
+		t.Fatalf("the fixture has no blocked client to tell apart")
+	}
+
+	// An explicit order is the user's and stays as asked.
+	var sorted []api.Client
+
+	decode(t, run(t, env, "clients", "get", "--sort", "name", "-o", "json"), &sorted)
+
+	for index := 1; index < len(sorted); index++ {
+		if strings.ToLower(sorted[index-1].Name) > strings.ToLower(sorted[index].Name) {
+			t.Errorf("--sort name is not in name order at %q", sorted[index].Name)
 		}
 	}
 }

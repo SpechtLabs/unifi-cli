@@ -47,7 +47,6 @@ func TestRender(t *testing.T) {
 		{name: "mirror", theme: tuitest.Theme(), width: 60, height: 10, options: []graph.Option{download, upload, graph.WithAxis(true), graph.WithLabelFormatter(rate)}},
 		{name: "mirror-odd", theme: tuitest.Theme(), width: 40, height: 5, options: []graph.Option{download, upload}},
 		{name: "fixed-max", theme: tuitest.Theme(), width: 60, height: 6, options: []graph.Option{download, graph.WithMax(2e9), graph.WithAxis(true), graph.WithLabelFormatter(rate)}},
-		{name: "flat-color", theme: tuitest.Theme(), width: 40, height: 4, options: []graph.Option{download, graph.WithoutGradient(true), graph.WithSeries(3)}},
 		{name: "short-series", theme: tuitest.Theme(), width: 40, height: 4, options: []graph.Option{graph.WithValues(1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4), graph.WithAxis(true)}},
 		{name: "single-row", theme: tuitest.Theme(), width: 40, height: 1, options: []graph.Option{download, upload}},
 		{name: "idle", theme: tuitest.Theme(), width: 30, height: 3, options: []graph.Option{graph.WithValues(0, 0, 0, 0), graph.WithAxis(true)}},
@@ -137,4 +136,12 @@ func TestWidth(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

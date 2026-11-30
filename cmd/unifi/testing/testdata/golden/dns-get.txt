@@ -2,12 +2,12 @@ $ unifi dns get
 exit: 0
 --- stdout ---
 DOMAIN                    TYPE            VALUE           TTL  ENABLED
-home-assistant.home.arpa  A_RECORD        192.168.40.20  3600  yes
-lake.home.arpa            FORWARD_DOMAIN  192.168.50.1      -  yes
-nas.home.arpa             A_RECORD        192.168.40.10  3600  yes
-nas.home.arpa             AAAA_RECORD     fd00:40::10    3600  yes
-photos.home.arpa          CNAME_RECORD    nas.home.arpa  3600  yes
-printer.home.arpa         A_RECORD        192.168.10.40  3600  yes
-pve1.home.arpa            A_RECORD        192.168.40.11  3600  yes
-pve2.home.arpa            A_RECORD        192.168.40.12  3600  yes
+home-assistant.home.arpa  A               192.168.40.20  3600  yes
+lake.home.arpa            Forward domain  192.168.50.1      -  yes
+nas.home.arpa             A               192.168.40.10  3600  yes
+nas.home.arpa             AAAA            fd00:40::10    3600  yes
+photos.home.arpa          CNAME           nas.home.arpa  3600  yes
+printer.home.arpa         A               192.168.10.40  3600  yes
+pve1.home.arpa            A               192.168.40.11  3600  yes
+pve2.home.arpa            A               192.168.40.12  3600  yes
 --- stderr ---

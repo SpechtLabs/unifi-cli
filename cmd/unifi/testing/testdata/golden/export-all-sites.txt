@@ -4,7 +4,6 @@ exit: 0
 # unifi-cli export
 # Sites:      Default, Lake House
 # Controller: udm (UniFi Network 10.0.160)
-# Exported:   2026-03-14T20:30:00Z
 # Objects:    8
 #
 # Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.

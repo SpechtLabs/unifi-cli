@@ -69,10 +69,16 @@ appended to the file it belongs in.
 unifi prompt init starship >> ~/.config/starship.toml
 unifi prompt init zsh >> ~/.zshrc
 unifi prompt init bash >> ~/.bashrc
-unifi prompt init fish > ~/.config/fish/functions/fish_right_prompt.fish
+unifi prompt init fish >> ~/.config/fish/config.fish
 unifi prompt init oh-my-posh
 unifi prompt init powershell | Out-File -Append $PROFILE
 ```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `-y`, `--yes` | do not ask for confirmation; accepted by every command that changes something |
 
 ## unifi prompt show
 
@@ -123,6 +129,7 @@ These flags are accepted by every command.
 | --- | --- |
 | `--color-scheme <string>` | color scheme: auto, dark or light |
 | `--context <string>` | context to use instead of the current one |
-| `-o`, `--output <string>` | output format: text, wide, json, yaml |
+| `--no-cache` | ask the controller for everything instead of using cached answers |
+| `-o`, `--output <string>` | output format: text, wide, json, yaml (table is another name for text) |
 | `-s`, `--site <string>` | site to act on instead of the context's default site |
 | `--theme <string>` | theme to render with instead of the configured one |

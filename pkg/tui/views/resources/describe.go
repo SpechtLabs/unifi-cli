@@ -17,9 +17,14 @@ import (
 // Labels are the spec's own field names and section titles their paths, so
 // that every field can be addressed with `set --set` as shown.
 func Describe(describeTheme theme.Theme, descriptor resource.Descriptor, manifest api.Manifest, width int, options Options) string {
-	badges := []string{
-		describeTheme.Title().Render(manifest.Metadata.Name),
-		status.Badge(describeTheme, string(descriptor.Kind), theme.TonePrimary),
+	separator := describeTheme.Style(theme.ToneMuted).Render(" " + describeTheme.Glyphs.Separator + " ")
+	heading := describeTheme.Title().Render(manifest.Metadata.Name) + separator +
+		describeTheme.Style(theme.ToneMuted).Render(string(descriptor.Kind))
+
+	badges := []string{heading}
+
+	if systemDefined(manifest) {
+		badges = append(badges, status.Badge(describeTheme, "system defined", theme.ToneInfo))
 	}
 
 	if descriptor.Internal() {
@@ -31,9 +36,14 @@ func Describe(describeTheme theme.Theme, descriptor resource.Descriptor, manifes
 		keyvalue.Toned("ID", manifest.Metadata.ID, theme.ToneMuted),
 	}
 
-	references := pathReferences(descriptor, options)
-	sections := specSections(manifest.Spec, descriptor.NameField, references)
-	sections = appendSections(sections, "Status", "", manifest.Status, nil)
+	// The kinds people look at most are laid out in words; every other
+	// kind lists its fields under the paths `set` takes. The complete
+	// spec, as the controller spells it, is `--output yaml` either way.
+	sections := curatedSections(describeTheme.Glyphs, descriptor, manifest, options)
+	if sections == nil {
+		sections = specSections(manifest.Spec, descriptor.NameField, pathReferences(descriptor, options))
+		sections = appendSections(sections, "Status", "", statusFields(manifest.Status), nil)
+	}
 
 	body := keyvalue.New(describeTheme,
 		keyvalue.WithPairs(envelope...),
@@ -42,6 +52,27 @@ func Describe(describeTheme theme.Theme, descriptor resource.Descriptor, manifes
 	).Render(width)
 
 	return layout.Rows(1, layout.Flow(width, 2, badges...), body)
+}
+
+// systemDefined reports whether the controller created the object itself.
+func systemDefined(manifest api.Manifest) bool {
+	origin, _ := Lookup(manifest.Status, "metadata.origin")
+
+	return origin == "SYSTEM_DEFINED"
+}
+
+// statusFields returns the status without the controller's bookkeeping,
+// which the header already says in words.
+func statusFields(fields map[string]any) map[string]any {
+	shown := make(map[string]any, len(fields))
+
+	for key, value := range fields {
+		if key != "metadata" {
+			shown[key] = value
+		}
+	}
+
+	return shown
 }
 
 // pathReferences maps the spec paths that hold references to their

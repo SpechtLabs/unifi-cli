@@ -2,7 +2,7 @@ $ unifi port-forwards get
 exit: 0
 --- stdout ---
 NAME                      PROTOCOL  WAN PORT  FORWARD TO     PORT   ENABLED
-HTTPS to reverse proxy    tcp       443       192.168.40.11  443    yes
-Minecraft                 tcp_udp   25565     192.168.40.30  25565  no
-WireGuard to Proxmox lab  udp       51821     192.168.40.12  51820  yes
+HTTPS to reverse proxy    TCP       443       192.168.40.11  443    yes
+Minecraft                 TCP/UDP   25565     192.168.40.30  25565  no
+WireGuard to Proxmox lab  UDP       51821     192.168.40.12  51820  yes
 --- stderr ---

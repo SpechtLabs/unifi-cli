@@ -339,6 +339,10 @@ func (model *Model) executed(result shell.Result) tea.Cmd {
 		model.options.report(saveErr)
 	}
 
+	if result.Clear {
+		commands = append(commands, tea.ClearScreen)
+	}
+
 	if result.Quit {
 		model.quitting = true
 		return tea.Sequence(append(commands, tea.Quit)...)

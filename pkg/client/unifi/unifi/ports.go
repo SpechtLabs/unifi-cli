@@ -33,6 +33,10 @@ func isMissing(err error) bool {
 // controller replaces that list as a whole, so the update reads the current
 // overrides, changes the entry of the one port and writes all of them back.
 func (client *Client) SetPort(ctx context.Context, site api.Site, device api.Device, portIdx int, patch api.PortPatch) humane.Error {
+	// The overrides read here are written back as a whole, so they must be
+	// the controller's current ones and not a remembered response.
+	client.transport.Invalidate()
+
 	wire, err := client.legacyDeviceOf(ctx, site, device)
 	if err != nil {
 		return err
@@ -238,10 +242,9 @@ func (client *Client) resolveName(ctx context.Context, site api.Site, path, noun
 
 // CyclePort implements unifi.Client.
 func (client *Client) CyclePort(ctx context.Context, site api.Site, device api.Device, portIdx int) humane.Error {
-	err := client.cycleOfficial(ctx, site, device, portIdx)
+	err := client.cycleOfficial(optional(ctx), site, device, portIdx)
 	if err != nil && isMissing(err) {
-		client.logger.WarnContext(ctx, "official port action unavailable, using the internal API",
-			"device", device.Name, "port", portIdx)
+		client.degraded(ctx, err, "the official port action", "the internal API")
 
 		body := command("power-cycle", device.MAC)
 		body["port_idx"] = portIdx

@@ -7,10 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
-	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -20,22 +16,9 @@ import (
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
 )
 
-// The permissions of the configuration file and its directory: the file
-// names accounts and controllers, so only the owner may read it.
-const (
-	filePermissions      = 0o600
-	directoryPermissions = 0o700
-)
-
 // rejectedSuffix is appended to the configuration file's name to keep an
 // edit that failed validation.
 const rejectedSuffix = ".rejected"
-
-// The environment variables naming the user's editor, most specific first.
-const (
-	envVisual = "VISUAL"
-	envEditor = "EDITOR"
-)
 
 // newEditCommand returns `unifi config edit`.
 func newEditCommand(opts *options) *cobra.Command {
@@ -44,9 +27,10 @@ func newEditCommand(opts *options) *cobra.Command {
 		Short: "Open the configuration file in your editor",
 		Long: "Open the configuration file in your editor and validate it when the\n" +
 			"editor exits.\n\n" +
-			"The editor is taken from $VISUAL, then $EDITOR, and falls back to vi. An\n" +
-			"edit that does not validate is not kept: the previous file is restored,\n" +
-			"the error is shown, and the rejected text is saved next to the file with\n" +
+			"The editor is taken from $VISUAL, then $EDITOR, and falls back to vi. You\n" +
+			"edit a copy: the configuration file is replaced, in one step, only when\n" +
+			"the copy validates. Otherwise the file stays as it was, the error is\n" +
+			"shown, and the rejected text is saved next to the file with\n" +
 			"the suffix " + rejectedSuffix + " so nothing you typed is lost. When no\n" +
 			"configuration file exists yet, the commented starter configuration of\n" +
 			"`unifi config init` is opened.",
@@ -59,8 +43,9 @@ func newEditCommand(opts *options) *cobra.Command {
 	}
 }
 
-// runEdit opens the editor on the configuration file and keeps the result
-// only when it validates.
+// runEdit opens the editor on a copy of the configuration file and replaces
+// the file, in one step, only when the edited copy validates. The live file
+// is never half-written and never holds a configuration that does not load.
 func runEdit(cmd *cobra.Command, opts *options) error {
 	scope, scopeErr := support.Begin(cmd, opts.application)
 	if scopeErr != nil {
@@ -69,36 +54,34 @@ func runEdit(cmd *cobra.Command, opts *options) error {
 
 	path := opts.configFile
 
-	original, existed, readErr := readConfig(path)
+	before, existed, readErr := readConfig(path)
 	if readErr != nil {
 		return readErr
 	}
 
-	before := original
 	if !existed {
 		before = []byte(starter(currentOrDefault(scope.Context(), opts.application)))
-
-		if writeErr := writeConfig(path, before); writeErr != nil {
-			return writeErr
-		}
 	}
 
-	if editErr := opts.editor(scope.Context(), cmd, path); editErr != nil {
-		restore(path, original, existed)
+	draft, draftErr := writeDraft(before)
+	if draftErr != nil {
+		return draftErr
+	}
 
+	defer func() { _ = os.Remove(draft) }()
+
+	if editErr := opts.editor(scope.Context(), cmd, draft); editErr != nil {
 		return humane.Wrap(editErr, "The editor did not exit cleanly, so the configuration was left unchanged.",
 			"Set $VISUAL or $EDITOR to the editor to use, for example `EDITOR=nano unifi config edit`.",
 			"Editors that return immediately need a wait flag, such as `code --wait`.")
 	}
 
-	edited, _, rereadErr := readConfig(path)
+	edited, _, rereadErr := readConfig(draft)
 	if rereadErr != nil {
 		return rereadErr
 	}
 
 	if bytes.Equal(edited, before) {
-		restore(path, original, existed)
-
 		return scope.Done("The configuration was not changed.")
 	}
 
@@ -106,16 +89,39 @@ func runEdit(cmd *cobra.Command, opts *options) error {
 		rejected := path + rejectedSuffix
 		advice := []string{"Run `unifi config edit` again to retry."}
 
-		if keepErr := os.WriteFile(rejected, edited, filePermissions); keepErr == nil {
+		if keepErr := support.ReplaceFile(rejected, edited); keepErr == nil {
 			advice = append(advice, fmt.Sprintf("Your rejected edit was kept in %s.", rejected))
 		}
 
-		restore(path, original, existed)
+		return humane.Wrap(parseErr, "The edited configuration is not valid, so the configuration was left as it was.", advice...)
+	}
 
-		return humane.Wrap(parseErr, "The edited configuration is not valid, so the previous one was restored.", advice...)
+	if replaceErr := support.ReplaceFile(path, edited); replaceErr != nil {
+		return replaceErr
 	}
 
 	return scope.Done("Saved the configuration to %s.", path)
+}
+
+// writeDraft stores the text the editor opens in a temporary file that only
+// the user can read.
+func writeDraft(content []byte) (string, humane.Error) {
+	draft, createErr := os.CreateTemp("", "unifi_config_*.yaml")
+	if createErr != nil {
+		return "", humane.Wrap(createErr, "A temporary file for the editor could not be created.",
+			"Check that the temporary directory ($TMPDIR) is writable.")
+	}
+
+	defer func() { _ = draft.Close() }()
+
+	if _, writeErr := draft.Write(content); writeErr != nil {
+		_ = os.Remove(draft.Name())
+
+		return "", humane.Wrap(writeErr, "The temporary file for the editor could not be written.",
+			"Check that the temporary directory ($TMPDIR) has free space.")
+	}
+
+	return draft.Name(), nil
 }
 
 // currentOrDefault returns the loaded configuration, or the default one when
@@ -145,66 +151,16 @@ func readConfig(path string) (data []byte, existed bool, failure humane.Error) {
 	return data, true, nil
 }
 
-// writeConfig writes the configuration file with owner-only permissions,
-// creating its directory.
-func writeConfig(path string, data []byte) humane.Error {
-	directory := filepath.Dir(path)
-	if mkdirErr := os.MkdirAll(directory, directoryPermissions); mkdirErr != nil {
-		return humane.Wrap(mkdirErr, fmt.Sprintf("The configuration directory %q could not be created.", directory),
-			"Check the permissions of the parent directory.")
-	}
-
-	if writeErr := os.WriteFile(path, data, filePermissions); writeErr != nil {
-		return humane.Wrap(writeErr, fmt.Sprintf("The configuration file %q could not be written.", path),
-			"Check the file's permissions and the free disk space.")
-	}
-
-	return nil
-}
-
-// restore puts the configuration file back the way it was before an edit.
-// It is best effort: the failure being reported is the more useful one.
-func restore(path string, original []byte, existed bool) {
-	if !existed {
-		_ = os.Remove(path)
-		return
-	}
-
-	_ = os.WriteFile(path, original, filePermissions)
-}
-
-// environmentEditor returns the Editor that runs the program named by
-// $VISUAL or $EDITOR, attached to the command's streams.
+// environmentEditor returns the Editor that runs the user's editor through
+// the launcher every command shares.
 func environmentEditor(application *app.App) Editor {
-	return func(ctx context.Context, cmd *cobra.Command, path string) error {
-		words := strings.Fields(editorCommand(application))
+	launch := support.EnvironmentEditor(application)
 
-		//nolint:gosec // G204: running the editor the user configured is the purpose of the command
-		process := exec.CommandContext(ctx, words[0], append(words[1:], path)...)
-		process.Stdin = cmd.InOrStdin()
-		process.Stdout = cmd.OutOrStdout()
-		process.Stderr = cmd.ErrOrStderr()
-
-		if runErr := process.Run(); runErr != nil {
-			return humane.Wrap(runErr, fmt.Sprintf("The editor `%s` failed.", strings.Join(words, " ")),
-				"Check that the editor is installed and on your PATH.")
+	return func(_ context.Context, cmd *cobra.Command, path string) error {
+		if launchErr := launch(cmd, path); launchErr != nil {
+			return launchErr
 		}
 
 		return nil
 	}
-}
-
-// editorCommand returns the user's editor command line.
-func editorCommand(application *app.App) string {
-	for _, variable := range []string{envVisual, envEditor} {
-		if value, set := application.LookupEnv(variable); set && strings.TrimSpace(value) != "" {
-			return value
-		}
-	}
-
-	if runtime.GOOS == "windows" {
-		return "notepad"
-	}
-
-	return "vi"
 }

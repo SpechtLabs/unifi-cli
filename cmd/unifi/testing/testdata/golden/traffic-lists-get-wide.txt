@@ -2,7 +2,7 @@ $ unifi traffic lists get -o wide
 exit: 0
 --- stdout ---
 NAME              TYPE            ITEMS                         ID
-Management Ports  PORTS           22, 8006, 8443                6e3044d6-01e3-4f00-aa6a-a0e3cfc3e1a8
-Media Servers     IPV4_ADDRESSES  192.168.40.10, 192.168.40.11  12fcb0ba-1dc9-4f9a-af47-74b9605d1268
-Web Ports         PORTS           80, 443, 8080-8090            73691df0-21c1-43a6-aaae-0e77649c6fb0
+Management Ports  Ports           22, 8006, 8443                6e3044d6-01e3-4f00-aa6a-a0e3cfc3e1a8
+Media Servers     IPv4 addresses  192.168.40.10, 192.168.40.11  12fcb0ba-1dc9-4f9a-af47-74b9605d1268
+Web Ports         Ports           80, 443, 8080-8090            73691df0-21c1-43a6-aaae-0e77649c6fb0
 --- stderr ---

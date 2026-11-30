@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/x509"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/spechtlabs/unifi-cli/pkg/mockcontroller"
+	"github.com/spechtlabs/unifi-cli/pkg/mockcontroller/cloud"
 )
 
 func freeAddress(t *testing.T) string {
@@ -195,5 +197,219 @@ func TestSelfSignedCertificate(t *testing.T) {
 
 	if leaf.NotAfter.Before(now.Add(360*24*time.Hour)) || leaf.NotBefore.After(now) {
 		t.Errorf("validity = %s to %s", leaf.NotBefore, leaf.NotAfter)
+	}
+}
+
+func TestHelpNeverPrintsConfiguredKeys(t *testing.T) {
+	t.Setenv(envAPIKey, "env-secret-full")
+	t.Setenv(envReadOnlyAPIKey, "env-secret-readonly")
+
+	var help bytes.Buffer
+
+	if runErr := run(t.Context(), []string{"--help"}, &help); runErr != nil {
+		t.Fatalf("run(--help) error = %v", runErr)
+	}
+
+	for _, secret := range []string{"env-secret-full", "env-secret-readonly"} {
+		if strings.Contains(help.String(), secret) {
+			t.Errorf("--help prints the key from the environment:\n%s", help.String())
+		}
+	}
+
+	for _, want := range []string{envAPIKey, envReadOnlyAPIKey, "127.0.0.1:8443"} {
+		if !strings.Contains(help.String(), want) {
+			t.Errorf("--help does not mention %q:\n%s", want, help.String())
+		}
+	}
+}
+
+func TestKeyResolution(t *testing.T) {
+	cases := []struct {
+		name         string
+		arguments    []string
+		envKey       string
+		envReadOnly  string
+		wantKey      string
+		wantReadOnly string
+	}{
+		{name: "nothing configured leaves the mock's defaults"},
+		{name: "environment", envKey: "from-env", envReadOnly: "ro-env", wantKey: "from-env", wantReadOnly: "ro-env"},
+		{name: "flags win over the environment", arguments: []string{"--api-key", "from-flag", "--readonly-api-key", "ro-flag"}, envKey: "from-env", envReadOnly: "ro-env", wantKey: "from-flag", wantReadOnly: "ro-flag"},
+		{name: "a custom key alone configures no read-only key", arguments: []string{"--api-key", "own"}, wantKey: "own"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(envAPIKey, tc.envKey)
+			t.Setenv(envReadOnlyAPIKey, tc.envReadOnly)
+
+			parsed, parseErr := parse(tc.arguments, io.Discard)
+			if parseErr != nil {
+				t.Fatal(parseErr)
+			}
+
+			if parsed.apiKey != tc.wantKey || parsed.readOnlyAPIKey != tc.wantReadOnly || parsed.listen != "127.0.0.1:8443" {
+				t.Errorf("parsed = %q / %q on %q", parsed.apiKey, parsed.readOnlyAPIKey, parsed.listen)
+			}
+		})
+	}
+}
+
+func TestCustomKeyRetiresTheDemoReadOnlyKey(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name     string
+		settings settings
+		key      string
+		want     int
+	}{
+		{name: "defaults accept the demo keys", key: mockcontroller.DefaultAPIKey, want: 200},
+		{name: "defaults accept the demo read-only key", key: mockcontroller.DefaultReadOnlyAPIKey, want: 200},
+		{name: "custom key", settings: settings{apiKey: "own"}, key: "own", want: 200},
+		{name: "demo read-only key next to a custom key", settings: settings{apiKey: "own"}, key: mockcontroller.DefaultReadOnlyAPIKey, want: 401},
+		{name: "demo full key next to a custom key", settings: settings{apiKey: "own"}, key: mockcontroller.DefaultAPIKey, want: 401},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(newHandler(tc.settings, slog.New(slog.DiscardHandler)))
+			t.Cleanup(server.Close)
+
+			request, requestErr := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+mockcontroller.PathPrefix+"/integration/v1/sites", nil)
+			if requestErr != nil {
+				t.Fatal(requestErr)
+			}
+
+			request.Header.Set("X-API-KEY", tc.key)
+
+			response, doErr := server.Client().Do(request)
+			if doErr != nil {
+				t.Fatal(doErr)
+			}
+			defer response.Body.Close() //nolint:errcheck // test cleanup
+
+			if response.StatusCode != tc.want {
+				t.Errorf("status = %d, want %d", response.StatusCode, tc.want)
+			}
+		})
+	}
+}
+
+func TestServerHasFullTimeouts(t *testing.T) {
+	t.Parallel()
+
+	server := newServer(settings{listen: "127.0.0.1:0"}, slog.New(slog.DiscardHandler))
+
+	for name, timeout := range map[string]time.Duration{
+		"read header": server.ReadHeaderTimeout, "read": server.ReadTimeout, "write": server.WriteTimeout, "idle": server.IdleTimeout,
+	} {
+		if timeout <= 0 {
+			t.Errorf("the server has no %s timeout", name)
+		}
+	}
+}
+
+func TestSignInNeedsLoopbackOrOwnCredentials(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name     string
+		settings settings
+		user     string
+		password string
+		code     string
+		want     int
+	}{
+		{name: "loopback with the demo credentials", settings: settings{listen: "127.0.0.1:8443"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 200},
+		{name: "localhost", settings: settings{listen: "localhost:8443"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 200},
+		{name: "ipv6 loopback", settings: settings{listen: "[::1]:8443"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 200},
+		{name: "every interface with the demo credentials", settings: settings{listen: ":8443"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 403},
+		{name: "a LAN address with the demo credentials", settings: settings{listen: "192.168.1.10:8443"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 403},
+		{name: "a password alone is not enough", settings: settings{listen: ":8443", demoPassword: "own"}, user: cloud.DemoUsername, password: "own", code: cloud.DemoOneTimeCode, want: 403},
+		{name: "every interface with own credentials", settings: settings{listen: ":8443", demoUser: "me@example.org", demoPassword: "own", demoCode: "654321"}, user: "me@example.org", password: "own", code: "654321", want: 200},
+		{name: "own credentials retire the demo ones", settings: settings{listen: ":8443", demoPassword: "own", demoCode: "654321"}, user: cloud.DemoUsername, password: cloud.DemoPassword, code: cloud.DemoOneTimeCode, want: 401},
+		{name: "own credentials with the wrong code", settings: settings{listen: "127.0.0.1:8443", demoPassword: "own", demoCode: "654321"}, user: cloud.DemoUsername, password: "own", code: cloud.DemoOneTimeCode, want: 401},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(newHandler(tc.settings, slog.New(slog.DiscardHandler)))
+			t.Cleanup(server.Close)
+
+			body := fmt.Sprintf(`{"user":%q,"password":%q,"token":%q}`, tc.user, tc.password, tc.code)
+
+			request, requestErr := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/cloud/api/sso/v1/login", strings.NewReader(body))
+			if requestErr != nil {
+				t.Fatal(requestErr)
+			}
+
+			response, doErr := server.Client().Do(request)
+			if doErr != nil {
+				t.Fatal(doErr)
+			}
+			defer response.Body.Close() //nolint:errcheck // test cleanup
+
+			if response.StatusCode != tc.want {
+				t.Errorf("status = %d, want %d", response.StatusCode, tc.want)
+			}
+
+			if got := len(response.Cookies()) > 0; got != (tc.want == 200) {
+				t.Errorf("session cookie set = %v for status %d", got, response.StatusCode)
+			}
+
+			// The API key keeps working whatever the sign-in does.
+			sites, sitesErr := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/cloud/v1/hosts", nil)
+			if sitesErr != nil {
+				t.Fatal(sitesErr)
+			}
+
+			sites.Header.Set("X-API-KEY", mockcontroller.DefaultAPIKey)
+
+			hosts, hostsErr := server.Client().Do(sites)
+			if hostsErr != nil {
+				t.Fatal(hostsErr)
+			}
+			defer hosts.Body.Close() //nolint:errcheck // test cleanup
+
+			if hosts.StatusCode != 200 {
+				t.Errorf("hosts with the API key = %d", hosts.StatusCode)
+			}
+		})
+	}
+}
+
+func TestHelpNeverPrintsDemoCredentials(t *testing.T) {
+	t.Setenv(envDemoUser, "secret-user@example.org")
+	t.Setenv(envDemoPassword, "env-secret-password")
+	t.Setenv(envDemoCode, "918273")
+
+	var help bytes.Buffer
+
+	if runErr := run(t.Context(), []string{"--help"}, &help); runErr != nil {
+		t.Fatal(runErr)
+	}
+
+	// The public demo password happens to equal the flag's name, so only the
+	// public code can be checked for absence.
+	for _, secret := range []string{"secret-user@example.org", "env-secret-password", "918273", cloud.DemoOneTimeCode} {
+		if strings.Contains(help.String(), secret) {
+			t.Errorf("--help prints %q", secret)
+		}
+	}
+
+	for _, want := range []string{"--demo-user", "-demo-password", "-demo-code", envDemoPassword, "loopback"} {
+		if !strings.Contains(help.String(), strings.TrimPrefix(want, "-")) {
+			t.Errorf("--help does not mention %q", want)
+		}
+	}
+
+	parsed, parseErr := parse(nil, io.Discard)
+	if parseErr != nil || parsed.demoUser != "secret-user@example.org" || parsed.demoPassword != "env-secret-password" || parsed.demoCode != "918273" {
+		t.Errorf("environment credentials were not read: %+v, %v", parsed, parseErr)
 	}
 }

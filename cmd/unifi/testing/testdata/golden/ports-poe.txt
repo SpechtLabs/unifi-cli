@@ -7,25 +7,25 @@ exit: 0
 $ unifi ports get 'Core Switch' --filter 'name~Camera'
 exit: 0
 --- stdout ---
-╭─ Core Switch ──────────────────────────── 17/26 up · PoE 63.5 W ─╮
-│  1   3   5   7   9  11    13  15  17  19  21  23      25         │
-│  ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑        │
-│  ▄   ▂   ▄   □   □   ▂ϟ    □   □   ▆ϟ  □   □   □       █         │
-│  2   4   6   8  10  12    14  16  18  20  22  24      26         │
-│                                                                  │
-│ █ 10G  ▆ 2.5G  ▄ 1G  ▂ 100M  □ down  × disabled  ϟ PoE  ↑ uplink │
-╰──────────────────────────────────────────────────────────────────╯
+╭─ Core Switch ─────────────────────────────────────── 17/26 up · PoE 63.5 W ─╮
+│  1   3   5   7   9  11    13  15  17  19  21  23      25                    │
+│  ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑                   │
+│  ▄   ▂   ▄   □   □   ▂ϟ    □   □   ▆ϟ  □   □   □       █                    │
+│  2   4   6   8  10  12    14  16  18  20  22  24      26                    │
+│                                                                             │
+│ █ 10 GbE  ▆ 2.5 GbE  ▄ 1 GbE  ▂ 100 FE  □ down  × disabled  ϟ PoE  ↑ uplink │
+╰─────────────────────────────────────────────────────────────────────────────╯
 
  #  NAME               STATUS   SPEED  POE         PROFILE  NETWORK  CONNECTED TO          DOWN        UP
- 9  Camera Front Door  up      100 FE  auto 4.1 W  IoT      IoT      Camera Front Door  38 kbps  2.8 Mbps
-10  Camera Driveway    down         -  off         IoT      IoT      -                        -         -
-11  Camera Backyard    up      100 FE  auto 3.9 W  IoT      IoT      Camera Backyard    36 kbps  2.6 Mbps
+ 9  Camera Front Door  Up      100 FE  auto 4.1 W  IoT      IoT      Camera Front Door  38 kbps  2.8 Mbps
+10  Camera Driveway    Down         -  off         IoT      IoT      -                        -         -
+11  Camera Backyard    Up      100 FE  auto 3.9 W  IoT      IoT      Camera Backyard    36 kbps  2.6 Mbps
 --- stderr ---
 
 $ unifi ports poe 'Core Switch' 9-11 auto
 exit: 0
 --- stdout ---
-✓ Turned PoE on (auto) on ports 9-11 of Core Switch.
+✓ Turned PoE on (auto) on port 10 "Camera Driveway" of Core Switch.
 --- stderr ---
 
 $ unifi ports poe 'Core Switch' Intercom cycle --yes

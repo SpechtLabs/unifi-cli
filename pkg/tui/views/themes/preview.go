@@ -3,6 +3,7 @@ package themes
 import (
 	"strings"
 
+	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/barchart"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/gauge"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/graph"
@@ -15,6 +16,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/table"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
+	devicesview "github.com/spechtlabs/unifi-cli/pkg/tui/views/devices"
 )
 
 // The geometry of the preview.
@@ -169,14 +171,20 @@ func heading(showTheme theme.Theme, description string, width int) string {
 // states shows the status marks and badges of every state tone.
 func states(showTheme theme.Theme, width int) string {
 	return layout.Flow(width, columnGap,
-		status.Text(showTheme, "Online", theme.ToneSuccess),
-		status.Text(showTheme, "Updating", theme.ToneWarning),
-		status.Text(showTheme, "Offline", theme.ToneDanger),
-		status.Text(showTheme, "Pending", theme.ToneInfo),
+		deviceState(showTheme, api.DeviceOnline),
+		deviceState(showTheme, api.DeviceUpdating),
+		deviceState(showTheme, api.DeviceOffline),
+		deviceState(showTheme, api.DevicePendingAdoption),
 		status.Text(showTheme, "Disabled", theme.ToneMuted),
 		status.Badge(showTheme, "PoE", theme.ToneSecondary),
 		status.Badge(showTheme, "Guest", theme.ToneWarning),
 	)
+}
+
+// deviceState shows a device state the way the device table does: the same
+// word, the same tone and with it the same mark.
+func deviceState(showTheme theme.Theme, state api.DeviceState) string {
+	return status.Text(showTheme, devicesview.StateWord(state), devicesview.StateTone(state))
 }
 
 // panels shows the charts: traffic and gauges, top clients and latency.

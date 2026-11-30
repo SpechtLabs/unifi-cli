@@ -3,6 +3,8 @@
 package e2e_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 
@@ -22,15 +24,34 @@ var _ = Describe("The application log", func() {
 		failed := cli.run("networks", "describe", "Basement")
 		Expect(failed).To(exitWith(1))
 
-		By("failing a command whose error has a cause, which points at the log")
+		By("failing a command the user can fix, which needs no pointer to the log")
 		readOnly := newInstallation()
 		readOnly.login(contextReadOnly, shared.readOnlyAPIKey)
 
 		refused := readOnly.run("ports", "rename", coreSwitch, "14", "Read Only")
 		Expect(refused).To(exitWith(1))
-		Expect(strings.Join(strings.Fields(refused.stderr), "")).To(
-			ContainSubstring(strings.Join(strings.Fields("Details are in the log: "+readOnly.logFile), "")),
+		Expect(refused.stderr).NotTo(ContainSubstring("Details are in the log"))
+
+		By("failing unexpectedly, on a controller that answers 500, which points at the log")
+		broken := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+			http.Error(writer, "the database is on fire", http.StatusInternalServerError)
+		}))
+		DeferCleanup(broken.Close)
+
+		lost := signedIn()
+		writeFile(lost.configFile, strings.Replace(readFile(lost.configFile), shared.url, broken.URL, 1))
+
+		unexpected := lost.run("sites", "get")
+		Expect(unexpected).To(exitWith(1))
+		Expect(strings.Join(strings.Fields(unexpected.stderr), "")).To(
+			ContainSubstring(strings.Join(strings.Fields("Details are in the log: "+lost.logFile), "")),
 			"the error names the log file")
+		Expect(unexpected.stderr).NotTo(ContainSubstring("/integration/v1/"), "request paths belong in the log, not on the screen")
+
+		lostLog := readFile(lost.logFile)
+		Expect(lostLog).To(ContainSubstring("command failed"))
+		Expect(lostLog).To(ContainSubstring("the database is on fire"), "the log keeps what the controller answered")
+		Expect(lostLog).NotTo(ContainSubstring(shared.apiKey))
 
 		By("finding the log under the state directory")
 		Expect(cli.logFile).To(BeARegularFile())
@@ -42,7 +63,7 @@ var _ = Describe("The application log", func() {
 
 		refusedLog := readFile(readOnly.logFile)
 		Expect(refusedLog).To(ContainSubstring("command failed"))
-		Expect(refusedLog).To(ContainSubstring("403"))
+		Expect(refusedLog).To(ContainSubstring("not allowed"))
 
 		By("keeping the API keys out of it")
 		Expect(log).NotTo(ContainSubstring(shared.apiKey))

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/manifest"
 	"github.com/spechtlabs/unifi-cli/pkg/query"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 )
 
 // The bounds of a VLAN ID.
@@ -42,7 +44,7 @@ func (shell *Shell) enterInterface(ctx context.Context, args arguments) outcome 
 
 	shell.push(mode{kind: ModeInterface, device: device, ports: []api.Port{port}, portsLabel: port.Name})
 
-	return outcome{}
+	return outcome{blocks: []Block{guide("Commands in this mode change the port immediately; there is nothing to commit.")}}
 }
 
 // enterRange enters the mode of several ports of a device.
@@ -71,7 +73,7 @@ func (shell *Shell) enterRange(ctx context.Context, args arguments) outcome {
 
 	shell.push(mode{kind: ModeInterface, device: device, ports: ports, portsLabel: formatRange(numbers)})
 
-	return outcome{blocks: []Block{guide(fmt.Sprintf("%d ports selected; every command applies to all of them.", len(ports)))}}
+	return outcome{blocks: []Block{guide(fmt.Sprintf("%d ports selected. Every command changes all of them immediately; there is nothing to commit.", len(ports)))}}
 }
 
 // portIndex returns the index of the port with a number, or -1.
@@ -184,7 +186,7 @@ func (shell *Shell) patchPorts(ctx context.Context, patch api.PortPatch, what st
 
 	for index, port := range current.ports {
 		if setErr := shell.backend.Client().SetPort(ctx, shell.backend.Site(), current.device, port.Idx, patch); setErr != nil {
-			return outcome{changed: index > 0, err: humane.Wrap(setErr,
+			return outcome{changed: index > 0, touched: []cacheKey{keyDevices}, err: humane.Wrap(setErr,
 				fmt.Sprintf("Port %d of %q could not be changed.", port.Idx, current.device.Name),
 				"Check the port with `show`.",
 				"Check that the device is online with `do show devices`.")}
@@ -197,7 +199,7 @@ func (shell *Shell) patchPorts(ctx context.Context, patch api.PortPatch, what st
 		shell.stack[len(shell.stack)-1].portsLabel = *patch.Name
 	}
 
-	return outcome{changed: true, blocks: []Block{success(title + ": " + what)}}
+	return outcome{changed: true, touched: []cacheKey{keyDevices}, blocks: []Block{success(title + ": " + what)}}
 }
 
 // patched returns the shell's copy of a port with a patch applied.
@@ -244,7 +246,7 @@ func (shell *Shell) clearDescription(ctx context.Context, _ arguments) outcome {
 		name := fmt.Sprintf("Port %d", port.Idx)
 
 		if setErr := shell.backend.Client().SetPort(ctx, shell.backend.Site(), current.device, port.Idx, api.PortPatch{Name: &name}); setErr != nil {
-			return outcome{changed: index > 0, err: humane.Wrap(setErr,
+			return outcome{changed: index > 0, touched: []cacheKey{keyDevices}, err: humane.Wrap(setErr,
 				fmt.Sprintf("Port %d of %q could not be renamed.", port.Idx, current.device.Name),
 				"Check the port with `show`.")}
 		}
@@ -258,7 +260,7 @@ func (shell *Shell) clearDescription(ctx context.Context, _ arguments) outcome {
 		shell.stack[len(shell.stack)-1].portsLabel = current.ports[0].Name
 	}
 
-	return outcome{changed: true, blocks: []Block{success(title + ": name reset.")}}
+	return outcome{changed: true, touched: []cacheKey{keyDevices}, blocks: []Block{success(title + ": name reset.")}}
 }
 
 // requirePoE fails when one of the selected ports cannot deliver power.
@@ -299,7 +301,14 @@ func (shell *Shell) setPoE(ctx context.Context, poeMode api.PoEMode) outcome {
 		return failed(capableErr)
 	}
 
-	return shell.patchPorts(ctx, api.PortPatch{PoEMode: &poeMode}, "PoE "+poeWord(poeMode)+".")
+	current := shell.top()
+
+	// Only cutting power that something runs on is worth a question.
+	return shell.confirmed(ctx, poeMode == api.PoEOff && anyPort(current.ports, poweringPort),
+		fmt.Sprintf("Turn PoE off on %s? What it powers goes dark.", portsTitle(current)),
+		func(ctx context.Context) outcome {
+			return shell.patchPorts(ctx, api.PortPatch{PoEMode: &poeMode}, "PoE "+poeWord(poeMode)+".")
+		})
 }
 
 // cyclePoE power-cycles the PoE output of the selected ports.
@@ -323,9 +332,33 @@ func (shell *Shell) cyclePoE(ctx context.Context, _ arguments) outcome {
 
 // shutdownPorts disables the selected ports.
 func (shell *Shell) shutdownPorts(ctx context.Context, _ arguments) outcome {
-	enabled := false
+	current := shell.top()
 
-	return shell.patchPorts(ctx, api.PortPatch{Enabled: &enabled}, "shut down.")
+	// Like `unifi ports disable`: a port nothing hangs on goes down without
+	// a question; one with link or power asks first.
+	return shell.confirmed(ctx, anyPort(current.ports, livePort),
+		fmt.Sprintf("Shut down %s? What is connected there loses its link.", portsTitle(current)),
+		func(ctx context.Context) outcome {
+			enabled := false
+
+			return shell.patchPorts(ctx, api.PortPatch{Enabled: &enabled}, "shut down.")
+		})
+}
+
+// livePort reports whether shutting a port down would cut something off:
+// it is enabled and has link or delivers power.
+func livePort(port api.Port) bool {
+	return port.Enabled && (port.Up || port.PoEActive)
+}
+
+// poweringPort reports whether a port delivers power right now.
+func poweringPort(port api.Port) bool {
+	return port.Enabled && port.PoEActive
+}
+
+// anyPort reports whether one of the ports satisfies a condition.
+func anyPort(ports []api.Port, condition func(api.Port) bool) bool {
+	return slices.ContainsFunc(ports, condition)
 }
 
 // enablePorts enables the selected ports.
@@ -341,7 +374,7 @@ func (shell *Shell) setProfile(ctx context.Context, args arguments) outcome {
 
 	// A controller that cannot list profiles still gets the name as typed;
 	// it validates the name itself.
-	if _, profiles, listErr := shell.listKind(ctx, string(resource.KindPortProfile)); listErr == nil {
+	if _, profiles, listErr := shell.summarizeKind(ctx, string(resource.KindPortProfile)); listErr == nil {
 		index := indexOfName(profiles, name)
 		if index < 0 {
 			return failed(humane.New(fmt.Sprintf("There is no port profile %q.", name),
@@ -358,7 +391,7 @@ func (shell *Shell) setProfile(ctx context.Context, args arguments) outcome {
 func (shell *Shell) setAccessVLAN(ctx context.Context, args arguments) outcome {
 	reference := args.get("network")
 
-	_, networks, listErr := shell.listKind(ctx, string(resource.KindNetwork))
+	_, networks, listErr := shell.summarizeKind(ctx, string(resource.KindNetwork))
 	if listErr != nil {
 		return failed(listErr)
 	}
@@ -475,7 +508,9 @@ func (shell *Shell) showEdit(current *edit) outcome {
 		return outcome{}
 	}
 
-	staged := current.manifest(shell.backend.Site())
+	// The staged object is shown redacted: a passphrase must not end up in
+	// the scrollback or in a pipe.
+	staged := manifest.RedactManifest(current.manifest(shell.backend.Site()))
 	staged.Metadata.ID = ""
 
 	var body bytes.Buffer
@@ -498,7 +533,7 @@ func (current *edit) diff() Diff {
 		title += " (new)"
 	}
 
-	return Diff{Title: title, Changes: current.changes(), Empty: "No changes are staged."}
+	return Diff{Title: title, Changes: current.shownChanges(), Empty: "No changes are staged."}
 }
 
 // descriptorFor looks up a kind that can be edited in the shell.
@@ -540,16 +575,30 @@ func (shell *Shell) enterObject(ctx context.Context, kindName, name string) outc
 		return failed(descriptorErr)
 	}
 
-	_, manifests, listErr := shell.listKind(ctx, kindName)
+	// One list call finds the object; only the one that is edited is read
+	// with its whole configuration.
+	_, summaries, listErr := shell.summarizeKind(ctx, kindName)
 	if listErr != nil {
 		return failed(listErr)
 	}
 
-	if index := indexOfName(manifests, name); index >= 0 {
-		existing := manifests[index]
-		shell.push(mode{kind: ModeResource, edit: newEdit(descriptor, existing.Metadata.Name, existing)})
+	if index := indexOfName(summaries, name); index >= 0 {
+		found := summaries[index]
 
-		return outcome{}
+		existing, getErr := shell.backend.Client().GetResource(ctx, shell.backend.Site(), descriptor, found.Metadata.ID)
+		if getErr != nil {
+			return failed(humane.Wrap(getErr,
+				fmt.Sprintf("The %s %q could not be read.", descriptor.Singular, found.Metadata.Name),
+				"Check that the controller is reachable, then try again."))
+		}
+
+		if existing.Metadata.ID == "" {
+			existing.Metadata.ID = found.Metadata.ID
+		}
+
+		shell.push(mode{kind: ModeResource, edit: newEdit(descriptor, found.Metadata.Name, existing)})
+
+		return outcome{blocks: []Block{guide("Changes in this mode are staged. `diff` shows them; only `commit` applies them.")}}
 	}
 
 	if descriptor.Singleton {
@@ -560,7 +609,7 @@ func (shell *Shell) enterObject(ctx context.Context, kindName, name string) outc
 	shell.push(mode{kind: ModeResource, edit: newEdit(descriptor, name, api.Manifest{Kind: descriptor.Kind})})
 
 	return outcome{blocks: []Block{guide(
-		fmt.Sprintf("New %s %q. It is created on `commit` or when you leave the mode; `abort` discards it.", descriptor.Singular, name),
+		fmt.Sprintf("New %s %q. Only `commit` creates it; leaving the mode without it discards it.", descriptor.Singular, name),
 	)}}
 }
 
@@ -576,6 +625,8 @@ func (shell *Shell) currentEdit() (*edit, humane.Error) {
 
 // staged confirms a staged change in one line.
 func (current *edit) staged(what string) outcome {
+	current.touch()
+
 	return outcome{blocks: []Block{guide(fmt.Sprintf("Staged: %s (%d pending, `commit` applies).", what, len(current.changes())))}}
 }
 
@@ -597,7 +648,7 @@ func (shell *Shell) setField(args arguments) outcome {
 		current.name = name
 	}
 
-	return current.staged(path + " = " + formatValue(value))
+	return current.staged(path + " = " + shownValue(path, value))
 }
 
 // unsetField stages the removal of a field.
@@ -663,7 +714,7 @@ func (shell *Shell) showDiff(_ arguments) outcome {
 		return failed(editErr)
 	}
 
-	return outcome{data: current.changes(), blocks: []Block{current.diff()}}
+	return outcome{data: current.shownChanges(), blocks: []Block{current.diff()}}
 }
 
 // commitEdit applies the staged changes and stays in the mode.
@@ -721,8 +772,11 @@ func (shell *Shell) commit(ctx context.Context, current *edit) outcome {
 
 	current.original = stored
 	current.spec = fields(stored.Spec).clone()
+	current.touch()
+
 	result.changed = true
-	result.data = stored
+	result.touched = []cacheKey{kindKey(current.descriptor.Kind)}
+	result.data = manifest.RedactManifest(stored)
 	result.blocks = append(result.blocks,
 		success(fmt.Sprintf("%s %q %s.", capitalize(current.descriptor.Singular), current.name, verb)))
 
@@ -748,7 +802,11 @@ func (shell *Shell) abortEdit(_ arguments) outcome {
 	discarded := len(current.changes())
 	shell.stack = shell.stack[:len(shell.stack)-1]
 
-	return outcome{blocks: []Block{info(fmt.Sprintf("Discarded %d staged changes.", discarded))}}
+	if current.isNew() {
+		return outcome{blocks: []Block{info(fmt.Sprintf("Discarded the new %s %q.", current.descriptor.Singular, current.name))}}
+	}
+
+	return outcome{blocks: []Block{info("Discarded " + format.Plural(discarded, "staged change", "staged changes") + ".")}}
 }
 
 // deleteNetwork deletes a network after confirmation.
@@ -778,7 +836,7 @@ func (shell *Shell) deleteObject(ctx context.Context, kindName, name string) out
 			fmt.Sprintf("Edit it with `resource %s %s`.", descriptor.Kind, quoteWord(name))))
 	}
 
-	_, manifests, listErr := shell.listKind(ctx, kindName)
+	_, manifests, listErr := shell.summarizeKind(ctx, kindName)
 	if listErr != nil {
 		return failed(listErr)
 	}
@@ -800,7 +858,7 @@ func (shell *Shell) deleteObject(ctx context.Context, kindName, name string) out
 					"Check whether something still uses it, such as a WiFi network or a port profile."))
 			}
 
-			return outcome{changed: true, blocks: []Block{
+			return outcome{changed: true, touched: []cacheKey{kindKey(descriptor.Kind)}, blocks: []Block{
 				success(fmt.Sprintf("%s %q deleted.", capitalize(descriptor.Singular), target.Metadata.Name)),
 			}}
 		},

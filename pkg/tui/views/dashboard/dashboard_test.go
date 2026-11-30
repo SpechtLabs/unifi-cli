@@ -137,8 +137,17 @@ func TestGridFocusAndBounds(t *testing.T) {
 	plain := dashboardview.Grid(tuitest.Theme(), snapshot, layoutConfig, 120, 0, dashboardview.NoFocus)
 	focused := dashboardview.Grid(tuitest.Theme(), snapshot, layoutConfig, 120, 0, 3)
 
-	if tuitest.Strip(plain) != tuitest.Strip(focused) {
-		t.Error("focusing a widget changed the layout, not just the styling")
+	if strings.Contains(tuitest.Strip(plain), "▸") || !strings.Contains(tuitest.Strip(focused), "─ ▸ Traffic ─") {
+		t.Error("the focused widget, and only it, must carry the focus mark, which shows without color")
+	}
+
+	if strings.Count(plain, "\n") != strings.Count(focused, "\n") {
+		t.Error("focusing a widget changed the height of the grid")
+	}
+
+	colorless := tuitest.Strip(dashboardview.Grid(tuitest.ASCIITheme(), snapshot, layoutConfig, 120, 0, 3))
+	if !strings.Contains(colorless, "- > Traffic -") {
+		t.Error("the ASCII theme does not mark the focused widget")
 	}
 
 	if plain == focused {
@@ -250,4 +259,12 @@ func TestSources(t *testing.T) {
 	if all := dashboardview.Sources(config.DefaultDashboard()); len(all) != 5 {
 		t.Errorf("the default dashboard draws from %v, want stats, devices, clients, events and isp", all)
 	}
+}
+
+// TestASCIIThemeDrawsOnlyASCII guards the ASCII glyph set: the goldens
+// rendered with it must not hold a single non-ASCII rune.
+func TestASCIIThemeDrawsOnlyASCII(t *testing.T) {
+	t.Parallel()
+
+	componenttest.AssertASCIIGoldens(t)
 }

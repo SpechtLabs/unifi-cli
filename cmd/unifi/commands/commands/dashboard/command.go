@@ -18,7 +18,9 @@ import (
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/completion"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
+	"github.com/spechtlabs/unifi-cli/internal/app"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
+	dashboarddata "github.com/spechtlabs/unifi-cli/pkg/dashboard"
 	dashboardview "github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard"
 )
 
@@ -104,49 +106,94 @@ func run(cmd *cobra.Command, cfg *config) error {
 		}
 	}
 
-	session, sessionErr := scope.Session()
-	if sessionErr != nil {
-		return sessionErr
+	if cfg.once || scope.Structured() || !scope.Interactive {
+		defer scope.Working("Loading the dashboard").Stop()
+
+		session, sessionErr := scope.Session()
+		if sessionErr != nil {
+			return sessionErr
+		}
+
+		return cfg.frame(scope, session, layoutConfig, cfg.caches(scope, session))
 	}
 
-	snapshots := scope.DashboardLoader(session)
-
-	if cfg.once || scope.Structured() || !scope.Interactive {
-		snapshot, loadErr := snapshots.Load(scope.Context(), session.Site)
-		if loadErr != nil {
-			return loadErr
-		}
-
-		var value any = snapshot
-		if len(cfg.widgets) > 0 {
-			value = snapshot.Extract(dashboardview.Sources(layoutConfig))
-		}
-
-		return scope.Emit(value, func() string {
-			return dashboardview.Render(scope.Theme, snapshot, layoutConfig, scope.WidthOr(support.DefaultWidth), 0)
-		})
+	// The live view opens before anything slow happens: the keychain and
+	// the controller are only touched by its connector, once the first
+	// frame is on screen.
+	contextName, site, previewErr := scope.Preview()
+	if previewErr != nil {
+		return previewErr
 	}
 
 	themes, themeIndex := scope.ThemeChoices()
-	ctx := scope.Context()
 
-	return scope.RunProgram(dashboardview.NewModel(
+	return scope.RunLiveView(dashboardview.NewModel(
 		dashboardview.WithLayout(layoutConfig),
 		dashboardview.WithRefresh(refresh),
-		dashboardview.WithSites(session.Sites),
-		dashboardview.WithSite(session.Site),
-		dashboardview.WithContextName(session.Resolved.Context.Name),
+		dashboardview.WithSite(site),
+		dashboardview.WithContextName(contextName),
 		dashboardview.WithThemes(themes),
 		dashboardview.WithThemeIndex(themeIndex),
 		dashboardview.WithScheme(scope.Theme.Scheme),
-		dashboardview.WithLoader(func(site api.Site) tea.Cmd {
-			return func() tea.Msg {
-				snapshot, loadErr := snapshots.Load(ctx, site)
-
-				return dashboardview.LoadedMsg{Site: site, Snapshot: snapshot, Err: loadErr}
-			}
-		}),
+		dashboardview.WithSchemeDetection(scope.SchemeIsAuto()),
+		dashboardview.WithConnector(cfg.connector(scope)),
 	))
+}
+
+// caches returns where the snapshots of the session's sites are cached.
+func (cfg *config) caches(scope *support.Scope, session app.Session) support.SnapshotCacheProvider {
+	if cfg.snapshotCache != nil {
+		return cfg.snapshotCache
+	}
+
+	return scope.Snapshots(session, support.SnapshotDashboard)
+}
+
+// connector returns the command the live view connects with: it resolves
+// the session and hands the view its site, its loader and its cache.
+func (cfg *config) connector(scope *support.Scope) func() tea.Cmd {
+	return func() tea.Cmd {
+		return func() tea.Msg {
+			session, sessionErr := scope.Session()
+			if sessionErr != nil {
+				return dashboardview.ConnectedMsg{Err: sessionErr}
+			}
+
+			ctx := scope.Context()
+			caches := cfg.caches(scope, session)
+
+			return dashboardview.ConnectedMsg{
+				ContextName: session.Resolved.Context.Name,
+				Site:        session.Site,
+				Sites:       session.Sites,
+				Load:        dashboardview.StreamLoader(support.StreamSnapshots(ctx, scope.DashboardLoader(session), caches)),
+				Lookup: dashboardview.CacheLookup(func(site api.Site) (dashboarddata.Snapshot, bool) {
+					return support.CachedSnapshot(ctx, caches, site)
+				}),
+			}
+		}
+	}
+}
+
+// frame draws a single frame, or emits the snapshot. It always waits for
+// fresh data: it never shows the cache, but leaves its result there for the
+// next live view.
+func (cfg *config) frame(scope *support.Scope, session app.Session, layoutConfig appconfig.Dashboard, caches support.SnapshotCacheProvider) error {
+	snapshot, loadErr := scope.DashboardLoader(session).Load(scope.Context(), session.Site)
+	if loadErr != nil {
+		return loadErr
+	}
+
+	support.KeepSnapshot(scope.Context(), caches, snapshot)
+
+	var value any = snapshot
+	if len(cfg.widgets) > 0 {
+		value = snapshot.Extract(dashboardview.Sources(layoutConfig))
+	}
+
+	return scope.Emit(value, func() string {
+		return dashboardview.Render(scope.Theme, snapshot, layoutConfig, scope.WidthOr(support.DefaultWidth), 0)
+	})
 }
 
 // layout returns the dashboard layout to draw: the configured one, or the
