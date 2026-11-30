@@ -10,7 +10,7 @@ There are three ways to sign in, and they differ in where the API key comes from
 | --- | --- | --- | --- |
 | Cloud (default) | [unifi.ui.com](https://unifi.ui.com), Settings → API Keys | every console of your UI account, through the cloud connector | you're not on the console's network, or you manage several consoles |
 | `--local` | the console, Settings → Control Plane → Integrations | that one console, directly | you're on its network and want no cloud in the path |
-| `--sso` | created for you after e-mail, password and one-time code | same as cloud | you can't create a key by hand; experimental |
+| `--sso` | created for you after e-mail, password and one-time code | same as cloud | you'd rather not create a key by hand; experimental |
 
 ## Sign in through the cloud
 
@@ -42,8 +42,11 @@ The contexts share one account entry and one stored key.
 1. Sign in with the console's address:
 
    ```bash
-   unifi login --local --address https://192.168.1.1 --insecure-skip-tls-verify
+   unifi login --local --address https://192.168.1.1
    ```
+
+On a terminal the sign-in asks for the key, for a name for the context, and, when the console has several sites, for the default one.
+`--name` and `--site` answer those questions up front.
 
 The address is the console itself, such as `https://unifi.local` or `https://192.168.1.1`; unifi-cli adds the `/proxy/network` path that UniFi OS consoles serve the Network application under.
 A self-hosted UniFi Network Server has no such prefix and listens on port 8443.
@@ -54,27 +57,42 @@ A key of a view-only administrator can read everything and change nothing, which
 
 ### Self-signed certificates
 
-Consoles ship with a self-signed certificate, so a plain sign-in fails with "The TLS certificate of ... is not trusted".
-You have two options.
+Consoles ship with a certificate your machine doesn't trust.
+`unifi login --local` notices, shows the certificate's SHA-256 fingerprint, and offers three ways on: pin it, skip verification, or abort.
 
-`--insecure-skip-tls-verify` turns verification off for this controller.
-It's quick, and it means anyone who can intercept the connection can read your API key.
+**Pin the certificate.**
+This is the choice to make.
+unifi-cli saves the certificate the console presents under `certs/` in the configuration directory, records it as the controller's `caFile`, and from then on trusts exactly that certificate for this controller.
+A different certificate later is an error of its own: unifi-cli says that the certificate no longer matches the pinned one, prints both SHA-256 fingerprints, the pinned and the presented, and tells you how to pin the new one once you've checked it.
+The [troubleshooting guide](troubleshooting.md#the-certificate-no-longer-matches-the-certificate-pinned-for-it) shows the message.
+Compare the fingerprint with the one the console's web interface shows before you agree.
 
-`--ca-file` keeps verification on and trusts exactly one certificate.
-Export the console's certificate once, check its fingerprint against the one the web interface shows, and point the sign-in at the file:
+Scripts pass `--pin-certificate` and get the fingerprint on standard error:
 
-```bash
-openssl s_client -connect 192.168.1.1:443 -showcerts </dev/null 2>/dev/null \
-  | openssl x509 -outform PEM > ~/.config/unifi-cli/udm.pem
-
-unifi login --local --address https://192.168.1.1 --ca-file ~/.config/unifi-cli/udm.pem
+```console
+$ unifi login --local --address https://localhost:8443 --name demo --pin-certificate
+● Pinning the certificate the controller presents.
+  → SHA-256 fingerprint:
+    37:73:CD:86:FC:EB:82:86:AA:C1:B5:AB:16:F6:50:52:1C:34:A0:68:92:6B:43:5B:A2:9E:BC:66:E5:B4:9A:FD
+  → Issued to unifi-mock, valid until 30 November 2027.
+✓ Signed in. The context "demo" is ready.
 ```
 
-The certificate has to cover the name or address you connect to.
-If it names `unifi.local` only, sign in with `--address https://unifi.local`.
+Pinning has one limitation.
+A certificate has to be valid for the address you typed: a factory certificate issued to `unifi.local` can't be pinned for `https://192.168.1.1`.
+unifi-cli says so and suggests the name the certificate was issued to; sign in with that name as the address, or skip verification.
 
-Both settings are stored on the controller entry in the configuration (`insecureSkipTlsVerify`, `caFile`) and can be changed later with `unifi config edit`.
-They apply to local controllers only: `unifi login` rejects `--insecure-skip-tls-verify` without `--local`.
+**Bring your own certificate file.**
+`--ca-file <file.pem>` trusts a certificate or an authority you exported yourself, which is the right tool when the console has a certificate from your own CA.
+
+**Skip verification.**
+`--insecure-skip-tls-verify` turns verification off for this controller.
+The connection is still encrypted, but to whoever answers, and that party receives your API key.
+It's the weakest of the three.
+
+All of this is stored on the controller entry in the configuration (`caFile`, `insecureSkipTlsVerify`) and can be changed later with `unifi config edit`.
+`unifi ctx describe` shows which one a context uses in its TLS line.
+Connections to unifi.ui.com are always verified against your system's certificate authorities; the TLS flags don't apply to them.
 
 ## Sign in with e-mail and password (experimental)
 
@@ -83,25 +101,36 @@ unifi login --sso --username me@example.com
 ```
 
 This asks for your UI account's password and the current code of your authenticator app, signs in to the UI account service, creates a Site Manager API key for you, and continues as the cloud sign-in.
-The password isn't stored anywhere; the created key is.
 
-Treat this mode as a convenience that may break.
-It relies on endpoints Ubiquiti doesn't document, and a change on their side can stop it from working without notice.
+What it does, precisely:
+
+- The key is named after your machine, `unifi-cli (<hostname>)`, so you can tell it apart at unifi.ui.com.
+- It's valid for a year unless you choose otherwise with `--key-expiration` (`1m`, `3m`, `6m`, `1y`, `3y` or `never`).
+- If the account already has a key of that name, a terminal sign-in asks whether to replace it. Scripts pass `--replace-key`; without it the old key stays and the new one gets a number.
+- Signing in again with the same e-mail address reuses the account entry in your configuration.
+- The password is never stored. The session of the sign-in is stored next to the key, in the credential store, for one purpose: so that `unifi logout` can revoke the key later. `--no-store-session` leaves it out, and logout then asks for your password again.
+
+The flow has been confirmed against the real service.
+It stays experimental all the same, because sign-in and key creation both use endpoints of the UI account service that Ubiquiti doesn't document, and a change on their side can break it without notice.
 Creating the key by hand always works.
 
 ## Sign in without a terminal
 
 Scripts, CI jobs and agents pass everything as flags.
 The API key is read from `--api-key-stdin`, from the `UNIFI_API_KEY` environment variable, or from `--api-key`, in that order of preference.
-Avoid `--api-key` where you can, because command-line arguments are visible to other users of the machine and end up in shell history.
+Avoid `--api-key`: a command-line argument is visible to every user of the machine in the process list and is written to your shell history, and `unifi login` warns about it.
 
 ```bash
 # Key on standard input, console and site as flags
 unifi login --api-key-stdin --console "Dream Machine" --site Default --name home < key.txt
 
-# Local controller, key from the environment
+# Local controller, key from the environment, certificate pinned
 UNIFI_API_KEY="$(pass show unifi/home)" unifi login --local \
-  --address https://192.168.1.1 --ca-file udm.pem --name home
+  --address https://192.168.1.1 --pin-certificate --name home
+
+# Experimental: e-mail sign-in with a key that expires after three months
+unifi login --sso --username me@example.com --password-stdin \
+  --one-time-code 123456 --key-expiration 3m < password.txt
 ```
 
 Without a terminal, `unifi login` never guesses.
@@ -124,29 +153,38 @@ unifi diff -f site/ --recursive
 
 [`examples/config.yaml`](https://github.com/SpechtLabs/unifi-cli/blob/main/examples/config.yaml) is such a file for the demo controller.
 
-In a container or on a runner where a job does call `unifi login`, set `UNIFI_CREDENTIAL_STORE=file` so the key goes to `credentials.yaml` next to the configuration file instead of a keychain that isn't there; see [where the key is stored](#where-the-key-is-stored).
+In a container or on a runner where a job does call `unifi login`, set `UNIFI_CREDENTIAL_STORE=file` so the key goes to `credentials.yaml` next to the configuration file instead of a keychain that isn't there.
 
 ## Where the key is stored
 
 unifi-cli asks three stores in order and uses the first that has a key for the account:
 
 1. The `UNIFI_API_KEY` environment variable. Read-only, and it answers for every account.
-1. The operating system keychain: the macOS Keychain, the Secret Service on Linux (GNOME Keyring, KWallet), the Windows Credential Manager. Each account is one entry under the service name `unifi-cli`. A configuration file at another location (`UNIFI_CONFIG`) gets a service of its own, `unifi-cli:<path>`, so a demo or test setup can't overwrite the key of a same-named account in your real one.
-1. A credentials file, `~/.config/unifi-cli/credentials.yaml`, for machines without a keychain such as headless servers. unifi-cli creates it readable by you alone and refuses to read it when its permissions are wider.
+1. The operating system keychain: the macOS Keychain, the Secret Service on Linux (GNOME Keyring, KWallet), the Windows Credential Manager.
+1. A credentials file, `~/.config/unifi-cli/credentials.yaml`. unifi-cli creates it readable by you alone and refuses to read it when its permissions are wider.
 
-`unifi login` writes to the keychain and falls back to the file when no keychain is available.
+`unifi login` writes to the keychain and falls back to the file when the machine has no keychain, or when the keychain doesn't answer within three seconds, which is what a locked or half-configured keyring on a headless Linux box tends to do.
+When a key is saved to one store, a stale copy in the other is removed.
 The configuration file never holds a key.
 
-To decide for yourself, set `UNIFI_CREDENTIAL_STORE`.
-`file` never touches the keychain, which suits containers, headless servers and throwaway setups; `keyring` refuses to fall back to the file.
+`UNIFI_CREDENTIAL_STORE` takes the decision out of unifi-cli's hands:
+
+| Value | Stores and looks up keys in |
+| --- | --- |
+| `auto` (default) | the keychain, falling back to the file |
+| `keyring` | the keychain only |
+| `file` | the file only; the keychain is never touched |
 
 ```bash
-UNIFI_CREDENTIAL_STORE=file unifi login --local --address https://192.168.1.1 --ca-file udm.pem
+UNIFI_CREDENTIAL_STORE=file unifi login --local --address https://192.168.1.1 --pin-certificate
 ```
 
-The variable has to be set for later commands too, since it also decides where keys are looked up.
+Set the variable for later commands too, since it also decides where keys are looked up.
 
-`unifi ctx describe` tells you which store answers for a context:
+In the keychain, each account is one entry under the service name `unifi-cli`.
+A configuration file at another location (`UNIFI_CONFIG`) gets a service of its own, `unifi-cli:<path>`, so a demo or test setup can't overwrite the key of a same-named account in your real one.
+
+`unifi ctx describe` tells you which store answers for a context, and for a key that `--sso` created also its name and expiry:
 
 ```console
 $ unifi ctx describe demo --offline
@@ -159,7 +197,7 @@ Default site  Default
 Account
 Name          demo
 Type          local (API key of the controller, direct connection)
-API key       stored in the keyring credential store
+API key       stored in the file credential store
 
 Controller
 Name          demo
@@ -176,10 +214,26 @@ unifi logout --all
 ```
 
 Signing out removes the context from the configuration.
-Its account and controller go too when no other context uses them, together with the stored key.
+Its account and controller go too when no other context uses them, together with the stored key and the certificate pinned for the controller.
+`unifi ctx delete` cleans up the same way.
 
-The key itself stays valid on Ubiquiti's side.
-If it should stop working, revoke it where you created it.
+Removing a key from your machine doesn't invalidate it at Ubiquiti.
+What happens next depends on who created the key.
+
+A key that `unifi login --sso` created can be revoked as part of the sign-out.
+On a terminal you're asked; scripts pass `--revoke-key`, or `--keep-key` to leave it valid without a question.
+With `--yes` and neither flag the key is kept.
+Revoking needs a session with your UI account: unifi-cli uses the one saved at sign-in, and when that has expired it asks for your password again.
+
+```console
+$ unifi logout demo-sso --yes --revoke-key
+✓ Signed out of the context "demo-sso".
+  → Removed the API key of the account "demo-sso" from the credential store.
+  → Revoked the API key "unifi-cli (<hostname>)" at Ubiquiti.
+```
+
+A key you created yourself is never revoked by unifi-cli.
+Delete it where you created it if it should stop working.
 
 ## When it fails
 
@@ -188,6 +242,8 @@ If it should stop working, revoke it where you created it.
 | The API key could not be verified with the UniFi Site Manager. | The key was copied incompletely, or it's a local key; local keys need `--local`. |
 | The controller rejected the API key. | The key was deleted or expired on the console. |
 | The TLS certificate of ... is not trusted. | Self-signed certificate; see [above](#self-signed-certificates). |
+| The certificate of ... is not trusted: it no longer matches the certificate pinned for it. | The console presents a different certificate than the pinned one; see [troubleshooting](troubleshooting.md#the-certificate-no-longer-matches-the-certificate-pinned-for-it). |
+| The certificate cannot be pinned: it is not valid for the address ... | Use the name the certificate was issued to as the address. |
 | The account has 2 consoles, and no terminal is attached to ask which one to use. | Pass `--console <name>` or `--all-consoles`. |
 
 The [troubleshooting guide](troubleshooting.md) covers connection problems in more depth.

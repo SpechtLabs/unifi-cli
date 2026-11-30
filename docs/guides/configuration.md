@@ -28,7 +28,7 @@ dashboard.refresh       5s         Interval between dashboard refreshes, such as
 | Command | Prints |
 | --- | --- |
 | `unifi config get` | the preferences as a table |
-| `unifi config get theme` | one bare value, for scripts |
+| `unifi config get theme` | one bare value, for scripts; the full path `preferences.theme` works too |
 | `unifi config view` | the effective configuration as YAML: the file's content with every default filled in |
 | `unifi config path` | where the files are |
 
@@ -65,7 +65,8 @@ unifi config edit
 ```
 
 This opens the file in `$VISUAL`, then `$EDITOR`, then `vi`, and validates it when the editor exits.
-An edit that doesn't validate isn't kept: unifi-cli restores the previous file, shows the error, and saves your rejected text next to it with the suffix `.rejected`.
+You edit a copy, and the configuration file is replaced in one step only when the copy validates.
+Otherwise the file stays as it was, unifi-cli shows the error, and your rejected text is saved next to it with the suffix `.rejected`.
 
 If you'd like a file where every preference is present and explained, generate one:
 
@@ -152,6 +153,7 @@ Config file       ~/.config/unifi-cli/config.yaml
 Themes            ~/.config/unifi-cli/themes
 Log file          ~/.local/state/unifi-cli/unifi.log
 Credentials file  ~/.config/unifi-cli/credentials.yaml
+Cache             ~/.local/state/unifi-cli/cache
 ```
 
 The command prints absolute paths; they're shortened here.
@@ -165,7 +167,7 @@ Three environment variables move things:
 | --- | --- |
 | `UNIFI_CONFIG` | Path of the configuration file. Themes and the credentials file follow it into the same directory. |
 | `XDG_CONFIG_HOME` | Base directory for configuration; the file becomes `$XDG_CONFIG_HOME/unifi-cli/config.yaml`. |
-| `XDG_STATE_HOME` | Base directory for state; the log becomes `$XDG_STATE_HOME/unifi-cli/unifi.log`. |
+| `XDG_STATE_HOME` | Base directory for state; the log becomes `$XDG_STATE_HOME/unifi-cli/unifi.log`, and the cache moves with it. |
 
 `UNIFI_CONFIG` is the tool for keeping setups apart.
 A project can carry its own configuration, and a CI job can use one that's checked in:
@@ -173,6 +175,27 @@ A project can carry its own configuration, and a CI job can use one that's check
 ```bash
 UNIFI_CONFIG=./ci/unifi-config.yaml unifi diff -f site/ -R
 ```
+
+## The cache
+
+unifi-cli remembers a few answers on disk so that it doesn't ask the controller for the same thing on every command.
+
+| What | Kept for |
+| --- | --- |
+| A controller's site list and version | 10 minutes |
+| Candidates for shell completion (client, device, port names) | 60 seconds |
+| The last dashboard and topology snapshot | 24 hours |
+| Your terminal's background color | 24 hours |
+
+The first two save a request or two per command, which you notice most through a cloud context.
+The snapshot is what lets `unifi dashboard` and `unifi topology --watch` draw at once and refresh behind the picture; a live view always marks cached data as such.
+
+The cache never holds an API key or another secret, and nothing in it is needed: delete the directory to clear it.
+`--no-cache` on any command, or `UNIFI_NO_CACHE=1` in the environment, makes unifi-cli ask the controller for everything.
+Reach for it when you've just changed something in the web interface and want to be sure you're looking at the present.
+
+On a terminal, a command that takes longer than about 300 milliseconds shows a progress line on standard error, which disappears when the output arrives.
+It never shows up in a pipe.
 
 ## Environment variables
 
@@ -182,6 +205,7 @@ UNIFI_CONFIG=./ci/unifi-config.yaml unifi diff -f site/ -R
 | `UNIFI_API_KEY` | API key that overrides the stored key of every account |
 | `UNIFI_LOG_LEVEL` | Log level for this run, overriding `log.level`: `debug`, `info`, `warn` or `error` |
 | `UNIFI_CREDENTIAL_STORE` | Where `unifi login` keeps API keys: `auto`, `keyring` or `file` |
+| `UNIFI_NO_CACHE` | Set to `1` to bypass the cache, like `--no-cache` |
 
 `UNIFI_API_KEY` deserves a warning.
 It answers for every account, so with it set, every context authenticates with that one key, whichever console the context points at.

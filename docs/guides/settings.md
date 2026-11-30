@@ -49,76 +49,77 @@ The examples use `networks`; every subject in the table works the same way.
 ```console
 $ unifi networks get
 NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
-Default     1     GATEWAY     192.168.1.1/24   yes
-Guest       30    GATEWAY     192.168.30.1/24  yes
-IoT         20    GATEWAY     192.168.20.1/24  yes
-Management  99    GATEWAY     192.168.99.1/24  yes
-Servers     40    GATEWAY     192.168.40.1/24  yes
-Trusted     10    GATEWAY     192.168.10.1/24  yes
+Default        1  Gateway     192.168.1.1/24   yes
+Guest         30  Gateway     192.168.30.1/24  yes
+IoT           20  Gateway     192.168.20.1/24  yes
+Management    99  Gateway     192.168.99.1/24  yes
+Servers       40  Gateway     192.168.40.1/24  yes
+Trusted       10  Gateway     192.168.10.1/24  yes
 ```
 
 `--output wide` adds columns and the object IDs.
 `--filter` and `--sort` work on the object's own field paths, such as `--filter 'vlanId>=20'` or `--filter 'enabled=true,name~guest'`.
 
-`describe` shows every field of one object, labeled with the path you'd pass to `--set`:
+Tables spell enumerated values the way a person would: `Gateway`, `WPA3 Personal`, `Forward domain`.
+JSON and YAML keep the controller's spelling (`GATEWAY`, `WPA3_PERSONAL`, `FORWARD_DOMAIN`), and that spelling is what flags and manifests take.
+
+`describe` shows one object in full.
+For the kinds people look at most (networks, WiFi, firewall policies, port forwards, port profiles, vouchers) it's laid out in words, with references to other objects shown by name:
 
 ```console
 $ unifi networks describe IoT
-IoT   Network
+IoT · Network
 
-Site                          Default
-ID                            58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+Site             Default
+ID               58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
 
-Spec
-cellularBackupEnabled         true
-default                       false
-enabled                       true
-internetAccessEnabled         true
-isolationEnabled              true
-management                    GATEWAY
-mdnsForwardingEnabled         false
-vlanId                        20
-zoneId                        9f659c37-d8d2-4170-adf5-113ff3cc0e10
+Network
+VLAN             20
+Managed by       Gateway
+Enabled          yes
+Default network  no
+Firewall zone    IoT
 
-ipv4Configuration
-autoScaleEnabled              false
-hostIpAddress                 192.168.20.1
-prefixLength                  24
+IPv4
+Gateway          192.168.20.1/24
+DHCP             Server · 192.168.20.100 – 192.168.20.254 · lease 12h
+Domain           iot.home.arpa
 
-ipv4Configuration.dhcpConfiguration
-domainName                    iot.home.arpa
-ipAddressRange.start          192.168.20.100
-ipAddressRange.stop           192.168.20.254
-leaseTimeSeconds              43200
-mode                          SERVER
-pingConflictDetectionEnabled  true
-
-Status
-metadata.configurable         true
-metadata.origin               USER_DEFINED
+Access
+Isolated         yes
+Internet access  yes
+mDNS forwarding  no
+Cellular backup  yes
 ```
 
-`unifi networks get IoT --output yaml` prints the same object as a manifest, which is the quickest way to a valid spec for `create -f` or `unifi apply`.
+The other kinds list their fields under the paths that `--set` takes.
+For any kind, `unifi networks get IoT --output yaml` prints the complete object as the controller spells it, which is where you find field paths and the quickest way to a valid spec for `create -f` or `unifi apply`.
 
 ### create
 
 ```console
-$ unifi networks create Lab --vlan 50 --subnet 192.168.50.0/24 --gateway 192.168.50.1
+$ unifi networks create Lab --vlan 50 --subnet 192.168.50.1/24
 ✓ Created the network "Lab".
   → Inspect it with `unifi networks describe Lab`.
 ```
 
-Each subject has typed flags for its most common fields.
+Each subject has typed flags for its most common fields, and `create` fills in the defaults a new object needs.
+`--subnet` takes the gateway's address with the prefix length.
+Switches such as `--isolated` turn something on; the `=false` form turns it off, as in `--enabled=false`.
+
 For everything else there are two generic ways in, and they combine:
 
 - `--set path=value` sets any field (see [field paths and values](#field-paths-and-values)).
-- `-f <file>` reads a manifest or a bare spec; `-f -` reads standard input. Flags are applied on top of the file.
+- `-f <file>` (`--filename`) reads a manifest or a bare spec; `-f -` reads standard input. Flags are applied on top of the file.
 
 ```bash
 unifi networks get IoT --output yaml > lab.yaml   # start from an existing object
 $EDITOR lab.yaml
 unifi networks create Lab -f lab.yaml --vlan 50
 ```
+
+Flag values are checked before anything is sent.
+A VLAN ID outside 1 to 4094 or a security mode that doesn't exist fails with the valid range or values.
 
 ### set
 
@@ -132,6 +133,9 @@ $ unifi networks set IoT --vlan 21 --dry-run
 ```
 
 `--unset path` removes a field.
+On kinds of the internal API the controller keeps the key and stores an empty value instead, so there `--unset` clears a field.
+
+A `set` that changes nothing says so and exits 0.
 
 ### edit
 
@@ -146,22 +150,39 @@ If the result isn't valid or the controller rejects it, your text is kept in a f
 
 ### enable and disable
 
-```bash
-unifi firewall policies disable "Block IoT to Servers"
-unifi firewall policies enable "Block IoT to Servers"
+```console
+$ unifi traffic rules disable "Limit guest bandwidth" --yes
+✓ Disabled the traffic rule "Limit guest bandwidth".
+  ~ enabled: true → false
+$ unifi traffic rules enable "Limit guest bandwidth"
+✓ Enabled the traffic rule "Limit guest bandwidth".
+  ~ enabled: false → true
 ```
 
-These are shortcuts for `set --set enabled=false` and `enabled=true`, and exist on the subjects whose objects can be switched off: networks, WiFi, firewall policies, ACLs, DNS, port forwards, routes, traffic rules and routes, and the three VPN subjects.
+These exist on the subjects whose objects can be switched off: networks, WiFi, firewall policies, ACLs, DNS, port forwards, routes, traffic rules and routes, and the three VPN subjects.
+Disabling something that is in use, such as an SSID or a firewall policy, asks for confirmation; enabling doesn't.
+An object that already is in the wanted state is left alone, with a notice.
 
 ### delete
 
-```bash
-unifi networks delete Lab
-unifi networks delete Lab Old-Lab --yes
+```console
+$ unifi dns delete nvr.home.arpa photos2.home.arpa --yes
+✓ Deleted 2 DNS policies: "nvr.home.arpa", "photos2.home.arpa".
 ```
 
 Every name is checked before anything is deleted, so a typo in the second name deletes nothing.
 Deleting asks for confirmation; scripts pass `--yes`.
+
+Two things can't be deleted or changed at all.
+Objects the controller defines itself, such as the built-in firewall policies, are marked `system defined` and refused.
+And the default network has to exist, so `unifi networks delete Default` fails with advice to change it instead.
+
+### One rule for confirmation
+
+Every verb that changes something accepts `-y` / `--yes`, so a script can pass it everywhere.
+A question is only asked when something live goes offline or something is destroyed: `delete`, and `disable` of an object that is in use.
+`create`, `set` and `enable` don't ask.
+Without a terminal, a command that would ask fails instead, and Ctrl-C at a question aborts with exit code 130.
 
 ## Field paths and values
 
@@ -182,23 +203,42 @@ The value is read as YAML, which gives you types without extra syntax:
 | `--set 'code="0042"'` | text that would otherwise read as a number |
 
 Repeat `--set` to change several fields in one request.
-Field paths are exactly the labels `describe` prints, so copy them from there.
+
+A field that no object of the kind on the site has is refused, because it's nearly always a typo:
+
+```console
+$ unifi networks set IoT --set vlanID=21 --dry-run
+✗ The network "IoT" has the field "vlanID", which no object of its kind on this site has.
+
+  Advice:
+    • Did you mean "vlanId" instead of "vlanID"?
+```
+
+`--force` sends the field anyway, for the case where the controller knows a field that nothing on your site uses yet.
 
 ## Names that aren't unique
 
-The controller allows two objects with the same name, and system-defined firewall policies use that: the demo site has three policies called "Allow All Traffic".
-unifi-cli refuses to guess and lists the candidates with what tells them apart:
+The controller allows two objects with the same name.
+The demo site has three built-in policies called "Allow All Traffic", and two DNS records for `nas.home.arpa`.
+unifi-cli refuses to guess and tells you how to pick:
 
 ```console
 $ unifi firewall policies describe "Allow All Traffic"
 ✗ 3 firewall policies on site "Default" are named "Allow All Traffic".
 
   Advice:
-    • Candidate: source.zoneId=Internal, destination.zoneId=External, id=beb28758-5ef0-4679-a332-
-      be857fcd3782.
+    • Pass `--id <id>` to pick one, for example `--id beb28758-5ef0-4679-a332-be857fcd3782`.
+    • Or pick one by what tells them apart: `--source`, `--destination`.
 ```
 
-Pass the ID instead of the name to pick one.
+`--id` works on every verb that names an object.
+On `get` and `describe`, the flags for a kind's key fields pick too: `--source` and `--destination` for firewall policies, `--type` for DNS records.
+
+```bash
+unifi firewall policies describe "Allow All Traffic" --source Internal --destination External
+unifi dns describe nas.home.arpa --type AAAA_RECORD
+unifi dns set --id 57d157f2-4794-4b36-ab46-1f5275e503fe --ttl 600 --dry-run
+```
 
 ## Secrets
 
@@ -212,15 +252,37 @@ $ unifi wifi get Lab --output yaml --show-secrets | grep passphrase
     passphrase: hunter2hunter2
 ```
 
-`--show-secrets` on `get` prints the real values.
+`--show-secrets` on `get` and `describe` prints the real values in YAML and JSON, never in the text view.
 They then sit in your terminal's scrollback and in any file you redirect to, so use it deliberately.
 
-To set a secret, pass it with `--set` or, better, use `edit` so that it doesn't land in your shell history:
+A WiFi passphrase has no flag that takes it as a value, because command lines are visible to other users and kept in shell history.
+On a terminal, `unifi wifi create` asks for it with hidden input; scripts pipe it in:
 
 ```bash
-unifi wifi create Lab --network Servers --security WPA2_PERSONAL \
-  --set securityConfiguration.passphrase="$(pass show wifi/lab)"
+pass show wifi/lab | unifi wifi create Lab --network Servers --security WPA2_PERSONAL --passphrase-stdin
 ```
+
+The personal security modes require a passphrase of 8 to 63 characters, and `unifi apply` enforces the same rule for manifests.
+
+`--set` follows the same rule and refuses a path that names a secret, also a nested one such as `securityConfiguration.passphrase`.
+For those there's `--set-stdin <path>`, which sets the field to what arrives on standard input, and asks for it with hidden input on a terminal:
+
+```console
+$ pass show wifi/main | unifi wifi set Nordlicht --set-stdin securityConfiguration.passphrase
+✓ Updated the WiFi network "Nordlicht".
+  ~ securityConfiguration.passphrase: <redacted> → <redacted> (changed)
+```
+
+`create` takes the flag too, so a WiFi network gets its passphrase either way:
+
+```console
+$ pass show wifi/lab | unifi wifi create Lab --network Servers --security WPA2_PERSONAL --set-stdin securityConfiguration.passphrase
+✓ Created the WiFi network "Lab".
+  → Inspect it with `unifi wifi describe Lab`.
+```
+
+A secret inside a list item, such as the shared secret of one RADIUS server among several, can't be set by path: `--set` and `--set-stdin` both refuse a path that goes through a list.
+Change it with `edit`, which keeps it out of your shell history too, or in a manifest with `unifi apply`.
 
 ## Subject by subject
 
@@ -230,7 +292,7 @@ unifi wifi create Lab --network Servers --security WPA2_PERSONAL \
 A network is the layer-3 side of a VLAN; WiFi broadcasts, port profiles and firewall zones refer to networks, so create the network first.
 
 ```bash
-unifi networks create IoT --vlan 20 --subnet 192.168.20.0/24 --gateway 192.168.20.1 --isolated
+unifi networks create IoT --vlan 20 --subnet 192.168.20.1/24 --isolated
 unifi networks set IoT --set ipv4Configuration.dhcpConfiguration.leaseTimeSeconds=86400
 ```
 
@@ -239,16 +301,17 @@ unifi networks set IoT --set ipv4Configuration.dhcpConfiguration.leaseTimeSecond
 ```console
 $ unifi wifi get
 NAME             TYPE      SECURITY       NETWORK  ENABLED
-Nordlicht        STANDARD  WPA3_PERSONAL  Trusted  yes
-Nordlicht Guest  STANDARD  OPEN           Guest    yes
-Nordlicht IoT    STANDARD  WPA2_PERSONAL  IoT      yes
+Nordlicht        Standard  WPA3 Personal  Trusted  yes
+Nordlicht Guest  Standard  Open           Guest    yes
+Nordlicht IoT    Standard  WPA2 Personal  IoT      yes
 ```
 
 Typed flags: `--network`, `--security` (`OPEN`, `WPA2_PERSONAL`, `WPA3_PERSONAL`, `WPA2_WPA3_PERSONAL`, `WPA2_ENTERPRISE`, `WPA3_ENTERPRISE`), `--hidden`, `--client-isolation`, `--band-steering` and `--enabled`.
 `--network` takes the network's name and stores its ID.
+The passphrase comes from `--passphrase-stdin` or from a prompt, never from a flag's value; see [Secrets](#secrets).
 
 ```bash
-unifi wifi disable "Nordlicht Guest"          # stop broadcasting, keep the configuration
+unifi wifi disable "Nordlicht Guest"          # stop broadcasting, keep the configuration; asks first
 unifi wifi set "Nordlicht IoT" --hidden
 ```
 
@@ -286,9 +349,9 @@ Anything finer than zone to zone (ports, addresses, schedules) goes through `--s
 
 ```console
 $ unifi vpn servers get
-NAME            TYPE              SUBNET           PORT   ENABLED
-OpenVPN Legacy  openvpn-server    192.168.61.1/24  1194   no
-WireGuard       wireguard-server  192.168.60.1/24  51820  yes
+NAME            TYPE              SUBNET            PORT  ENABLED
+OpenVPN Legacy  OpenVPN server    192.168.61.1/24   1194  no
+WireGuard       WireGuard server  192.168.60.1/24  51820  yes
 ```
 
 Three subjects share the `vpn` parent: `vpn servers` (remote-access servers), `vpn clients` (tunnels the gateway dials out on) and `vpn site-to-site`.
@@ -306,8 +369,8 @@ unifi vpn site-to-site describe "Lake House"
 ```console
 $ unifi internet get
 NAME             TYPE   GROUP
-LTE Backup       dhcp   WAN2
-Nordlicht Fiber  pppoe  WAN
+LTE Backup       DHCP   WAN2
+Nordlicht Fiber  PPPoE  WAN
 ```
 
 A wrong WAN setting takes the site offline, and with a cloud context it takes your access to the console with it.
@@ -336,24 +399,24 @@ Dynamic DNS is a separate subject, `unifi ddns`.
 
 ```bash
 unifi traffic lists create "Web Ports" --type PORTS --set 'items=[{type: PORT_NUMBER, value: 443}]'
-unifi traffic rules disable "Kids bedtime"
+unifi traffic rules enable "Kids bedtime"
 ```
 
 Rules and routes are named by their description.
 
 ### Port profiles
 
-A port profile bundles what a switch port should do: which networks it carries (`--forward all|native|customize|disabled`), its PoE mode (`--poe auto|off|pasv24|passthrough`) and isolation.
+A port profile bundles what a switch port should do: which networks it carries (`--forward all|native|customize|disabled`), its PoE mode (`--poe auto|off|passthrough|24v`) and isolation.
 Assign one to a port with `unifi ports set <device> <port> --profile <name>`.
 
 ```console
 $ unifi port-profiles get
 NAME      FORWARD   POE
-All       all       auto
-Disabled  disabled  off
-IoT       native    auto
-Trunk     all       auto
-Trusted   native    auto
+All       All       auto
+Disabled  Disabled  off
+IoT       Native    auto
+Trunk     All       auto
+Trusted   Native    auto
 ```
 
 ### The rest
@@ -395,6 +458,7 @@ usg                         11  Gateway services: mDNS, UPnP, Geo-IP filtering, 
 ```
 
 The keys your controller has depend on its model and Network version.
+`unifi settings get <key>` shows the fields of one key.
 Work with a key the way you'd work with any object:
 
 ```console
@@ -424,7 +488,7 @@ Controller update hour  3
 Release channel         release
 $ unifi settings updates set --hour 4 --dry-run
 ● Would update automatic updates (dry run):
-  ~ mgmt.auto_upgrade_hour: 3 → 4
+  ~ Device update hour: 3 → 4
 ```
 
 Flags: `--devices`, `--hour`, `--controller`, `--controller-hour`, `--channel`.

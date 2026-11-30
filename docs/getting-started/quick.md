@@ -25,7 +25,8 @@ Start it with Docker from a checkout of the repository:
 docker compose up -d --build --wait unifi-mock
 ```
 
-It listens on `https://localhost:8443` with a self-signed certificate, like a console does out of the box, and accepts the API key `demo-api-key`:
+It listens on `https://localhost:8443`, reachable from your machine only, with a self-signed certificate like a console has out of the box, and it accepts the API key `demo-api-key`.
+The mock makes a new certificate every time it starts, so this is the one place where skipping verification is the practical choice:
 
 ```console
 $ UNIFI_API_KEY=demo-api-key unifi login --local \
@@ -49,11 +50,12 @@ The [demo guide](../guides/demo.md) describes what the data set contains.
 1. Run the sign-in and paste the key when asked:
 
    ```bash
-   unifi login --local --address https://192.168.1.1 --insecure-skip-tls-verify
+   unifi login --local --address https://192.168.1.1
    ```
 
-`--insecure-skip-tls-verify` is there because consoles ship with a self-signed certificate.
-The [login guide](../guides/login.md) shows how to trust the certificate with `--ca-file` instead.
+Consoles ship with a certificate your machine doesn't trust.
+The sign-in shows its SHA-256 fingerprint and offers to pin it, which means unifi-cli trusts exactly that certificate for this console from then on; compare the fingerprint with the one the console's web interface shows and accept.
+The [login guide](../guides/login.md#self-signed-certificates) explains the alternatives.
 
 ### Option C: your UI account, through the cloud
 
@@ -84,6 +86,8 @@ NAS               192.168.40.10  wired       Servers  Core Switch #26         10
 Proxmox Node 1    192.168.40.11  wired       Servers  Core Switch #2          100%   5.2 Mbps  3.9 Mbps
 Proxmox Node 2    192.168.40.12  wired       Servers  Core Switch #3          100%   820 kbps  610 kbps
 Raspberry Pi Lab  192.168.40.30  wired       Servers  Office Switch #6        100%    18 kbps   11 kbps
+
+5 clients
 ```
 
 Drop `--network Servers` to see everything, or try `unifi clients get --wireless --sort signal`.
@@ -93,10 +97,10 @@ Drop `--network Servers` to see everything, or try `unifi clients get --wireless
 
 ```console
 $ unifi ports get "Core Switch" NAS
-NAS  port 26 of Core Switch  ● up
+NAS  port 26 of Core Switch  ● Up
 
 Port                                        Link
-Number          26                          Status     up
+Number          26                          Status     Up
 Connector       SFP+                        Enabled    yes
 Profile         All                         Speed      10 GbE
 Native network  Servers                     Max speed  10 GbE
@@ -105,8 +109,8 @@ Connected to    NAS                         Duplex     full
 Power over Ethernet                         Traffic
 Capable         no                          Down       38.4 Mbps
                                             Up         4.2 Mbps
-                                            Sent       1.7 TB
-                                            Received   849 GB
+                                            Sent       1.8 TB
+                                            Received   912 GB
 ```
 
 Ports go by the names you gave them in the UniFi application, so `NAS` is the port called NAS on the device called Core Switch; the number `26` works as well.

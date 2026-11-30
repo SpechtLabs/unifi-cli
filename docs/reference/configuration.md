@@ -30,7 +30,7 @@ Unknown fields are rejected at every level.
 | `email` | string | no | E-mail address of the UI account. Informational. |
 
 An account has no secret field.
-Its API key lives in the OS keychain, or in the credentials file on machines without one.
+Its API key lives in the OS keychain, or in the credentials file on machines without one or with `UNIFI_CREDENTIAL_STORE=file`.
 
 ## Controller
 
@@ -41,7 +41,7 @@ Its API key lives in the OS keychain, or in the credentials file on machines wit
 | `consoleId` | string | for cloud accounts | Console identifier at unifi.ui.com. `unifi consoles get --output wide` shows it. |
 | `cloudAddress` | string | no | Overrides the Site Manager API URL, `https://api.ui.com`. Only needed for testing against the [demo controller](../guides/demo.md#the-fake-cloud). |
 | `insecureSkipTlsVerify` | boolean | no | Skip TLS certificate verification. Default `false`. Prefer `caFile`. |
-| `caFile` | string | no | PEM file with the certificate authority or the self-signed certificate of the controller. |
+| `caFile` | string | no | PEM file with the certificate authority or the self-signed certificate of the controller. `unifi login --pin-certificate` saves the console's certificate under `certs/` in the configuration directory and sets this field. |
 
 ## Context
 
@@ -177,6 +177,8 @@ preferences:
 | Themes | `~/.config/unifi-cli/themes/<name>.yaml` | Your own themes; see the [theme reference](themes.md) |
 | Credentials | `~/.config/unifi-cli/credentials.yaml` | API keys on machines without an OS keychain, or with `UNIFI_CREDENTIAL_STORE=file`; mode `0600` |
 | Log | `~/.local/state/unifi-cli/unifi.log` | JSON lines; rotated at 5 MB, three files kept |
-| Shell history | `~/.local/state/unifi-cli/history` | History of `unifi shell` |
+| Shell history | `~/.local/state/unifi-cli/history` | History of `unifi shell`; secrets are redacted |
+| Pinned certificates | `~/.config/unifi-cli/certs/<controller>.pem` | Certificates pinned by `unifi login` |
+| Cache | `~/.local/state/unifi-cli/cache/` | Site lists, completion candidates, the last dashboard snapshot; safe to delete |
 
 The [environment reference](environment.md) lists the variables that relocate them.

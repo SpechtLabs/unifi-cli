@@ -42,7 +42,7 @@ config:
         details: unifi export writes the site as YAML manifests, unifi diff shows drift with an exit code for CI, and unifi apply reconciles the controller.
       - title: Keys in the keychain
         icon: mdi:key-variant
-        details: API keys live in the operating system keychain and never in the configuration file. Secrets in output read <redacted> unless you ask for them.
+        details: API keys live in the operating system keychain, or in a file only you can read where there is none, and never in the configuration file. Secrets in output read <redacted> unless you ask for them.
       - title: A switch-style shell
         icon: mdi:console
         details: unifi shell is an interactive console in the style of a network operating system. conf t, interface "Core Switch" NAS, poe off.
@@ -98,22 +98,22 @@ It talks to a console on your network with a local API key, or to every console 
 
 ```console
 $ unifi ports get "Core Switch" --poe
-╭─ Core Switch ──────────────────────────── 18/26 up · PoE 68.9 W ─╮
-│  1   3   5   7   9  11    13  15  17  19  21  23      25         │
-│  ■   ■   ■   ■   ■ϟ  ■ϟ    ■   □   ■ϟ  ■   ■   ×       ■↑        │
-│  ■   ■   ■   □   ■ϟ  ■ϟ    □   □   ■ϟ  □   □   □       ■         │
-│  2   4   6   8  10  12    14  16  18  20  22  24      26         │
-│                                                                  │
-│ ■ 10G  ■ 2.5G  ■ 1G  ■ 100M  □ down  × disabled  ϟ PoE  ↑ uplink │
-╰──────────────────────────────────────────────────────────────────╯
+╭─ Core Switch ─────────────────────────────────────── 18/26 up · PoE 68.9 W ─╮
+│  1   3   5   7   9  11    13  15  17  19  21  23      25                    │
+│  ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑                   │
+│  ▄   ▂   ▄   □   ▂ϟ  ▂ϟ    □   □   ▆ϟ  □   □   □       █                    │
+│  2   4   6   8  10  12    14  16  18  20  22  24      26                    │
+│                                                                             │
+│ █ 10 GbE  ▆ 2.5 GbE  ▄ 1 GbE  ▂ 100 FE  □ down  × disabled  ϟ PoE  ↑ uplink │
+╰─────────────────────────────────────────────────────────────────────────────╯
 
  #  NAME               STATUS    SPEED  POE          PROFILE  NETWORK  CONNECTED TO
- 9  Camera Front Door  up       100 FE  auto 4.1 W   IoT      IoT      Camera Front Door
-10  Camera Driveway    up       100 FE  auto 5.3 W   IoT      IoT      Camera Driveway
-11  Camera Backyard    up       100 FE  auto 3.9 W   IoT      IoT      Camera Backyard
-12  Intercom           up       100 FE  auto 2.8 W   IoT      IoT      Intercom
-17  AP Living Room     up      2.5 GbE  auto 14.2 W  Trunk    Default  AP Living Room
-18  Office Switch      up      2.5 GbE  auto 38.5 W  Trunk    Default  Office Switch
+ 9  Camera Front Door  Up       100 FE  auto 4.1 W   IoT      IoT      Camera Front Door
+10  Camera Driveway    Up       100 FE  auto 5.3 W   IoT      IoT      Camera Driveway
+11  Camera Backyard    Up       100 FE  auto 3.9 W   IoT      IoT      Camera Backyard
+12  Intercom           Up       100 FE  auto 2.8 W   IoT      IoT      Intercom
+17  AP Living Room     Up      2.5 GbE  auto 14.2 W  Trunk    Default  AP Living Room
+18  Office Switch      Up      2.5 GbE  auto 38.5 W  Trunk    Default  Office Switch
 $ unifi ports poe "Core Switch" "Camera Driveway" cycle --yes
 ✓ Power-cycled port 10 "Camera Driveway" of Core Switch.
   → The powered device needs a minute to boot.
@@ -141,7 +141,7 @@ unifi dashboard
 
 The [quick start](getting-started/quick.md) walks through a first session in a few minutes.
 
-## Scope of v0.1.0
+## Scope
 
 unifi-cli manages the UniFi Network application.
 UniFi Protect and UniFi Access are not supported in this release.

@@ -51,7 +51,7 @@ $ unifi topology
 
 Not connected to the gateway
 ╭───────────────────────────────────╮
-│ ● USW Flex Mini                SW │
+│ ▲ USW Flex Mini                SW │
 │   USW Flex Mini                   │
 │   192.168.1.47 · pending adoption │
 ╰───────────────────────────────────╯
@@ -94,7 +94,7 @@ Internet  WAN Nordlicht Fiber 203.0.113.42 (active) · WAN2 Polarnetz Mobile LTE
          └─ AP Office  2.5 GbE · port 2 · ↓ 7.3 Mbps ↑ 1.5 Mbps · U7 Pro Max · 192.168.99.12 · 4 clients
 USW Flex Mini  USW Flex Mini · 192.168.1.47 · pending adoption
 
-9 devices  ·  ── wired  ·  ┄┄ wireless  ·  ↓↑ current traffic
+9 devices  ·  ↓↑ current traffic
 ```
 
 ## Include the clients
@@ -118,6 +118,8 @@ unifi topology --watch --refresh 2s
 :::
 
 The static diagram first, then `--watch`: `l` switches to the tree layout and `v` adds the clients.
+
+Like the dashboard, the view opens at once from the snapshot of the last run, marked as cached, and refreshes behind it.
 
 `--watch` opens a full-screen view that refreshes itself, with `v` to toggle clients, `l` to cycle the layout, `c` to switch between dark and light, and the arrow keys to scroll.
 A diagram wider than the terminal opens centered on the gateway, and the footer shows where there is more to see.

@@ -85,12 +85,14 @@ The `dark` and `light` blocks take the same tokens.
 | Sparkline levels | `▁▂▃▄▅▆▇█` | `_.-=+*##` |
 | Heatmap shades | `░▒▓█` | `.:=#` |
 | Graphs | braille dots, for sub-cell resolution | no braille |
-| PoE, wireless | `ϟ` `≈` | `z` `~` |
+| PoE, wireless | `ϟ` `≈` | `p` on a faceplate, `z` elsewhere; `~` |
 | Tree guides | `├─` `└─` `│` | `\|-` `` `- `` `\|` |
 | Rules | `─` `━` | `-` `=` |
 | Dashed lines | `┄` `┆` | `.` `:` |
-| Port up, down, disabled | `■` `□` `×` | `#` `-` `x` |
+| Link speed, slowest to fastest | `▂` `▄` `▆` `█` | `-` `+` `=` `#` |
+| Port down, disabled | `□` `×` | `.` `x` |
 
+The `ascii` set also switches the border to the `ascii` style, whatever `border` says, so the output holds nothing but 7-bit characters.
 The `glyphs` preference in the configuration file overrides the theme's choice.
 
 ## Built-in themes

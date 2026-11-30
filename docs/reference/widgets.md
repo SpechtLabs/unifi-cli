@@ -39,7 +39,7 @@ The [dashboard guide](../guides/dashboard.md#customize-the-layout) explains rows
 | [`devices`](#devices) | Devices | |
 | [`ports`](#ports) | Ports | `device` |
 | [`poe`](#poe) | PoE | |
-| [`events`](#events) | Events | `limit`, `category` |
+| [`events`](#events) | Events | `limit`, `category`, `time`, `offset` |
 | [`text`](#text) | Notes | `content`, `tone` |
 
 ## Connectivity
@@ -163,6 +163,8 @@ Recent events with severity marks, newest first.
 | --- | --- | --- |
 | `limit` | `0` | number of events shown; `0` fills the panel |
 | `category` | all | one of `device`, `client`, `security`, `admin`, `update`, `system` |
+| `time` | `relative` | `relative` shows ages such as 5m ago, `absolute` the date and time |
+| `offset` | `0` | number of newest events to skip, to continue a list in a second panel |
 
 ### text
 

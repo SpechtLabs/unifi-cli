@@ -28,7 +28,7 @@ status:
 | Field | Required | Description |
 | --- | --- | --- |
 | `apiVersion` | yes | Always `network.unifi.specht-labs.de/v1alpha1`. |
-| `kind` | yes | One of the [kinds](#kinds) below. |
+| `kind` | yes | One of the [kinds](#kinds) below, matched without regard to case. A plural or a command name is refused with the kind that was meant. |
 | `metadata.name` | yes | The object's name. `apply` matches existing objects by kind and name within the site. |
 | `metadata.site` | no | The site the object belongs to, by name, internal reference or ID. Empty means the site of the current context or of `--site`. |
 | `metadata.id` | no | The controller's identifier. Informational; exports leave it out unless `--keep-ids` is given. When present on apply, it picks the object among several of the same name. |
@@ -49,19 +49,26 @@ Fields a manifest doesn't mention keep their value on the controller.
 
 A secret field may hold `<redacted>`, which `apply` reads as "keep the value the controller has".
 A field counts as secret when its name starts with `x_` or mentions a passphrase, password, secret, private or pre-shared key, or token.
+Inside a list, a redacted value is kept for the item the controller already has, matched by what identifies the item, not by its position.
+
+### Unknown fields
+
+A top-level field of `spec` that no object of the kind on the site has is refused by `diff` and `apply` before anything changes, with a suggestion for the field that was probably meant.
+`--force` accepts such fields.
 
 ### References
 
 Objects refer to each other by the controller's IDs: `network.networkId`, `zoneId`, `native_networkconf_id`.
-Those IDs are specific to a site on a controller.
-Manifests for kinds without references move freely between sites; manifests with references need their IDs replaced for the target, which unifi-cli doesn't do for you.
+Those IDs are specific to a site on a controller, and unifi-cli doesn't translate them.
+A manifest that refers to an object the target site doesn't have is refused when the plan is made.
+Manifests are therefore not portable across sites or controllers yet, except for kinds without references, such as DNS records, static routes and port forwards.
 
 ### Files and streams
 
 - A YAML file may hold several documents separated by `---`.
 - A JSON file may hold one manifest or an array of manifests.
 - `-f` takes a file, a directory or `-` for standard input; directories are read for `.yaml`, `.yml` and `.json` files, with `--recursive` for subdirectories.
-- `unifi export --dir` writes `<site>/<plural>/<name>.yaml`, where the file name is the object's name in lower case with other characters replaced by `-`.
+- `unifi export --dir` writes `<site>/<command>/<name>.yaml` with mode `0600`: the directory is named after the command that manages the kind (`wifi`, `firewall-policies`), and the file after the object's name in lower case with other characters replaced by `-`.
 
 ## Kinds
 
@@ -102,12 +109,12 @@ It works with the same API key, but Ubiquiti doesn't document it and changes it 
 
 ## Examples by kind
 
-Every example below is real output of `unifi export <plural>` against the [demo controller](../guides/demo.md), one object per kind.
+Every example below is real output of `unifi export` against the [demo controller](../guides/demo.md), one object per kind.
 
 ### Network
 
 Networks and VLANs.
-Managed by `unifi networks`, exported as `networks`, served by the official Network API at `/integration/v1/sites/{siteId}/networks`.
+Managed by `unifi networks`, exported as `networks` or `networks`, served by the official Network API at `/integration/v1/sites/{siteId}/networks`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -143,40 +150,43 @@ Create networks before the WiFi broadcasts, zones and port profiles that refer t
 ### WifiBroadcast
 
 WiFi networks (SSIDs).
-Managed by `unifi wifi`, exported as `wifi-broadcasts`, served by the official Network API at `/integration/v1/sites/{siteId}/wifi/broadcasts`.
+Managed by `unifi wifi`, exported as `wifi` or `wifi-broadcasts`, served by the official Network API at `/integration/v1/sites/{siteId}/wifi/broadcasts`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
 kind: WifiBroadcast
 metadata:
-  name: Nordlicht IoT
+  name: Nordlicht
 spec:
-  bandSteeringEnabled: false
+  bandSteeringEnabled: true
   broadcastingDeviceFilter:
     type: ALL
   broadcastingFrequenciesGHz:
   - 2.4
+  - 5
+  - 6
   clientIsolationEnabled: false
   enabled: true
   hideName: false
-  multicastToUnicastConversionEnabled: false
+  multicastToUnicastConversionEnabled: true
   network:
-    networkId: 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+    networkId: 46cdd79f-a1ee-47b6-aad7-4f95e5397567
     type: SPECIFIC
   securityConfiguration:
-    fastRoamingEnabled: false
-    pmfMode: OPTIONAL
-    type: WPA2_PERSONAL
+    fastRoamingEnabled: true
+    passphrase: <redacted>
+    pmfMode: REQUIRED
+    type: WPA3_PERSONAL
   type: STANDARD
-  uapsdEnabled: false
+  uapsdEnabled: true
 ```
 
-`network.networkId` is the controller's ID of the network. `securityConfiguration.passphrase` is a secret and reads `<redacted>` in exports of a real controller.
+`network.networkId` is the controller's ID of the network. `securityConfiguration.passphrase` is a secret and reads `<redacted>`; the personal security modes require one, and `apply` refuses a new WiFi network without it.
 
 ### FirewallZone
 
 Firewall zones.
-Managed by `unifi firewall zones`, exported as `firewall-zones`, served by the official Network API at `/integration/v1/sites/{siteId}/firewall/zones`.
+Managed by `unifi firewall zones`, exported as `firewall zones` or `firewall-zones`, served by the official Network API at `/integration/v1/sites/{siteId}/firewall/zones`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -188,12 +198,12 @@ spec:
   - 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
 ```
 
-`networkIds` lists the controller's IDs of the member networks. The zones the controller defines itself aren't exported.
+`networkIds` lists the controller's IDs of the member networks. The zones the controller defines itself are exported only with `--include-system`.
 
 ### FirewallPolicy
 
 Zone-based firewall policies.
-Managed by `unifi firewall policies`, exported as `firewall-policies`, served by the official Network API at `/integration/v1/sites/{siteId}/firewall/policies`.
+Managed by `unifi firewall policies`, exported as `firewall policies` or `firewall-policies`, served by the official Network API at `/integration/v1/sites/{siteId}/firewall/policies`.
 Objects of the same name are told apart by `source.zoneId`, `destination.zoneId`.
 
 ```yaml
@@ -217,12 +227,12 @@ spec:
     zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
 ```
 
-Zones are referenced by ID. The controller's built-in policies aren't exported and can't be changed.
+Zones are referenced by ID. The controller's built-in policies can't be changed and are exported only with `--include-system`.
 
 ### ACLRule
 
 Switch ACL rules.
-Managed by `unifi acls`, exported as `acl-rules`, served by the official Network API at `/integration/v1/sites/{siteId}/acl-rules`.
+Managed by `unifi acls`, exported as `acls` or `acl-rules`, served by the official Network API at `/integration/v1/sites/{siteId}/acl-rules`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -253,7 +263,7 @@ spec:
 ### DNSPolicy
 
 Local DNS records and DNS policies.
-Managed by `unifi dns`, exported as `dns-policies`, served by the official Network API at `/integration/v1/sites/{siteId}/dns/policies`.
+Managed by `unifi dns`, exported as `dns` or `dns-policies`, served by the official Network API at `/integration/v1/sites/{siteId}/dns/policies`.
 `metadata.name` is the domain. Objects of the same name are told apart by `type`.
 
 ```yaml
@@ -273,7 +283,7 @@ The value field depends on the record type: `ipv4Address`, `ipv6Address`, `targe
 ### TrafficMatchingList
 
 Port and IP address lists used by firewall policies.
-Managed by `unifi traffic lists`, exported as `matching-lists`, served by the official Network API at `/integration/v1/sites/{siteId}/traffic-matching-lists`.
+Managed by `unifi traffic lists`, exported as `traffic lists` or `matching-lists`, served by the official Network API at `/integration/v1/sites/{siteId}/traffic-matching-lists`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -295,7 +305,7 @@ spec:
 ### Voucher
 
 Hotspot vouchers.
-Managed by `unifi vouchers`, exported as `vouchers`, served by the official Network API at `/integration/v1/sites/{siteId}/hotspot/vouchers`.
+Managed by `unifi vouchers`, exported as `vouchers` or `vouchers`, served by the official Network API at `/integration/v1/sites/{siteId}/hotspot/vouchers`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -307,12 +317,12 @@ spec:
   timeLimitMinutes: 480
 ```
 
-Vouchers are tickets, not configuration: a full `unifi export` leaves them out, and `unifi export vouchers` includes them. `apply --prune` never deletes vouchers. The code is assigned by the controller and appears under `status` in `unifi vouchers get --output yaml`.
+Vouchers are tickets, not configuration: a full `unifi export` leaves them out, and `unifi export vouchers` includes them. The code is assigned by the controller and appears under `status` in `unifi vouchers get --output yaml`.
 
 ### FirewallGroup
 
 Legacy firewall address and port groups.
-Managed by `unifi firewall groups`, exported as `firewall-groups`, served by the internal API at `/api/s/{site}/rest/firewallgroup`.
+Managed by `unifi firewall groups`, exported as `firewall groups` or `firewall-groups`, served by the internal API at `/api/s/{site}/rest/firewallgroup`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -329,7 +339,7 @@ spec:
 ### PortProfile
 
 Switch port profiles.
-Managed by `unifi port-profiles`, exported as `port-profiles`, served by the internal API at `/api/s/{site}/rest/portconf`.
+Managed by `unifi port-profiles`, exported as `port-profiles` or `port-profiles`, served by the internal API at `/api/s/{site}/rest/portconf`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -351,7 +361,7 @@ spec:
 ### PortForward
 
 Port forwarding rules.
-Managed by `unifi port-forwards`, exported as `port-forwards`, served by the internal API at `/api/s/{site}/rest/portforward`.
+Managed by `unifi port-forwards`, exported as `port-forwards` or `port-forwards`, served by the internal API at `/api/s/{site}/rest/portforward`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -372,7 +382,7 @@ spec:
 ### StaticRoute
 
 Static routes.
-Managed by `unifi routes`, exported as `static-routes`, served by the internal API at `/api/s/{site}/rest/routing`.
+Managed by `unifi routes`, exported as `routes` or `static-routes`, served by the internal API at `/api/s/{site}/rest/routing`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -391,7 +401,7 @@ spec:
 ### Internet
 
 Internet (WAN) connections.
-Managed by `unifi internet`, exported as `internet-connections`, served by the internal API at `/api/s/{site}/rest/networkconf`.
+Managed by `unifi internet`, exported as `internet` or `internet-connections`, served by the internal API at `/api/s/{site}/rest/networkconf`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -418,7 +428,7 @@ A wrong WAN setting takes the site offline. Change these from a local context.
 ### VPNServer
 
 VPN servers (WireGuard, OpenVPN, L2TP).
-Managed by `unifi vpn servers`, exported as `vpn-servers`, served by the internal API at `/api/s/{site}/rest/networkconf`.
+Managed by `unifi vpn servers`, exported as `vpn servers` or `vpn-servers`, served by the internal API at `/api/s/{site}/rest/networkconf`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -434,14 +444,15 @@ spec:
   purpose: remote-user-vpn
   vpn_type: wireguard-server
   wireguard_interface: wan
+  x_wireguard_private_key: <redacted>
 ```
 
-Server keys are secrets and read `<redacted>` in exports of a real controller.
+Server keys are secrets and read `<redacted>`.
 
 ### VPNClient
 
 VPN client tunnels.
-Managed by `unifi vpn clients`, exported as `vpn-clients`, served by the internal API at `/api/s/{site}/rest/networkconf`.
+Managed by `unifi vpn clients`, exported as `vpn clients` or `vpn-clients`, served by the internal API at `/api/s/{site}/rest/networkconf`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -461,7 +472,7 @@ spec:
 ### SiteToSiteVPN
 
 Site-to-site VPN tunnels.
-Managed by `unifi vpn site-to-site`, exported as `site-to-site-vpns`, served by the internal API at `/api/s/{site}/rest/networkconf`.
+Managed by `unifi vpn site-to-site`, exported as `vpn site-to-site` or `site-to-site-vpns`, served by the internal API at `/api/s/{site}/rest/networkconf`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -490,7 +501,7 @@ The pre-shared key is a secret.
 ### RadiusProfile
 
 RADIUS profiles.
-Managed by `unifi radius`, exported as `radius-profiles`, served by the internal API at `/api/s/{site}/rest/radiusprofile`.
+Managed by `unifi radius`, exported as `radius` or `radius-profiles`, served by the internal API at `/api/s/{site}/rest/radiusprofile`.
 
 ```yaml
 apiVersion: network.unifi.specht-labs.de/v1alpha1
@@ -502,6 +513,7 @@ spec:
   auth_servers:
   - ip: 192.168.1.1
     port: 1812
+    x_secret: <redacted>
   interim_update_enabled: false
   use_usg_auth_server: true
   vlan_enabled: true
@@ -513,7 +525,7 @@ Server secrets are secrets in the manifest sense too.
 ### DynamicDNS
 
 Dynamic DNS.
-Managed by `unifi ddns`, exported as `dynamic-dns`, served by the internal API at `/api/s/{site}/rest/dynamicdns`.
+Managed by `unifi ddns`, exported as `ddns` or `dynamic-dns`, served by the internal API at `/api/s/{site}/rest/dynamicdns`.
 `metadata.name` is the host name.
 
 ```yaml
@@ -526,12 +538,13 @@ spec:
   login: home.example.net
   server: ''
   service: cloudflare
+  x_password: <redacted>
 ```
 
 ### TrafficRule
 
 Policy engine traffic rules.
-Managed by `unifi traffic rules`, exported as `traffic-rules`, served by the internal API at `/v2/api/site/{site}/trafficrules`.
+Managed by `unifi traffic rules`, exported as `traffic rules` or `traffic-rules`, served by the internal API at `/v2/api/site/{site}/trafficrules`.
 `metadata.name` is the description.
 
 ```yaml
@@ -555,7 +568,7 @@ spec:
 ### TrafficRoute
 
 Policy engine traffic routes.
-Managed by `unifi traffic routes`, exported as `traffic-routes`, served by the internal API at `/v2/api/site/{site}/trafficroutes`.
+Managed by `unifi traffic routes`, exported as `traffic routes` or `traffic-routes`, served by the internal API at `/v2/api/site/{site}/trafficroutes`.
 `metadata.name` is the description.
 
 ```yaml
@@ -576,12 +589,12 @@ spec:
     type: CLIENT
 ```
 
-`network_id` is the controller's ID of the interface the traffic leaves through, which is why `unifi traffic routes get` shows an ID in its INTERFACE column.
+`target_devices` and the interface are referenced by controller IDs.
 
 ### KnownClient
 
 Client records: aliases, fixed IPs and notes.
-Managed by `unifi known-clients`, exported as `known-clients`, served by the internal API at `/api/s/{site}/rest/user`.
+Managed by `unifi known-clients`, exported as `known-clients` or `known-clients`, served by the internal API at `/api/s/{site}/rest/user`.
 `metadata.name` is the MAC address.
 
 ```yaml
@@ -592,7 +605,6 @@ metadata:
 spec:
   blocked: false
   fixed_ip: 192.168.40.10
-  hostname: nas
   name: NAS
   use_fixedip: true
 ```
@@ -602,7 +614,7 @@ One object per client the controller remembers. On a large site this is the bulk
 ### Setting
 
 Controller and site settings (management, updates, CyberSecure, high availability, ...).
-Managed by `unifi settings`, exported as `settings`, served by the internal API at `/api/s/{site}/rest/setting`.
+Managed by `unifi settings`, exported as `settings` or `settings`, served by the internal API at `/api/s/{site}/rest/setting`.
 `metadata.name` is the settings key.
 
 ```yaml

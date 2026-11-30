@@ -65,8 +65,34 @@ Start a new shell after installing a script for every session.
 ## How live completion behaves
 
 Completing a context or theme name reads local files and is instant.
-Completing a client, device, port or site name asks the controller, with the current context or the `--context` and `--site` already on the line, so it takes as long as one API request.
+Completing a client, device, port, network or site name asks the controller, with the current context or the `--context` and `--site` already on the line.
+The candidates are cached for 60 seconds, so the second <kbd>tab</kbd> doesn't wait.
 When the controller can't be reached, completion offers nothing; it doesn't print an error into your command line.
+
+In zsh, fish and PowerShell every candidate carries a description, which makes look-alike names easy to tell apart:
+
+```text
+$ unifi ports set "Core Switch" <tab>
+Home Assistant   -- port 1 · up · 1 GbE
+Proxmox Node 1   -- port 2 · up · 1 GbE
+Printer          -- port 4 · up · 100 FE
+$ unifi clients get --network <tab>
+Default  -- VLAN 1
+Trusted  -- VLAN 10
+IoT      -- VLAN 20
+```
+
+`--filter` completes too: first the field names of the command, then, once a field is typed, the operators with what they mean.
+
+```text
+$ unifi clients get --filter sig<tab>
+signalDbm
+$ unifi clients get --filter signalDbm<tab>
+signalDbm=   -- equals
+signalDbm!=  -- does not equal
+signalDbm~   -- contains
+signalDbm<   -- less than
+```
 
 Names with spaces are completed with the escaping your shell needs.
 

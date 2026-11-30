@@ -17,13 +17,13 @@ unifi ctx describe -o json     # resolves the context and asks the controller fo
 unifi ctx describe             # same as text, with the failure and its advice if unreachable
 ```
 
-It tells you the account type (`local` or `cloud`), the address or console ID, how TLS is handled, which credential store answers, and whether the controller is reachable.
+It tells you the account type (`local` or `cloud`), the address or console ID, how TLS is handled (pinned or own certificate, or not verified), which credential store answers, and whether the controller is reachable.
+It is also a health check: it exits 1 when the controller cannot be reached or rejects the key.
 If this works and another command fails, the problem is specific to that command (permission or a missing endpoint), not the connection.
 
 ### Read the error properly
 
-Errors go to stderr in three parts: the problem, an `Advice:` list, and a `Caused by:` chain.
-The last `Caused by` line is closest to the wire (HTTP status and path). Quote it when you report to the user.
+Errors go to stderr. The first line is the most specific failure, the second line what the command was trying to do, then an `Advice:` list. A `Caused by:` section appears only when there is an underlying cause worth reading (`connection refused`, a certificate error), and it carries the controller's own explanation as `the controller says: ...` when the controller gave one. HTTP status codes and paths are not printed; they are in the log. Quote the first two lines when you report to the user.
 
 ### The log
 
@@ -34,6 +34,7 @@ tail -n 30 "$LOG" | jq -r '[.level, .msg, .method, .path, .status, .error] | map
 ```
 
 At debug level every request is logged with method, path, status and duration.
+A failed request leaves exactly one `request failed` line (level WARN) with `method`, `path`, `status`, `attempts` and the controller's `message`; fallbacks the CLI expects, such as probing an endpoint an older controller lacks, are logged at debug level only.
 Paths starting with `/integration/v1/` are the official API; `/api/s/` and `/v2/api/` are the controller's internal API.
 The log contains no API keys.
 
@@ -43,19 +44,26 @@ The log contains no API keys.
 | --- | --- | --- |
 | `No context is selected.` | never signed in, or the context was deleted | user runs `unifi login` |
 | `Context "x" does not exist.` | wrong `--context` | `unifi ctx get -o json` |
-| `The TLS certificate of "..." is not trusted.` | console's self-signed certificate | user signs in again with `--ca-file <pem>` (preferred) or `--insecure-skip-tls-verify`, reusing `--name` to replace the context |
-| ... same, with `caFile` already set | certificate does not cover the address in use | address must match a name in the certificate (hostname vs IP) |
-| `The controller rejected the API key.` (401) | key deleted, expired, or of the wrong type | user creates a new key and runs `unifi login`. Check `echo ${UNIFI_API_KEY:+set}`: when set, it overrides every stored key |
+| `The TLS certificate of "..." is not trusted.` | console's self-signed certificate | user signs in again with `--pin-certificate` (trusts exactly the presented certificate; they should compare the printed SHA-256 fingerprint with the console's), reusing `--name` to replace the context. `--ca-file <pem>` and `--insecure-skip-tls-verify` are the alternatives |
+| `The certificate of the controller at "..." is not trusted: it no longer matches the certificate pinned for it.` | the console presents a different certificate than the pinned one | stop and show the user both SHA-256 fingerprints from the advice (pinned and presented). Expected after a factory reset or renewal; otherwise possible interception. Only the user re-pins, with the `unifi login --local --address ... --pin-certificate` command the message prints, after comparing the presented fingerprint with the console's |
+| `The certificate cannot be pinned: it is not valid for the address` | certificate issued to another name (`unifi.local` vs an IP) | sign in with the name the certificate was issued to as `--address` |
+| `The controller rejected the API key.` | key deleted, expired, or of the wrong type | user creates a new key and runs `unifi login`. Check `echo ${UNIFI_API_KEY:+set}`: when set, it overrides every stored key. For a key made by `login --sso`, `unifi ctx describe` shows its name and expiry |
 | `The API key could not be verified with the UniFi Site Manager.` | a console key used for cloud sign-in, or a truncated key | cloud needs a key from unifi.ui.com; console keys need `unifi login --local` |
-| `The API key is not allowed to do this.` (403) | key of a view-only administrator | reads work; changes need a key with write access. Report, do not work around |
+| `The API key is not allowed to do this.` | key of a view-only administrator | reads work; changes need a key with write access. Report, do not work around |
 | `The controller at "..." cannot be reached` / `did not answer in time` / `refused the connection` | wrong address or port, off-network, VPN down, console offline | check the address in `unifi ctx describe`; UniFi OS consoles use 443, self-hosted servers 8443. For cloud contexts: `unifi consoles get -o json` shows whether the console is online |
 | `The controller's hostname in "..." cannot be resolved.` | DNS; `unifi.local` needs mDNS | use the IP address |
-| `The controller is rate limiting requests.` (429) | too many requests on this key | wait a minute, then make fewer, broader calls. Reads are already retried 3 times |
-| `The controller does not know "/..."` (404) | endpoint missing on this UniFi Network version | official API needs Network 9.0+; newer kinds need newer versions. For `export`: `--skip-unavailable` |
-| `The controller failed to handle the request (HTTP 5xx).` | Network application restarting or updating | retry after a minute |
+| `The controller is rate limiting requests.` | too many requests on this key | wait a minute, then make fewer, broader calls. Reads are already retried 3 times |
+| a new site, client or name is missing from output | cached answer (sites and version 10 min, completion 60 s) | repeat with `--no-cache` |
+| `has the field "x", which no object of its kind on this site has` | typo in `--set` or a manifest | use the suggested field name |
+| `is defined by the system and cannot be changed or deleted` | built-in object | not changeable; report it |
+| `The script leaves the ... without applying its N staged change` | `unifi shell` script without `commit` | add a `commit` line (or `abort`) before leaving the mode |
+| `The controller does not know "/..."` | endpoint missing on this UniFi Network version | official API needs Network 9.0+; newer kinds need newer versions. For `export`: `--skip-unavailable` |
+| `The controller failed to handle the request` | Network application restarting or updating | retry after a minute |
 | `This action needs confirmation, and no terminal is attached to ask.` | destructive command without `--yes` | ask the user; see the `unifi` skill |
 | `uses a local account, which knows only its own controller and no consoles` | `unifi consoles` on a local context | consoles exist for cloud contexts only |
 | `leaves "..." redacted, and the controller has no value to keep for it` | applying a redacted secret to a new object | see the `unifi-config-as-code` skill |
+
+The keychain can also be the problem: `unifi login` falls back to a credentials file when the OS keychain is missing or does not answer within 3 seconds, and `UNIFI_CREDENTIAL_STORE=file` skips the keychain entirely (it must then be set for every later command too).
 
 Things only the user can fix: signing in, creating or rotating keys, trusting a certificate, joining the VPN. Say exactly which command they need to run.
 
@@ -164,7 +172,7 @@ A gigabit-capable device that negotiated 100 Mbit/s usually has a damaged cable 
 ```bash
 unifi events get --audit --since 24h -o json | jq -r '.[] | [.time, .actor, .message] | @tsv'
 unifi events get --category update --since 7d -o json | jq -r '.[] | [.time, .subject, .message] | @tsv'
-unifi devices get -o json | jq -r '.[] | select(.state == "ONLINE") | [.name, (.uptime / 1e9 / 3600 | floor)] | @tsv'   # uptime in hours; a small number means a recent restart
+unifi devices get -o json | jq -r '.[] | select(.state == "ONLINE") | [.name, (.uptimeSeconds / 3600 | floor)] | @tsv'   # uptime in hours; a small number means a recent restart
 ```
 
 If the site's configuration is kept as manifests, `unifi diff -f <dir> --recursive` shows every difference between the repository and the controller (see the `unifi-config-as-code` skill).

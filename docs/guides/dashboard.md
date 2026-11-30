@@ -8,14 +8,14 @@ On a terminal it's a full-screen view that refreshes itself; in a pipe it draws 
 
 ```console
 $ unifi dashboard --once --widget health --widget internet
- UniFi Network  demo · Default                  updated 12:40:23  v10.0.160  1 pending  1 update  ✗ 1 offline
+ UniFi Network  demo · Default                  updated 16:16:54  v10.0.160  1 pending  1 update  ✗ 1 offline
 ╭─ Health ─────────────────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────────────── ● online ─╮
-│ ● Internet  Nordlicht Fiber                         │ │ ISP         Nordlicht Fiber                        │
-│ ● WAN       1 gateway · 46 clients                  │ │ Public IP   203.0.113.42                           │
-│ ● LAN       3 switches · 22 clients                 │ │ Latency     4 ms · 0% loss                         │
-│ ▲ WiFi      3 of 4 APs · 24 clients                 │ │ Speed test  ↓ 943 Mbps  ↑ 471 Mbps                 │
-│ ● VPN       1 client                                │ │ Throughput  ↓ 170 Mbps  ↑ 28.2 Mbps                │
-│                                                     │ │ Uptime      ███████████████████████████████ 99.98% │
+│ ● Internet  Nordlicht Fiber                         │ │ ISP           Nordlicht Fiber                      │
+│ ● WAN       1 gateway · 46 clients                  │ │ Public IP     203.0.113.42                         │
+│ ● LAN       3 switches · 22 clients                 │ │ Latency       4 ms · 0% loss                       │
+│ ▲ WiFi      3 of 4 APs · 24 clients                 │ │ Speed test    ↓ 943 Mbps  ↑ 471 Mbps               │
+│ ● VPN       1 client                                │ │ Throughput    ↓ 170 Mbps  ↑ 28.2 Mbps              │
+│                                                     │ │ Availability  █████████████████████████████ 99.98% │
 ╰─────────────────────────────────────────────────────╯ ╰─────────────────────────── WAN · 1 failover ready ─╯
 ```
 
@@ -39,19 +39,33 @@ Overview shows your widgets, Topology draws the site as in [`unifi topology`](to
 | Key | Action |
 | --- | --- |
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Switch to Overview, Topology, Events |
-| <kbd>tab</kbd> / <kbd>shift+tab</kbd> | Focus the next or previous widget |
-| arrow keys | Move the focus; scroll the topology |
+| <kbd>tab</kbd> / <kbd>shift+tab</kbd> | Focus the next or previous widget; the focused panel is marked with `▸` |
+| arrow keys | Move the focus; scroll the topology or the events |
+| <kbd>pgup</kbd> / <kbd>pgdn</kbd> / <kbd>space</kbd> | Scroll a page. On the Overview tab this pages through the rows when the layout is taller than the terminal |
 | <kbd>enter</kbd> | Zoom the focused widget to the full screen, and back |
 | <kbd>r</kbd> | Refresh now |
 | <kbd>s</kbd> | Switch site |
 | <kbd>t</kbd> | Next theme |
 | <kbd>c</kbd> | Toggle dark and light |
+| <kbd>a</kbd> | Events: switch between relative and absolute times |
 | <kbd>v</kbd> | Topology: show or hide clients |
 | <kbd>l</kbd> | Topology: cycle the layout |
-| <kbd>pgup</kbd> / <kbd>pgdn</kbd> | Overview: page through the rows when the layout is taller than the terminal. Topology: scroll a page |
 | <kbd>?</kbd> | Show the keys |
 | <kbd>esc</kbd> | Close an overlay or the zoom; quit |
 | <kbd>q</kbd> / <kbd>ctrl+c</kbd> | Quit |
+
+A panel that has more rows than it can show says so in its border (`+3 more`), and zooming it shows the rest.
+On a terminal that is too short for the whole layout, the Overview tab becomes pages instead of cutting rows off.
+
+### What the header tells you
+
+The dashboard opens at once, drawn from the snapshot of the last run, and the header says so: `cached 2m ago · refreshing`.
+Fresh data replaces it panel by panel as the controller answers.
+After that the right end of the footer shows the refresh state: the interval, `refreshing` while a refresh is under way, `paused` while the terminal window isn't focused, and `throttled, next refresh in 30s` when the controller rate-limits and the dashboard backs off.
+
+With `colorScheme: auto` the view follows your terminal when it switches between its light and dark appearance.
+
+If the controller can't be reached when the dashboard starts, an error screen explains why; <kbd>r</kbd> tries again and <kbd>q</kbd> quits.
 
 `t` and `c` change the look for the running session only.
 To keep a theme, select it with `unifi theme use`.
@@ -77,7 +91,7 @@ unifi dashboard --once --widget traffic --widget clients
 unifi dashboard --output json | jq '.stats'
 ```
 
-With `--output json` or `yaml`, the command prints the data the widgets draw from instead of drawing them: `context`, `site`, `controller`, `stats`, `devices`, `clients`, `events`, `cloud` and `fetchedAt`.
+With `--output json` or `yaml`, the command prints the data the widgets draw from instead of drawing them, and `--widget` narrows that to the data of the named widgets: `context`, `site`, `controller`, `stats`, `devices`, `clients`, `events`, `cloud` and `fetchedAt`.
 That's one request-efficient way to feed a status bar or an exporter.
 
 ## Customize the layout
@@ -162,7 +176,7 @@ An unknown widget type doesn't break the dashboard: its panel shows the mistake,
 | `top-aps` | Access points ranked by connected clients, with their WiFi experience | `limit` |
 | `air-view` | Channel utilization heatmap, one row per access point and one column per band | |
 | `devices` | Compact device table: state, name, uptime, clients, CPU and memory meters | |
-| `events` | Recent events with severity marks, newest first | `limit`, `category` |
+| `events` | Recent events with severity marks, newest first | `limit`, `category`, `time`, `offset` |
 | `wans` | All internet connections with failover state, latency, loss, uptime and throughput | |
 | `poe` | PoE power delivered per switch | |
 | `networks` | Clients per network | `limit` |

@@ -13,6 +13,8 @@ unifi networks get --filter 'vlanId>=20'
 ```
 
 Quote the expression for your shell; `<` and `>` are redirections otherwise.
+`--filter` has no short form: `-f` means `--filename` on `apply`, `diff` and `create`, and `--follow` on `events get`.
+Shell completion offers the field names of a command and, once a field is typed, the operators.
 
 ## Grammar
 

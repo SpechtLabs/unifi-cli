@@ -92,7 +92,8 @@ Completion covers more than flags: context, site, client, device, port and theme
 | Configuration | `~/.config/unifi-cli/config.yaml` |
 | Your themes | `~/.config/unifi-cli/themes/` |
 | Log | `~/.local/state/unifi-cli/unifi.log` |
-| Credentials file (only without an OS keychain) | `~/.config/unifi-cli/credentials.yaml` |
+| Credentials file (without an OS keychain, or with `UNIFI_CREDENTIAL_STORE=file`) | `~/.config/unifi-cli/credentials.yaml` |
+| Cache | `~/.local/state/unifi-cli/cache/` |
 
 `unifi config path` prints the paths in effect on your machine.
 The [configuration guide](../guides/configuration.md) explains how to move them.

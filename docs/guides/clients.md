@@ -10,16 +10,21 @@ This guide shows how to find clients, inspect one, and block, unblock, reconnect
 
 ```console
 $ unifi clients get --wireless --sort signal --limit 5
-NAME               IP              CONNECTION   NETWORK  UPLINK          EXPERIENCE      DOWN        UP
-Sonos Living Room  192.168.20.51   WiFi 2.4GHz  IoT      AP Living Room         99%  320 kbps    6 kbps
-MacBook Air        192.168.10.104  WiFi 6GHz    Trusted  AP Office              99%  3.3 Mbps  870 kbps
-Sonos Office       192.168.20.53   WiFi 2.4GHz  IoT      AP Office              98%  256 kbps    4 kbps
-Pixel 9 Pro        192.168.10.101  WiFi 6GHz    Trusted  AP Living Room         98%  4.8 Mbps  620 kbps
-ThinkPad X1        192.168.10.105  WiFi 5GHz    Trusted  AP Office              97%  640 kbps  210 kbps
+NAME               IP              CONNECTION    NETWORK  EXPERIENCE      DOWN        UP   SIGNAL
+Sonos Living Room  192.168.20.51   WiFi 2.4 GHz  IoT             99%  320 kbps    6 kbps  -48 dBm
+MacBook Air        192.168.10.104  WiFi 6 GHz    Trusted         99%  3.3 Mbps  870 kbps  -49 dBm
+Sonos Office       192.168.20.53   WiFi 2.4 GHz  IoT             98%  256 kbps    4 kbps  -51 dBm
+Pixel 9 Pro        192.168.10.101  WiFi 6 GHz    Trusted         98%  4.8 Mbps  620 kbps  -52 dBm
+ThinkPad X1        192.168.10.105  WiFi 5 GHz    Trusted         97%  640 kbps  210 kbps  -55 dBm
+
+5 clients
 ```
 
-The UPLINK column names the switch and port of a wired client (`Core Switch #26`) or the access point of a wireless one.
-`--output wide` adds the MAC address, vendor, signal, total usage and connection time; it needs a wide terminal, because columns that don't fit are dropped from the right.
+Sorting by signal, usage or connection time adds that column to the table, and on a terminal the last line counts what is listed.
+Without `--sort signal` the table has an UPLINK column instead, which names the switch and port of a wired client (`Core Switch #26`) or the access point of a wireless one.
+Blocked clients come last.
+`--output wide` adds the MAC address, vendor, signal, total usage and connection time.
+On a terminal that is too narrow for all of them it hides the least important columns and says so on standard error (`5 columns hidden; widen the terminal or pipe the output.`); in a pipe or a file it always prints every column.
 
 ### Shortcut flags
 
@@ -43,11 +48,13 @@ A term is either `field operator value` or a bare word that matches any text fie
 
 ```console
 $ unifi clients get --filter 'signalDbm<-70'
-NAME                IP             CONNECTION   NETWORK  UPLINK           EXPERIENCE   DOWN      UP
-Shelly Plug Dryer   192.168.20.61  WiFi 2.4GHz  IoT      AP Hallway Mesh         84%  0 bps  1 kbps
-Shelly Plug Washer  192.168.20.60  WiFi 2.4GHz  IoT      AP Hallway Mesh         86%  0 bps  1 kbps
-Smart Meter Reader  192.168.20.65  WiFi 2.4GHz  IoT      AP Living Room          79%  0 bps  2 kbps
-Weather Station     192.168.20.62  WiFi 2.4GHz  IoT      AP Living Room          71%  0 bps  1 kbps
+NAME                IP             CONNECTION    NETWORK  UPLINK           EXPERIENCE   DOWN      UP
+Shelly Plug Dryer   192.168.20.61  WiFi 2.4 GHz  IoT      AP Hallway Mesh         84%  0 bps  1 kbps
+Shelly Plug Washer  192.168.20.60  WiFi 2.4 GHz  IoT      AP Hallway Mesh         86%  0 bps  1 kbps
+Smart Meter Reader  192.168.20.65  WiFi 2.4 GHz  IoT      AP Living Room          79%  0 bps  2 kbps
+Weather Station     192.168.20.62  WiFi 2.4 GHz  IoT      AP Living Room          71%  0 bps  1 kbps
+
+4 clients
 ```
 
 More examples:
@@ -91,16 +98,16 @@ VLAN        40
 Connected   301d ago
 
 Connection
-Type        WIRED
+Type        wired
 Switch      Core Switch
-Port        26
+Port        NAS (#26)
 Experience  100%
 
 Traffic
 Download    38.4 Mbps
 Upload      4.2 Mbps
-Downloaded  1.7 TB
-Uploaded    849 GB
+Downloaded  1.8 TB
+Uploaded    912 GB
 ```
 
 A wireless client shows its access point, SSID, band, channel and signal in the Connection section instead.
@@ -121,19 +128,29 @@ $ unifi clients block "Guest-iPhone" --yes
 ✓ Blocked Guest-iPhone.
 $ unifi clients unblock "Guest-iPhone"
 ✓ Unblocked Guest-iPhone.
-$ unifi clients reconnect "iPad Air"
+$ unifi clients unblock "Guest-iPhone"
+● Guest-iPhone is not blocked.
+$ unifi clients reconnect "iPad Air" "Pixel 9 Pro"
 ✓ Asked iPad Air to reconnect.
+✓ Asked Pixel 9 Pro to reconnect.
 ```
 
 | Verb | Effect | Asks first |
 | --- | --- | --- |
-| `block` | Keeps the client off the network until you unblock it | yes |
+| `block` | Keeps the client off the network until you unblock it | when the client is connected |
 | `unblock` | Lets a blocked client back on | no |
-| `reconnect` | Disconnects a wireless client so that it associates again, often with a better access point | no |
-| `forget` | Removes the client and its history from the controller | yes |
+| `reconnect` | Disconnects a client for a moment so that it connects again, often to a better access point | no |
+| `forget` | Removes the client and everything the controller remembers about it: name, fixed address, statistics | always |
 
-`block` and `forget` ask for confirmation on a terminal.
-Without a terminal they fail unless you pass `--yes`, so a script never blocks a device by accident.
+`block`, `unblock` and `reconnect` take several clients at once.
+Every name has to match a client before anything happens; after that, an action that fails for one client doesn't stop the others, each gets its own line, and the exit code is 1 when any of them failed.
+
+The actions look at the current state first.
+Asking for something that is already the case, such as unblocking a client that isn't blocked, changes nothing, prints a notice and exits 0, so a script can repeat a command without special cases.
+
+A question is asked only when something live goes offline or is destroyed.
+On a terminal you answer it; without a terminal the command fails unless you pass `--yes`, so a script never blocks a device by accident.
+Ctrl-C at the question aborts with exit code 130.
 
 VPN clients have no MAC address and can't be blocked this way; disable their VPN user instead.
 

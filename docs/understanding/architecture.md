@@ -42,8 +42,10 @@ A linter rule (`depguard`) fails the build when a package under `pkg/` or `api/`
 | `pkg/client/transport` | Shared HTTP: TLS, retries, error mapping |
 | `pkg/config` | The configuration file and contexts |
 | `pkg/credential` | Secret stores: environment, keychain, file, and the chain over them |
+| `pkg/secret` | The one classifier that decides which field names are secrets |
+| `pkg/cache` | The on-disk cache, with a guard that refuses to store secrets |
 | `pkg/resource` | The registry of configuration kinds |
-| `pkg/manifest` | Export, plan, diff, apply and secret redaction |
+| `pkg/manifest` | Export, plan, diff, apply and the redaction of manifests |
 | `pkg/filter` | The filter language |
 | `pkg/query` | Sorting, filtering and name resolution for clients, devices, ports and events |
 | `pkg/dashboard` | Loading and caching the data behind the dashboard |
@@ -70,7 +72,7 @@ pkg/client/unifi/
 Each implementation carries a compile-time assertion that it satisfies the interface, so adding a method to `interface.go` produces a list of everything that needs to follow.
 The tracing decorator wraps any implementation of the interface, which is how `internal/app` stacks real client, then spans, without either knowing about the other.
 
-`pkg/config`, `pkg/credential`, `pkg/client/sitemanager` and `pkg/dashboard` follow the same layout.
+`pkg/config`, `pkg/credential`, `pkg/cache`, `pkg/client/sitemanager` and `pkg/dashboard` follow the same layout.
 
 ## One client, two API families
 
@@ -137,10 +139,22 @@ Their `View` is built from the same pure renders, so a frame of the full-screen 
 ## The dashboard
 
 `pkg/dashboard` loads a snapshot: statistics, devices, clients and events in a few concurrent requests, with history kept between refreshes.
-A widget (`pkg/tui/views/dashboard/widgets`, one file per type) is a stateless value that draws its body from a snapshot and its options.
+A widget (`pkg/tui/views/dashboard/components`, one file per type) is a stateless value that draws its body from a snapshot and its options.
 The dashboard view reads the rows from the configuration, asks each widget for its preferred height, distributes the width by span, and frames each body in a panel.
 
 Because widgets are stateless and the snapshot is plain data, `--output json` on the dashboard is the snapshot itself.
+
+The same property makes the live view fast to open.
+The last snapshot is kept in the cache, so the dashboard draws it at once, marked as cached, and replaces it part by part as the requests of the first refresh come back.
+A refresh pauses while the terminal isn't focused and backs off when the controller rate-limits.
+
+## Caching and shared requests
+
+`pkg/cache` is a small on-disk store under the state directory for answers that are slow to fetch and rarely change: a controller's site list and version, completion candidates, the last dashboard and topology snapshot, and the terminal's background color.
+Each entry has a lifetime of minutes to a day, and `--no-cache` bypasses the store.
+A guard built on `pkg/secret` refuses any value with a field named like a secret, so a mistake fails in a test instead of writing a key to a file.
+
+Within one command, requests are shared: two parts of a view that need the device list cause one request.
 
 ## The shell
 
@@ -149,6 +163,12 @@ Its grammar is a tree of keyword and argument nodes per mode, and the same tree 
 The engine talks to the controller through a small `Backend` interface, implemented over the regular client in `pkg/shell/backend`.
 
 The interactive front end in `pkg/tui/views/shell` and the script runner behind `unifi shell -c` are two callers of that engine.
+
+## One definition of "secret"
+
+`pkg/secret` decides from a field's name whether it holds a secret.
+The log redacts by it, the cache refuses to store by it, and manifests, `describe` and the shell redact by it, so the three can't disagree about what is sensitive.
+The rules are in the package's doc comment: UniFi's `x_` prefix, a list of secret words, a trailing `key`, and exceptions for names that describe a secret instead of holding one, such as `x_ssh_auth_password_enabled` or `keyExpiresAt`.
 
 ## Errors
 
@@ -171,8 +191,8 @@ The rule that an error without advice doesn't get merged is why the tool's failu
 
 ### Add a widget
 
-1. Add a file to `pkg/tui/views/dashboard/widgets` with a type that implements `widget.Widget`: `Type`, `Title`, `Description`, `Settings`, `Height`, `Grows`, `Frame` and `Render`.
-1. Add it to `All()` in `widgets.go`.
+1. Add a file to `pkg/tui/views/dashboard/components` with a type that implements the `widget.Widget` interface from `pkg/tui/views/dashboard/widget`. Besides drawing itself, a widget declares which parts of the snapshot it reads (`Sources`), so the dashboard only fetches what the configured layout needs.
+1. Add it to `All()` in `components.go`.
 1. Add a golden.
 
 `--list-widgets`, `--widget` and the dashboard's handling of unknown types all read from `All()`.
@@ -190,7 +210,7 @@ The catalog embeds the directory, and the theme tests cover every built-in theme
 
 ### Protect and Access
 
-v0.1.0 covers UniFi Network.
+unifi-cli covers UniFi Network today.
 The layout leaves room for the other applications without restructuring: a client for Protect would be `pkg/client/protect` with the same interface-package layout, its subjects would be siblings under `cmd/unifi/commands/commands/`, and its kinds would get an API group of their own next to `network.unifi.specht-labs.de`.
 The connection handling already separates "which console" from "which application on it".
 

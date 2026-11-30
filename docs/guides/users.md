@@ -17,7 +17,7 @@ Name one administrator by login name or e-mail address to see the details:
 
 ```console
 $ unifi users describe admin
-admin   super admin
+admin  super admin
 
 Account
 Name         admin
@@ -27,7 +27,7 @@ ID           67b311ea-53c1-4139-a488-9b02a593a162
 Access
 Role         Owner
 Super admin  yes
-Last login   2026-03-14 20:55 (260d ago)
+Last login   2026-03-14 20:55:00 (260d ago)
 ```
 
 `unifi admins get` is an alias, for those who look for it under that name.

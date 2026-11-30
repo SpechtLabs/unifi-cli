@@ -8,12 +8,12 @@ It's the first place to look when someone asks what happened last night.
 
 ```console
 $ unifi events get --limit 8
-       TIME  CATEGORY  MESSAGE                                                         SUBJECT
+        AGE  CATEGORY  MESSAGE                                                         SUBJECT
 ●  260d ago  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).      iPad Air
 ✗  260d ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 19…  Dream Machine Pro Max
 ●  260d ago  client    Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Offi…  DESKTOP-7Q2K4LM
 ●  260d ago  client    Pixel 9 Pro roamed from AP Hallway Mesh to AP Living Room.      Pixel 9 Pro
-●  260d ago  admin     admin signed in from 192.168.10.20.                             admin
+●  260d ago  admin     admin signed in from 192.168.10.20.                             -
 ●  260d ago  client    Pixel 9 Pro (WireGuard) connected to the WireGuard VPN server.  Pixel 9 Pro (WireGuard)
 ✗  260d ago  device    AP Garden was disconnected.                                     AP Garden
 ▲  260d ago  device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.      Garage Switch
@@ -22,6 +22,7 @@ $ unifi events get --limit 8
 Events come newest first, 50 at most unless you set `--limit`.
 The mark in the first column is the severity: a dot for info, a triangle for a warning, a cross for critical.
 `--output wide` adds the absolute timestamp, the actor and the controller's event key.
+`unifi events` on its own is the same as `unifi events get`, flags included: `unifi events --limit 3` works.
 
 The ages look odd here because the demo controller's clock is frozen in March 2026.
 
@@ -53,12 +54,12 @@ It's the same as `--category admin`, with the actor in its own column:
 
 ```console
 $ unifi events get --audit --limit 5
-       TIME  ACTOR  MESSAGE                                                        SUBJECT
-●  260d ago  admin  admin signed in from 192.168.10.20.                            admin
-●  260d ago  admin  admin updated firewall/policies "Reject Cameras to Internet".  admin
-●  261d ago  admin  admin blocked Unknown ESP Device.                              admin
-●  261d ago  admin  admin created hotspot/vouchers "Weekend guests 2".             admin
-●  261d ago  admin  admin created hotspot/vouchers "Weekend guests 1".             admin
+        AGE  ACTOR  MESSAGE                                                        SUBJECT
+●  260d ago  admin  admin signed in from 192.168.10.20.                            -
+●  260d ago  admin  admin updated firewall/policies "Reject Cameras to Internet".  -
+●  261d ago  admin  admin blocked Unknown ESP Device.                              Unknown ESP Device
+●  261d ago  admin  admin created hotspot/vouchers "Weekend guests 2".             -
+●  261d ago  admin  admin created hotspot/vouchers "Weekend guests 1".             -
 ```
 
 Changes made with unifi-cli show up here too, under the administrator who owns the API key.
@@ -74,7 +75,8 @@ unifi events get -f --category device --severity warning
 With `--follow`, the command prints the existing events oldest first and then keeps running, printing new events as they happen until you press <kbd>ctrl+c</kbd>.
 It asks the controller for new events every five seconds; `--interval` changes that.
 
-Note that `-f` means `--follow` on this command, while `--filter` has no short form here.
+`-f` is the short form of `--follow`, as in `tail -f`.
+`--filter` has no short form, here or on any other command.
 
 ## Feed other tools
 

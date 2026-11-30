@@ -28,14 +28,14 @@ Once a fix is released, the advisory is published and credits you, unless you as
 In scope:
 
 - credential handling: keys leaking into the configuration file, arguments, output, or logs,
-- TLS verification of controller connections,
+- TLS verification of controller connections, certificate pinning, and anything that sends an API key to another origin than the one it was issued for,
 - anything that makes `unifi` run or write something the user did not ask for, for example through a crafted manifest, theme, or controller response,
 - the release pipeline and its artifacts.
 
 Out of scope:
 
 - vulnerabilities in UniFi Network itself or in Ubiquiti's cloud services, which belong with [Ubiquiti's security team](https://www.ui.com/trust-center),
-- `unifi-mock`, the demo controller: it ships fixed demo credentials by design and must not be exposed to an untrusted network.
+- `unifi-mock`, the demo controller: it ships fixed demo credentials by design, listens on loopback unless told otherwise, and must not be exposed to an untrusted network.
 
 ## Verify a release
 

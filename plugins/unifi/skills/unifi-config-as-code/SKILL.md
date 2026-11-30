@@ -24,6 +24,8 @@ Only deletions (`--prune`) prompt. The diff in step 3 is therefore the only revi
 
 `unifi apply --dry-run` prints the same plan as `unifi diff` and always exits 0 on success; use `diff` when you need the exit code.
 
+`-f` here is `--filename`. (On `unifi events get`, `-f` is `--follow`; `--filter` has no short form anywhere.)
+
 ## Manifests
 
 ```yaml
@@ -39,7 +41,9 @@ spec:                    # the controller's own fields
 
 - **Matching is by `kind` and `metadata.name`.** A new name creates an object. Renaming in a file creates a second object; it does not rename.
 - **Manifests may be partial.** Fields a manifest does not mention keep their value on the controller. To change one field, a manifest with only that field under `spec` is enough.
-- **`spec` uses the controller's field names** and unifi-cli does not validate them. Never invent fields: start from `unifi <subject> get <name> -o yaml` or from an export of an existing object.
+- **`spec` uses the controller's field names.** Never invent fields: start from `unifi <subject> get <name> -o yaml` or from an export of an existing object. A top-level `spec` field that no object of the kind on the site has is **refused** by `diff` and `apply` with a "Did you mean" suggestion. Fix the name; do not pass `--force` to get past it unless the user confirms the field is real.
+- **`kind` is the name `unifi resources get` lists** (`Network`, `WifiBroadcast`); case does not matter. A plural or a command name as `kind` is refused with the kind that was meant.
+- A WiFi network with a personal security mode needs a passphrase; `apply` enforces it.
 - Kinds and their plurals: `unifi resources get -o json` (`kind`, `plural`, `command`, `api`). Kinds with `"api": "internal"` use undocumented snake_case fields that can change between UniFi Network versions.
 - A YAML file may hold several documents separated by `---`. `-f` takes a file, a directory (add `--recursive` for subdirectories), or `-` for stdin, and can be repeated.
 
@@ -47,17 +51,19 @@ spec:                    # the controller's own fields
 
 ```bash
 unifi export                                  # everything, YAML stream on stdout
-unifi export networks wifi-broadcasts         # only these kinds (plural names)
-unifi export --dir site/                      # site/<site>/<plural>/<name>.yaml, one object per file
+unifi export networks wifi "firewall policies"  # only these: every command name ("port forwards", "vpn servers"), kind (WifiBroadcast) or plural (wifi-broadcasts) works
+unifi export --dir site/                      # site/<site>/<command>/<name>.yaml, one object per file, mode 0600
 unifi export --file site.yaml                 # one file
 unifi export --all-sites --dir config/        # every site, with metadata.site set
 unifi export -o json                          # JSON array
 ```
 
+Notices (the "Exported N objects" line) go to stderr, so `unifi export > file.yaml` is clean. The header has no timestamp: exporting an unchanged site twice gives identical output.
+
 What an export leaves out, on purpose:
 
 - object IDs (`--keep-ids` keeps them) and, for a single site, the site name;
-- objects the controller defines itself, such as built-in firewall policies;
+- objects the controller defines itself, such as built-in firewall policies (`--include-system` adds them; they still cannot be applied);
 - vouchers, unless you name the kind: `unifi export vouchers`;
 - **secrets**, which read `<redacted>`.
 
@@ -72,12 +78,13 @@ A redacted export applies cleanly to the site it came from and is safe to commit
 It cannot create an object that needs a secret on a controller that lacks it. `apply` then fails with:
 
 ```text
-The new wifi broadcast "Lab" leaves "securityConfiguration.passphrase" redacted, and the controller has no value to keep for it.
+The new WiFi network "Lab" leaves "securityConfiguration.passphrase" redacted, and the controller has no value to keep for it.
 ```
 
 When that happens, ask the user how they want to supply the secret. Do not run `unifi export --show-secrets` to get around it unless the user asks for it: that prints passphrases and keys into your context and onto disk.
 
 A changed secret shows in a diff as `<redacted> → <redacted> (changed)`.
+In a list (the servers of a RADIUS profile, for example) a redacted value is kept for the item the controller already has, matched by what identifies the item, so reordering a list is safe.
 
 ## Prune
 
@@ -94,8 +101,13 @@ unifi apply -f site/ -R --prune --yes   # only after the user has seen exactly t
 ## Several sites and copying between sites
 
 - `metadata.site` selects the site per manifest; a manifest naming a site the controller does not have fails the whole run before anything changes.
-- To copy configuration to another site, leave `metadata.site` out and choose the target: `unifi export dns-policies | unifi apply -f - --site "Lake House" --dry-run`.
-- **References are controller IDs and are not translated.** `network.networkId`, `zoneId`, `networkIds`, `native_networkconf_id`, `network_id` point at objects of the source site. Kinds without references (DNS policies, static routes, port forwards, matching lists) copy cleanly. For kinds with references, look up the target's IDs (`unifi networks get --site <target> -o json`, `unifi firewall zones get --site <target> -o json`) and replace them, or tell the user this needs manual mapping.
+- **Manifests are not portable across sites or controllers yet.** Objects reference each other by controller ID (`network.networkId`, `zoneId`, `networkIds`, `native_networkconf_id`, `network_id`), and a manifest that refers to an object the target site does not have is **refused at plan time**, before anything changes:
+
+  ```text
+  ✗ The firewall policy "..." refers to the firewall zone "9f659c37-..." in "destination.zoneId", which site "Lake House" does not have.
+  ```
+
+  Do not try to "fix" this by guessing IDs. Kinds without references (DNS records, static routes, port forwards, matching lists) copy cleanly: leave `metadata.site` out and pass `--site <target>`. For kinds with references, tell the user it needs manual ID mapping (`unifi networks get --site <target> -o json`, `unifi firewall zones get --site <target> -o json`).
 
 ## Reading the plan as data
 
@@ -114,7 +126,7 @@ With `-o json`, exit code 2 still means differences and stdout still holds the p
 3. No step touches `Internet`, `VPNServer`, `SiteToSiteVPN`, the management network, or firewall policies between the user's own zone and the gateway without the user explicitly knowing. A wrong value there can cut off access to the controller, including yours.
 4. For `--prune`, the delete list was shown and approved.
 
-After applying, run the diff again. Exit code 0 confirms the site matches. If it reports differences, the controller normalized or rejected a value; show the remaining diff to the user.
+After applying, run the diff again. Exit code 0 and the single line `No differences: N objects in sync.` confirm the site matches. If it reports differences, the controller normalized or rejected a value; show the remaining diff to the user.
 
 ## Recipes
 
@@ -158,7 +170,8 @@ The job needs `unifi` on `PATH`, a configuration file with the context (`UNIFI_C
 
 - Running `apply` without a prior `diff`, because "it only updates".
 - Treating exit code 2 from `diff` as a failure.
-- Inventing `spec` fields from memory of the UniFi web interface. Field names come from real objects only.
+- Inventing `spec` fields from memory of the UniFi web interface. Field names come from real objects only, and unknown ones are refused.
+- Passing `--force` to silence an unknown-field error. It is for fields the controller knows but the site does not use yet, which is rare.
 - Applying manifests exported from one site to another without replacing ID references.
 - Using `--show-secrets` to make an error go away.
 - Putting `--prune --yes` into a script or CI job the user did not explicitly ask to delete things.

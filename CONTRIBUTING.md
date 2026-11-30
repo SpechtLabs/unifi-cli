@@ -37,12 +37,17 @@ These are the ones you need daily:
 | `mise run lint` | Runs golangci-lint with the golint-sl plugin |
 | `mise run lint:md` | Lints Markdown |
 | `mise run lint:yaml` | Lints YAML |
+| `mise run lint:json` | Checks that every tracked JSON file parses |
+| `mise run lint:actions` | Lints the GitHub Actions workflows with actionlint and shellcheck |
 | `mise run test` | Runs unit and golden tests with the race detector |
 | `mise run test:update` | Re-records golden files |
 | `mise run e2e` | Runs the Ginkgo suite against the mock controller |
 | `mise run schema` | Regenerates the JSON schemas under `api/schema/` |
 | `mise run docs:reference` | Regenerates the CLI reference under `docs/reference/cli/` |
 | `mise run docs:casts` | Re-records the terminal casts of the documentation website |
+| `mise run docs:routes` | Regenerates `docs/.routes.txt`, the list of pages CI compares the built site against. Run it after adding, removing or moving a docs page |
+| `mise run docs:check` | Builds the website and fails when its pages moved away from `docs/.routes.txt` |
+| `mise run generated:check` | Fails when the schemas, the CLI reference or `docs/.routes.txt` are out of date |
 | `mise run docs:dev` | Serves the documentation website locally |
 | `mise run check` | Runs everything CI runs on a pull request, except the e2e suite |
 
@@ -145,7 +150,18 @@ UNIFI_CONTRACT_API_KEY=<key> mise run test:contract
 ## Documentation
 
 The documentation website lives in `docs/` and follows the Diátaxis model: `getting-started` holds tutorials, `guides` holds how-to guides, `reference` holds reference material, and `understanding` holds explanations.
-Preview it with `mise run docs:dev`, and run `mise run lint:md` and `mise run docs:build` before opening a pull request.
+Preview it with `mise run docs:dev`, and run `mise run lint:md` and `mise run docs:check` before opening a pull request.
+
+Three parts of the documentation are generated, and CI fails when they're stale (`mise run generated:check`):
+
+- the JSON schemas, by `mise run schema`;
+- the CLI reference under `docs/reference/cli/`, by `mise run docs:reference`;
+- `docs/.routes.txt`, the list of pages the website serves, by `mise run docs:routes`.
+
+The last one is a drift guard.
+A theme or VuePress update can move every page to another URL and still build green, which would break every link to the site.
+`mise run docs:check` compares a fresh build with the list, so such a change shows up as a diff.
+When you add, move or remove a page on purpose, run `mise run docs:routes` and commit the result.
 
 ### Terminal casts
 
@@ -185,6 +201,33 @@ Pull request titles follow [Conventional Commits](https://www.conventionalcommit
 - `docs:`, `test:`, `refactor:`, `chore:`, and `ci:` do not trigger a release.
 
 Before you open a pull request, run `mise run check`, and `mise run e2e` if you touched commands or the client.
+
+## CI
+
+`.github/workflows/checks.yaml` holds every check as one reusable workflow.
+`build.yaml` calls it for pull requests and `release.yaml` calls it for pushes to `main`, so a commit is checked by the same jobs wherever it shows up.
+
+A first job looks at the changed paths and decides what a pull request needs.
+A change under `docs/` runs the documentation build and the text linters; a change to Go code, to `hack/`, to test data or to a path nobody thought of runs everything.
+On `main` nothing is skipped, because the release is published from what these jobs checked.
+
+One job, "CI passed", sums the others up.
+It's the check a branch protection rule requires, so a skipped job never blocks a merge and a failed one always does.
+Each Go job keeps its own module and build cache, keyed by the dependency set.
+
+`.github/rulesets/` holds the branch protection for `main` as files: changes arrive through squash-merged pull requests, "CI passed" and the pull request title check are required, history is linear, commits are signed, and force pushes and deletion are off.
+Read them as the intended protection; the rulesets take effect when they're imported in the repository's settings.
+
+## Dependency updates
+
+Renovate keeps the pins current, under a few rules worth knowing before you wonder why an update hasn't arrived:
+
+- A release has to be three days old before Renovate proposes it. Security updates are exempt.
+- Patch and minor updates merge on their own once CI passes. Major updates wait for approval on the dependency dashboard.
+- Updates of the documentation website's dependencies are grouped and never merged automatically, because a theme update can change every URL and still build.
+- Some packages are held on purpose. `github.com/spf13/pflag` stays below 1.1.0, which prints every boolean flag as `--flag[=true|false]` and would change every help page. TypeScript and mermaid stay on their current major for the website. The images of the real-controller stack in `docker-compose.yaml` are bumped by hand, after re-checking the mock against the new controller.
+
+The reason for each hold is in `renovate.json`, next to the rule.
 
 ## Releases
 

@@ -23,6 +23,7 @@ Or without Docker, with the binary that `mise run build` produces (release archi
 ```
 
 Either way it listens on `https://localhost:8443` with a self-signed certificate, the way a console does out of the box.
+Both ways, it's reachable from your own machine only: the binary listens on `127.0.0.1` by default, and the compose file publishes the port on loopback.
 
 ## Sign in
 
@@ -31,7 +32,10 @@ UNIFI_API_KEY=demo-api-key unifi login --local \
   --address https://localhost:8443 --insecure-skip-tls-verify --name demo
 ```
 
-To keep the demo out of your real configuration, put `UNIFI_CONFIG=<some file>` in front of this and the later commands; the key then goes into a keychain entry of its own. Add `UNIFI_CREDENTIAL_STORE=file` to keep it out of the keychain altogether.
+The mock creates a new certificate each time it starts, which is why this sign-in skips verification instead of pinning; a pinned certificate would be wrong after the next restart.
+
+To keep the demo out of your real configuration, put `UNIFI_CONFIG=<some file>` in front of this and the later commands; the key then goes into a keychain entry of its own.
+Add `UNIFI_CREDENTIAL_STORE=file` to keep it out of the keychain altogether.
 
 The mock knows two API keys:
 
@@ -44,7 +48,8 @@ The read-only key is useful for seeing how unifi-cli reports a permission proble
 
 ```console
 $ UNIFI_API_KEY=demo-readonly-key unifi clients block "Guest-iPhone" --yes
-✗ The client "Guest-iPhone" could not be changed.
+✗ The API key is not allowed to do this.
+  The client "Guest-iPhone" could not be blocked.
 
   Advice:
     • Check that your API key may change the network; read-only keys cannot.
@@ -90,21 +95,20 @@ Without the flag, the clock runs and the statistics move.
 The mock also plays the cloud side: a Site Manager API with two consoles, the cloud connector that forwards to the Network application, and the UI account sign-in.
 It's mounted under `/cloud`.
 
-Cloud sign-ins don't accept `--insecure-skip-tls-verify`, so run the mock without TLS for this and point `unifi login` at it with the `--cloud-address` flag, which exists for exactly this purpose and is hidden from `--help`:
+Point `unifi login` at it with `--cloud-address`, a flag that exists for exactly this purpose and is hidden from `--help`.
+Together with it, the TLS flags apply to the cloud address too:
 
 ```bash
-./bin/unifi-mock --deterministic --tls=false --listen 127.0.0.1:8080
-
 UNIFI_API_KEY=demo-api-key unifi login \
-  --cloud-address http://127.0.0.1:8080/cloud \
+  --cloud-address https://localhost:8443/cloud --insecure-skip-tls-verify \
   --console "Dream Machine Pro Max" --name demo-cloud
 ```
 
 ```console
 $ unifi consoles get --context demo-cloud --output wide
-   NAME               MODEL              VERSION  STATUS  IP             ACCESS   LAST SEEN  ID
-→  Dream Machine Pr…  UDM Pro Max        4.3.6    online  203.0.113.10   owner     263d ago  demo-console-home
-   Lake House Gatew…  Cloud Gateway Ul…  4.3.6    online  198.51.100.24  invited   263d ago  demo-console-lake
+   NAME                   MODEL                VERSION  STATUS  IP             ACCESS   LAST SEEN  ID
+→  Dream Machine Pro Max  UDM Pro Max          4.3.6    Online  203.0.113.10   owner     263d ago  demo-console-home
+   Lake House Gateway     Cloud Gateway Ultra  4.3.6    Online  198.51.100.24  invited   263d ago  demo-console-lake
 ```
 
 Both consoles forward to the same Network application.
@@ -112,20 +116,28 @@ The experimental e-mail sign-in works against it as well, with the account `demo
 
 ```bash
 printf 'demo-password' | unifi login --sso \
-  --cloud-address http://127.0.0.1:8080/cloud \
+  --cloud-address https://localhost:8443/cloud --insecure-skip-tls-verify \
   --username demo@example.com --password-stdin --one-time-code 123456 \
   --console "Lake House Gateway" --name demo-sso
 ```
+
+`unifi logout demo-sso --revoke-key` then exercises the revocation path.
+
+These credentials are public, so anyone who can reach the mock could sign in with them and create API keys.
+The mock therefore refuses sign-in under `/cloud` unless it listens on a loopback address or you gave it a password and a code of your own with `--demo-password` and `--demo-code`.
+The compose file sets the public values on purpose, because it publishes the port on `127.0.0.1` only.
 
 ## Options
 
 | Flag | Default | Effect |
 | --- | --- | --- |
-| `--listen` | `:8443` | address to listen on |
+| `--listen` | `127.0.0.1:8443` | address to listen on; `:8443` listens on every interface |
 | `--tls` | `true` | serve HTTPS with a self-signed certificate |
 | `--tls-hosts` | `localhost,127.0.0.1,::1,unifi-mock` | names the certificate is valid for |
 | `--api-key` | `demo-api-key` | full-access key; also `UNIFI_MOCK_API_KEY` |
-| `--readonly-api-key` | `demo-readonly-key` | read-only key; also `UNIFI_MOCK_READONLY_API_KEY` |
+| `--readonly-api-key` | `demo-readonly-key` | read-only key; also `UNIFI_MOCK_READONLY_API_KEY`. The default is only accepted while the full-access key is the default too |
+| `--demo-user` | `demo@example.com` | e-mail address of the fake UI account; also `UNIFI_MOCK_DEMO_USER` |
+| `--demo-password`, `--demo-code` | the public demo values | password and one-time code of the fake UI account; also `UNIFI_MOCK_DEMO_PASSWORD` and `UNIFI_MOCK_DEMO_CODE` |
 | `--deterministic` | off | freeze the clock so responses are reproducible |
 | `--latency` | none | delay added to every response, such as `150ms`, to feel a slow link |
 | `--log-level` | `info` | `debug`, `info`, `warn` or `error` |

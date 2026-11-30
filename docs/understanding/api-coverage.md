@@ -68,12 +68,14 @@ The command line doesn't change when that happens.
 
 ## What was checked against what
 
-unifi-cli v0.1.0 was developed against the mock controller, which imitates UniFi Network 10.0.
+unifi-cli was developed against the mock controller, which imitates UniFi Network 10.0.
 
 The read paths were checked against a real controller: UniFi Network 11.0 on a UCG Ultra.
 
 The write paths (port changes, device and client actions, `create`, `set`, `delete`, `apply`) are verified against the mock only.
 They follow the documented and observed request formats, but until they've run against more hardware, preview changes with `--dry-run` or `unifi diff` and start with something you can afford to get wrong.
+
+The sign-in flows were confirmed against the real services: the Site Manager API key path, the local key path, and once the experimental `--sso` path.
 
 The experimental `unifi login --sso` relies on the UI account's sign-in endpoint (`sso.ui.com`) and the key service of the Site Manager web app (`developer.svc.ui.com`), which are undocumented and outside all three APIs above.
 
@@ -81,7 +83,7 @@ The experimental `unifi login --sso` relies on the UI account's sign-in endpoint
 
 | Area | Status |
 | --- | --- |
-| UniFi Protect, UniFi Access, Talk, Connect | Not supported. v0.1.0 targets the Network application only. |
+| UniFi Protect, UniFi Access, Talk, Connect | Not supported. unifi-cli targets the Network application only. |
 | Administrators | Read-only (`users get`). Inviting, changing and removing them isn't supported. |
 | Backups | Not supported. `unifi export` writes configuration as manifests, which isn't a controller backup: it has no statistics, no device adoption state and, by default, no secrets. |
 | Controller and console updates | `settings updates` configures automatic updates; triggering an update of the Network application or UniFi OS isn't supported. |

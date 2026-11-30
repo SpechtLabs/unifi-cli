@@ -46,7 +46,7 @@ Both end up at the same two API families on the controller.
 unifi-cli prefers the official Network Integration API and falls back to the controller's internal API for what the official one doesn't cover yet, such as port configuration, events and statistics.
 [API coverage](../understanding/api-coverage.md) has the full table.
 
-## What v0.1.0 does not do
+## What it does not do
 
 - It manages UniFi Network only. Protect and Access are out of scope for this release; the code has extension points for them, nothing more.
 - Administrators are read-only (`unifi users get`). Invite and remove them in the web interface.

@@ -37,6 +37,7 @@ Then select one:
 
 ```bash
 unifi theme use nord
+unifi theme use          # pick from a list, on a terminal
 ```
 
 `unifi theme use` loads the theme for both color schemes before it saves the preference, so a theme file with a mistake is reported instead of selected.
@@ -54,6 +55,9 @@ In the dashboard, <kbd>t</kbd> cycles through the themes and <kbd>c</kbd> toggle
 Every theme carries two sets of colors.
 With `colorScheme: auto`, the default, unifi-cli asks the terminal for its background color and picks the matching set.
 
+The question gets 100 milliseconds, and the answer is remembered per terminal for a day, so it costs nothing on the next command.
+Live views ask again while they run and follow the terminal when it switches between light and dark.
+
 Some terminals and most multiplexers don't answer that question, and then the guess can be wrong.
 Pin the scheme when that happens:
 
@@ -69,7 +73,7 @@ Output that goes to a pipe or a file has no colors at all, so `unifi clients get
 Scaffold a theme that extends a built-in one:
 
 ```console
-$ unifi theme new homelab --extends nord
+$ unifi theme create homelab --extends nord
 ✓ Created the theme "homelab" in ~/.config/unifi-cli/themes/homelab.yaml.
   → Edit the file: every token is listed with the value it inherits.
   → See it with `unifi theme preview homelab`.
@@ -78,6 +82,15 @@ $ unifi theme new homelab --extends nord
 
 The file works right away, because everything it leaves out comes from the theme it extends.
 It lists every token as a comment with the inherited value, ready to be uncommented and changed.
+
+```bash
+unifi theme edit homelab     # opens the file in $VISUAL or $EDITOR and checks it when the editor closes
+unifi theme delete homelab   # asks first; built-in themes can't be deleted
+```
+
+`edit` works on a copy.
+A file that doesn't parse, or whose dark or light variant has a mistake, is reported and the theme stays as it was.
+Deleting the theme that is in use puts unifi-cli back on the default theme.
 
 A finished theme can be short.
 This one is [`examples/themes/homelab.yaml`](https://github.com/SpechtLabs/unifi-cli/blob/main/examples/themes/homelab.yaml) from the repository:
@@ -148,7 +161,16 @@ A misspelled token is also an error when the theme loads, because unknown fields
 
 ```console
 $ unifi theme use homelab
-✗ Theme "homelab" is not a valid theme file.
+✗ The theme file could not be parsed.
+  Theme "homelab" is not a valid theme file.
+
+  Advice:
+    • Fix the file, or switch themes with `unifi theme use unifi`.
+    • Check the file against the theme schema: `unifi config schema theme`.
+    • Compare it with a built-in theme: `unifi theme get unifi --output yaml`.
+
+  Caused by:
+    → yaml: construct errors: line 11: field bogusKey not found in type theme.Definition
 ```
 
 ## Glyph sets
@@ -161,14 +183,13 @@ If yours doesn't, or you're on a serial console, switch to the `ascii` set:
 $ unifi config set glyphs ascii
 ✓ Set glyphs to "ascii".
 $ unifi ports get "Garage Switch"
-╭─ Garage Switch ────────────── 4/8 up | PoE 4.4 W ─╮
-│ 1  2  3  4  5  6  7  8                            │
-│ -  #z -  -  #  #  x  #^                           │
-│                                                   │
-│ # 1G  # 100M  - down  x disabled  z PoE  ^ uplink │
-╰───────────────────────────────────────────────────╯
++- Garage Switch ------------------- 4/8 up | PoE 4.4 W -+
+| 1  2  3  4  5  6  7  8                                 |
+| .  -p .  .  -  -  x  +^                                |
+|                                                        |
+| + 1 GbE  - 100 FE  . down  x disabled  p PoE  ^ uplink |
++--------------------------------------------------------+
 ```
 
-The `glyphs` preference overrides whatever the theme says.
-It changes the symbols and leaves the borders alone, as the output shows; for 7-bit output throughout, also use a theme with `border: ascii`.
+The `glyphs` preference overrides whatever the theme says, and it switches the borders along with the symbols, so every view, the dashboard and the topology diagram included, is drawn with 7-bit characters only.
 `unifi config set glyphs ""` clears the override.

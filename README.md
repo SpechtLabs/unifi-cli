@@ -1,6 +1,6 @@
 # unifi-cli
 
-[![Build](https://github.com/SpechtLabs/unifi-cli/actions/workflows/build.yaml/badge.svg)](https://github.com/SpechtLabs/unifi-cli/actions/workflows/build.yaml)
+[![Build](https://github.com/SpechtLabs/unifi-cli/actions/workflows/release.yaml/badge.svg?branch=main)](https://github.com/SpechtLabs/unifi-cli/actions/workflows/release.yaml)
 [![Documentation](https://github.com/SpechtLabs/unifi-cli/actions/workflows/docs-website.yaml/badge.svg)](https://github.com/SpechtLabs/unifi-cli/actions/workflows/docs-website.yaml)
 [![Release](https://img.shields.io/github/v/release/SpechtLabs/unifi-cli)](https://github.com/SpechtLabs/unifi-cli/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/spechtlabs/unifi-cli)](https://goreportcard.com/report/github.com/spechtlabs/unifi-cli)
@@ -24,22 +24,24 @@ NAS               192.168.40.10  wired       Servers  Core Switch #26         10
 Proxmox Node 1    192.168.40.11  wired       Servers  Core Switch #2          100%   5.2 Mbps  3.9 Mbps
 Proxmox Node 2    192.168.40.12  wired       Servers  Core Switch #3          100%   820 kbps  610 kbps
 Raspberry Pi Lab  192.168.40.30  wired       Servers  Office Switch #6        100%    18 kbps   11 kbps
+
+5 clients
 ```
 
 Switches are drawn the way they sit in the rack, and ports answer to their names:
 
 ```console
 $ unifi ports get "Garage Switch"
-╭─ Garage Switch ────────────── 4/8 up · PoE 4.4 W ─╮
-│ 1  2  3  4  5  6  7  8                            │
-│ □  ■ϟ □  □  ■  ■  ×  ■↑                           │
-│                                                   │
-│ ■ 1G  ■ 100M  □ down  × disabled  ϟ PoE  ↑ uplink │
-╰───────────────────────────────────────────────────╯
+╭─ Garage Switch ─────────────────── 4/8 up · PoE 4.4 W ─╮
+│ 1  2  3  4  5  6  7  8                                 │
+│ □  ▂ϟ □  □  ▂  ▂  ×  ▄↑                                │
+│                                                        │
+│ ▄ 1 GbE  ▂ 100 FE  □ down  × disabled  ϟ PoE  ↑ uplink │
+╰────────────────────────────────────────────────────────╯
 
 #  NAME           STATUS     SPEED  POE         PROFILE  NETWORK  CONNECTED TO       DOWN        UP
-1  AP Garden      down           -  auto        Trunk    Default  -                     -         -
-2  Camera Garage  up        100 FE  auto 4.4 W  IoT      IoT      Camera Garage   33 kbps  2.3 Mbps
+1  AP Garden      Down           -  auto        Trunk    Default  -                     -         -
+2  Camera Garage  Up        100 FE  auto 4.4 W  IoT      IoT      Camera Garage   33 kbps  2.3 Mbps
 ...
 $ unifi ports poe "Garage Switch" "Camera Garage" cycle --yes
 ✓ Power-cycled port 2 "Camera Garage" of Garage Switch.
@@ -50,14 +52,14 @@ And `unifi dashboard` puts the site on one screen (two of its 17 widgets shown):
 
 ```console
 $ unifi dashboard --once --widget health --widget internet
- UniFi Network  demo · Default                  updated 12:40:23  v10.0.160  1 pending  1 update  ✗ 1 offline
+ UniFi Network  demo · Default                  updated 16:16:54  v10.0.160  1 pending  1 update  ✗ 1 offline
 ╭─ Health ─────────────────────────────── 1 degraded ─╮ ╭─ Internet ────────────────────────────── ● online ─╮
-│ ● Internet  Nordlicht Fiber                         │ │ ISP         Nordlicht Fiber                        │
-│ ● WAN       1 gateway · 46 clients                  │ │ Public IP   203.0.113.42                           │
-│ ● LAN       3 switches · 22 clients                 │ │ Latency     4 ms · 0% loss                         │
-│ ▲ WiFi      3 of 4 APs · 24 clients                 │ │ Speed test  ↓ 943 Mbps  ↑ 471 Mbps                 │
-│ ● VPN       1 client                                │ │ Throughput  ↓ 170 Mbps  ↑ 28.2 Mbps                │
-│                                                     │ │ Uptime      ███████████████████████████████ 99.98% │
+│ ● Internet  Nordlicht Fiber                         │ │ ISP           Nordlicht Fiber                      │
+│ ● WAN       1 gateway · 46 clients                  │ │ Public IP     203.0.113.42                         │
+│ ● LAN       3 switches · 22 clients                 │ │ Latency       4 ms · 0% loss                       │
+│ ▲ WiFi      3 of 4 APs · 24 clients                 │ │ Speed test    ↓ 943 Mbps  ↑ 471 Mbps               │
+│ ● VPN       1 client                                │ │ Throughput    ↓ 170 Mbps  ↑ 28.2 Mbps              │
+│                                                     │ │ Availability  █████████████████████████████ 99.98% │
 ╰─────────────────────────────────────────────────────╯ ╰─────────────────────────── WAN · 1 failover ready ─╯
 ```
 
@@ -80,8 +82,8 @@ Or grab a binary for Linux, macOS or Windows from the [releases page](https://gi
 Create an API key, then sign in. For a console on your network the key comes from **Settings → Control Plane → Integrations** in the UniFi Network application; for your UI account it comes from **Settings → API Keys** at [unifi.ui.com](https://unifi.ui.com).
 
 ```shell
-unifi login --local --address https://192.168.1.1 --insecure-skip-tls-verify   # a console on your LAN
-unifi login                                                                    # or your UI account, via the cloud
+unifi login --local --address https://192.168.1.1   # a console on your LAN
+unifi login                                         # or your UI account, via the cloud
 
 unifi clients get                       # who is on the network
 unifi devices get --offline             # what is down
@@ -89,7 +91,7 @@ unifi ports get "Core Switch"           # a switch and its ports
 unifi dashboard                         # the live view; ? shows the keys
 ```
 
-The key goes into your OS keychain, never into the configuration file. `--insecure-skip-tls-verify` is there because consoles ship with a self-signed certificate; the [login guide](https://unifi-cli.specht-labs.de/guides/login) shows how to trust the certificate with `--ca-file` instead.
+The key goes into your OS keychain, or into a credentials file only you can read on machines without one; it never goes into the configuration file. Consoles ship with a certificate your machine doesn't trust, so the local sign-in shows its fingerprint and offers to pin it; the [login guide](https://unifi-cli.specht-labs.de/guides/login) has the details.
 
 ## What you can do
 
@@ -136,7 +138,7 @@ See [plugins/unifi](./plugins/unifi/README.md).
 
 ## Scope and maturity
 
-This is v0.1.0. What that means in practice:
+unifi-cli is young, and the version number says so. What that means in practice:
 
 - It manages the UniFi Network application. Protect and Access aren't supported.
 - It prefers the official Network API and uses the controller's internal API for what the official one doesn't cover yet: port configuration, events, statistics and 14 of the 22 configuration kinds. Those parts can break when Ubiquiti updates the Network application. `unifi resources get` shows which kind uses which API.

@@ -6,13 +6,13 @@ setup:
   - unifi login --local --address https://localhost:8443 --insecure-skip-tls-verify --name demo --site Default
   - unifi config set colorScheme dark
 steps:
-  - run: unifi export --dir site/ networks dns-policies
+  - run: unifi export --dir site/ networks dns
     pause: 2s
   - run: >-
       sed -i.bak 's/vlanId: 20/vlanId: 21/' site/default/networks/iot.yaml
     pause: 0.8s
   - run: >-
-      sed -i.bak 's/ttlSeconds: 3600/ttlSeconds: 600/' site/default/dns-policies/printer-home-arpa.yaml
+      sed -i.bak 's/ttlSeconds: 3600/ttlSeconds: 600/' site/default/dns/printer-home-arpa.yaml
     pause: 0.8s
   - run: unifi diff -f site/ --recursive
     pause: 3.5s

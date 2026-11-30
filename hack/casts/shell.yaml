@@ -1,4 +1,5 @@
-# Shell guide: ? help, tab completion, interface mode, PoE.
+# Shell guide: ? help, tab completion, interface mode (immediate), a staged
+# network change applied with commit.
 title: The interactive shell
 cols: 120
 rows: 34
@@ -19,22 +20,25 @@ steps:
       - {after: 0.5s, send: "\r"}
       - {after: 3.5s, type: "conf t"}
       - {after: 0.4s, send: "\r"}
-      - {after: 1.2s, type: "interface \"Core Switch\" NAS"}
+      - {after: 1.2s, type: "interface \"Core Switch\" \"Camera Driveway\""}
       - {after: 0.4s, send: "\r"}
       - {after: 1.2s, type: "poe "}
       - {after: 0.5s, send: "?"}
-      - {after: 3s, send: "\x15"}
-      - {after: 0.3s, type: "exit"}
+      - {after: 2.5s, type: "off"}
+      - {after: 0.4s, send: "\r"}
+      - {expect: "confirm", after: 1.8s, type: "y"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.5s, type: "poe auto"}
+      - {after: 0.4s, send: "\r"}
+      - {after: 1.2s, type: "exit"}
       - {after: 0.3s, send: "\r"}
-      - {after: 0.8s, type: "int \"Core Switch\" \"Camera Driveway\""}
+      - {after: 0.8s, type: "network IoT"}
       - {after: 0.4s, send: "\r"}
-      - {after: 1s, type: "poe off"}
+      - {after: 1s, type: "vlan 21"}
       - {after: 0.4s, send: "\r"}
-      - {after: 1.5s, type: "show"}
+      - {after: 1.5s, type: "commit"}
       - {after: 0.4s, send: "\r"}
-      - {after: 3s, type: "poe auto"}
-      - {after: 0.4s, send: "\r"}
-      - {after: 1.5s, type: "end"}
+      - {after: 2s, type: "end"}
       - {after: 0.4s, send: "\r"}
       - {after: 1s, type: "quit"}
       - {after: 0.4s, send: "\r"}

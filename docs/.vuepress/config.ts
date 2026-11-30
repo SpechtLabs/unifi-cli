@@ -45,6 +45,11 @@ export default defineUserConfig({
     contributors: false,
 
     cache: "filesystem",
+
+    // The pages carry their own title and keep their file path as URL. Left
+    // on, the theme rewrites every Markdown file at build time and gives it
+    // a random permalink, which would change every URL of the site.
+    autoFrontmatter: false,
     search: { provider: "local" },
 
     sidebar: {

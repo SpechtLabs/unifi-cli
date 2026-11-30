@@ -18,19 +18,21 @@ The whole loop: export two kinds, change a VLAN ID and a TTL with `sed`, review 
 ## Export the site
 
 ```console
-$ unifi export --dir site/ networks wifi-broadcasts
-✓ Exported 9 objects into 9 files below site.
-  → Compare them with the site at any time: `unifi diff -f site --recursive`.
+$ unifi export --dir site/ networks wifi
+✓ Exported 9 objects into 9 files below site/.
+  → Compare them with the site at any time: `unifi diff -f site/ --recursive`.
 ```
 
-Without kind arguments, `unifi export` writes every kind; name kinds (as listed by `unifi resources get --output wide` in the PLURAL column) to export only those.
+Without kind arguments, `unifi export` writes every kind.
+To export only some, name them the way you already know them: by their command, by their manifest kind (`WifiBroadcast`) or by their plural (`wifi-broadcasts`).
+Every command name works, the two-word ones in quotes, and so do command aliases: `wifi`, `dns`, `"firewall policies"`, `"port forwards"`, `"vpn servers"`, or `wan` for `internet`.
 There are three places the manifests can go:
 
 | Target | Result |
 | --- | --- |
-| standard output (default) | one YAML stream, led by a comment with the site, the controller version and the time |
+| standard output (default) | one YAML stream, led by a comment with the site and the controller version |
 | `--file site.yaml` | the same stream in one file |
-| `--dir site/` | a tree of `<site>/<kind>/<name>.yaml`, one object per file, in a stable order |
+| `--dir site/` | a tree of `<site>/<command>/<name>.yaml`, one object per file, in a stable order |
 
 ```text
 site/
@@ -40,21 +42,24 @@ site/
     │   ├── guest.yaml
     │   ├── iot.yaml
     │   └── ...
-    └── wifi-broadcasts/
+    └── wifi/
         ├── nordlicht.yaml
         ├── nordlicht-guest.yaml
         └── nordlicht-iot.yaml
 ```
 
 Use `--dir` for anything that goes into git: one object per file gives you readable diffs and blame per object.
+The directories carry the names of the commands, and the header has no timestamp, so exporting an unchanged site twice produces identical files.
 `--dir` never deletes files, so export into an empty directory when you want an exact mirror.
-Files are written readable by you alone.
+Files are written with mode `0600`, readable by you alone.
+The checkmark lines above go to standard error, which keeps `unifi export > site.yaml` clean.
 
-Three things are left out of an export on purpose:
+Some things are left out of an export on purpose:
 
-- Object IDs, and for a single site the site name, so the files can be applied elsewhere. `--keep-ids` keeps the IDs.
-- Objects the controller defines itself and doesn't let you change, such as the built-in "Allow All Traffic" policies.
+- Object IDs, and for a single site the site name. `--keep-ids` keeps the IDs. Objects that share a name and can't be told apart otherwise keep theirs.
+- Objects the controller defines itself and doesn't let you change, such as the built-in "Allow All Traffic" policies. `--include-system` keeps them, for the record; `apply` can't change them.
 - Vouchers. They're tickets, not configuration; export them explicitly with `unifi export vouchers` if you want them.
+- Secrets, which read `<redacted>`; see [Secrets](#secrets).
 
 If the controller can't list a kind, for example because its Network version doesn't have the endpoint, the export fails.
 `--skip-unavailable` skips such kinds instead.
@@ -94,7 +99,7 @@ Site Default
 1 updated, 8 unchanged
 ```
 
-`-f` takes a file, a directory (`.yaml`, `.yml` and `.json` files; add `--recursive` for subdirectories) or `-` for standard input, and can be repeated.
+`-f` (`--filename`) takes a file, a directory (`.yaml`, `.yml` and `.json` files; add `--recursive` for subdirectories) or `-` for standard input, and can be repeated.
 
 Creating and updating happen without a confirmation prompt.
 That is deliberate, because `apply` is meant to run unattended, and it means the review step is yours: run `unifi diff` or `unifi apply --dry-run` first, every time.
@@ -110,6 +115,23 @@ Site Default
 ● Dry run: nothing was changed.
   → Run the command again without `--dry-run` to apply.
 ```
+
+### Typos are caught before anything changes
+
+`kind` is the name `unifi resources get` lists (`Network`, `WifiBroadcast`), matched without regard to case; a plural or a command name in a manifest is refused with the kind that was meant.
+
+A field in `spec` that no object of the kind on the site has is refused too, for `diff` and `apply` alike, with a suggestion:
+
+```console
+$ unifi diff -f typo.yaml
+✗ The network "IoT" has the field "isolationEnabld", which no object of its kind on this site has.
+
+  Advice:
+    • Did you mean "isolationEnabled" instead of "isolationEnabld"?
+```
+
+`--force` accepts such fields, for a field the controller knows but nothing on the site uses yet.
+A WiFi network with a personal security mode needs a passphrase, and `apply` checks that as well.
 
 ### How objects are matched
 
@@ -193,22 +215,37 @@ spec:
 
 ```console
 $ unifi export --all-sites --dir config/ networks
+✓ Exported 8 objects into 8 files below config/.
+  → Compare them with the site at any time: `unifi diff -f config/ --recursive`.
 $ ls config/
 default  lake-house
 $ unifi diff -f config/ --recursive
+No differences: 8 objects in sync.
 ```
 
 A manifest that names a site the controller doesn't have fails the whole run before anything changes.
 
-To copy configuration from one site to another, leave `metadata.site` out and choose the target with `--site`:
+### Manifests aren't portable across sites yet
 
-```bash
-unifi export dns-policies | unifi apply -f - --site "Lake House" --dry-run
+Objects refer to each other by the controller's IDs: `network.networkId` in a WiFi network, `source.zoneId` in a firewall policy, `zoneId` in a network.
+Those IDs belong to one site on one controller, and unifi-cli doesn't translate them.
+So an export applies to the site it came from, and a manifest that points at an object of another site is refused when the plan is made, before anything changes:
+
+```console
+$ unifi export "firewall policies" | unifi apply -f - --site "Lake House" --dry-run
+✗ The firewall policy "Allow Home Assistant to IoT" refers to the firewall zone
+  "9f659c37-d8d2-4170-adf5-113ff3cc0e10" in "destination.zoneId", which site "Lake House" does not have.
 ```
 
-This works cleanly for kinds that stand alone, such as DNS records, static routes and port forwards.
-Kinds that point at other objects carry controller IDs in their spec (`network.networkId` in a WiFi broadcast, `source.zoneId` in a firewall policy), and those IDs differ between sites and controllers.
-unifi-cli doesn't translate them, so look up the target's IDs with `unifi networks get --output wide` and replace them before applying such manifests elsewhere.
+Kinds without references do copy.
+Leave `metadata.site` out and choose the target with `--site`:
+
+```bash
+unifi export dns | unifi apply -f - --site "Lake House" --dry-run
+```
+
+That works for DNS records, static routes and port forwards.
+For the rest, replace the IDs with the target site's by hand; `unifi firewall zones get --site "Lake House" --output wide` and its siblings list them.
 
 ## Secrets
 
@@ -226,11 +263,14 @@ A redacted export therefore applies cleanly to the site it came from and is safe
 When the controller has no value to keep, because the object is new there, `apply` stops and tells you which field needs a real value:
 
 ```console
-✗ The new wifi broadcast "Lab" leaves "securityConfiguration.passphrase" redacted, and the
-  controller has no value to keep for it.
+✗ The new WiFi network "Lab" leaves "securityConfiguration.passphrase" redacted, and the controller has
+  no value to keep for it.
 ```
 
-You have two ways to deal with that.
+Inside a list, such as the servers of a RADIUS profile, a redacted value is kept for the item the controller already has, matched by what identifies it (its address, host, name, ID and port), not by its position.
+Reordering a list in a manifest doesn't shuffle secrets between entries.
+
+You have two ways to deal with a secret the controller doesn't have.
 
 `unifi export --show-secrets` writes the real values.
 Such a file is a full backup, and it's as sensitive as the passphrases in it: keep it out of git, or encrypt it with a tool such as [SOPS](https://getsops.io/) or [age](https://age-encryption.org/) and decrypt into a pipe:
@@ -304,8 +344,5 @@ The repository's [`examples/manifests`](https://github.com/SpechtLabs/unifi-cli/
 
 ```console
 $ unifi diff -f examples/manifests/
-Site Default
-  in sync, 8 objects unchanged
-
 No differences: 8 objects in sync.
 ```

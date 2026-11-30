@@ -115,11 +115,17 @@ The snippet defines `unifi_prompt_info` and prefixes `PS1` with `(unifi:<context
 ### fish
 
 ```bash
-unifi prompt init fish > ~/.config/fish/functions/fish_right_prompt.fish
+unifi prompt init fish >> ~/.config/fish/config.fish
 ```
 
-This defines `fish_right_prompt`.
-If you already have one, merge the function body into yours instead of overwriting the file.
+The snippet defines a function, `unifi_prompt_segment`, and leaves your prompt alone.
+Call it from the prompt function you already have:
+
+```bash
+function fish_right_prompt
+    unifi_prompt_segment
+end
+```
 
 ### PowerShell
 
@@ -148,6 +154,7 @@ unifi config set prompt.format '{context} · {site}'
 
 `--format` overrides it for a single call, which is how the oh-my-posh tooltip shows more than the always-on segment.
 Separators left dangling by an empty value are trimmed, so a context without a default site doesn't render as `home · `.
+A placeholder that doesn't exist, such as `{sit}`, is an error that lists the four valid ones, both for `--format` and for `unifi config set prompt.format`.
 
 ## Use it in scripts
 

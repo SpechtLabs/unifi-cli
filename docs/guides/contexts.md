@@ -48,7 +48,7 @@ contexts:
 
 The account type decides the path.
 A `cloud` account needs a controller with a `consoleId`; a `local` account needs one with an `address`.
-API keys aren't in this file: each account's key lives in the keychain under the account's name.
+API keys aren't in this file: each account's key lives in the OS keychain, or in the credentials file next to the configuration on machines without one, under the account's name.
 
 ## Switch the current context
 
@@ -59,6 +59,7 @@ unifi ctx current       # print the name, for scripts
 ```
 
 `unifi ctx current` prints the bare name and exits non-zero when no context is selected.
+`unifi ctx get --output wide` adds what each context points at: the controller's address, or the console ID for a cloud context.
 
 ## Point one command somewhere else
 
@@ -91,6 +92,7 @@ To change the default site of the current context:
 
 ```bash
 unifi sites use "Lake House"
+unifi sites use                # pick from a list, on a terminal
 ```
 
 That is shorthand for `unifi ctx set --site "Lake House"`.
@@ -128,7 +130,8 @@ Their contexts sit side by side in the same file, each bound to its own account.
 ## Inspect and repair a context
 
 `unifi ctx describe` is the first thing to run when a command can't connect.
-It shows what the context resolves to and, unless you pass `--offline`, asks the controller for its version and sites:
+It shows what the context resolves to and, unless you pass `--offline`, asks the controller for its version and sites.
+It doubles as a health check: it exits 1 when the controller can't be reached or rejects the key, after showing what it found.
 
 ```console
 $ unifi ctx describe
@@ -159,11 +162,19 @@ Sites          Default (default)
 
 ```bash
 unifi ctx set --site "Lake House"                 # new default site
-unifi ctx set home --name house                   # rename; `unifi ctx rename home house` does the same
+unifi ctx set home --name house                   # rename the context
 unifi ctx set lab --controller udm --account local --offline
 ```
 
-The account and controller you name must already exist in the configuration.
+`unifi ctx rename <old> <new>` renames a context as well, and goes one step further.
+`unifi login` names the account and the controller of a context after it; when they still carry the old name and nothing else uses them, `rename` offers to rename them along, and scripts pass `--entries` for that.
+The stored API key moves with the account.
+
+```bash
+unifi ctx rename 192.168.1.1 home --entries
+```
+
+The account and controller you name with `ctx set` must already exist in the configuration.
 `--offline` skips the check of the site against the controller, for when the controller is unreachable.
 
 ## Remove a context
@@ -172,10 +183,10 @@ The account and controller you name must already exist in the configuration.
 unifi ctx delete lab
 ```
 
-The account and the controller go with the context when nothing else uses them, and so does the stored API key.
+The account and the controller go with the context when nothing else uses them, and so do the stored API key and the certificate pinned for the controller.
 `unifi logout lab` is the same operation under a name people look for.
 
 ## Show the context in your prompt
 
 Once you have more than one context, put the current one where you can see it.
-`unifi prompt` prints it without touching the network or the keychain; the [prompt guide](prompt.md) has snippets for starship, oh-my-posh and the common shells.
+`unifi prompt` prints it without touching the network or the credential store; the [prompt guide](prompt.md) has snippets for starship, oh-my-posh and the common shells.
