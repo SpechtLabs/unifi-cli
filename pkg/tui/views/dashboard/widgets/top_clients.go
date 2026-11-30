@@ -32,6 +32,7 @@ func (topClients) Sources() []dashboard.Part { return []dashboard.Part{dashboard
 
 func (topClients) Title() string { return "Top Clients" }
 func (topClients) Grows() bool   { return false }
+func (topClients) Listing() bool { return true }
 
 func (topClients) Description() string {
 	return "Clients ranked by current throughput or by total usage"

@@ -48,7 +48,7 @@ Overview shows your widgets, Topology draws the site as in [`unifi topology`](to
 | <kbd>c</kbd> | Toggle dark and light |
 | <kbd>v</kbd> | Topology: show or hide clients |
 | <kbd>l</kbd> | Topology: cycle the layout |
-| <kbd>pgup</kbd> / <kbd>pgdn</kbd> | Topology: scroll a page |
+| <kbd>pgup</kbd> / <kbd>pgdn</kbd> | Overview: page through the rows when the layout is taller than the terminal. Topology: scroll a page |
 | <kbd>?</kbd> | Show the keys |
 | <kbd>esc</kbd> | Close an overlay or the zoom; quit |
 | <kbd>q</kbd> / <kbd>ctrl+c</kbd> | Quit |

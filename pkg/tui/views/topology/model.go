@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
@@ -14,6 +15,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/header"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
 
@@ -65,6 +67,7 @@ type tickMsg struct{}
 // modelOptions holds the model's collaborators and settings.
 type modelOptions struct {
 	theme       theme.Theme
+	alternate   *theme.Theme
 	load        func() tea.Cmd
 	refresh     time.Duration
 	clients     bool
@@ -79,6 +82,12 @@ type ModelOption func(*modelOptions)
 // WithTheme sets the theme the model renders with.
 func WithTheme(modelTheme theme.Theme) ModelOption {
 	return func(options *modelOptions) { options.theme = modelTheme }
+}
+
+// WithAlternateTheme supplies the same theme in the other color scheme,
+// which `c` switches to and back from. Without it `c` does nothing.
+func WithAlternateTheme(alternate theme.Theme) ModelOption {
+	return func(options *modelOptions) { options.alternate = &alternate }
 }
 
 // WithLoader injects how the data is loaded: a function returning the
@@ -125,8 +134,9 @@ type Model struct {
 	loading bool
 	failure string
 
-	clients bool
-	layout  Layout
+	clients   bool
+	layout    Layout
+	alternate bool
 
 	viewport viewport.Model
 }
@@ -162,7 +172,7 @@ func NewModel(optionFunctions ...ModelOption) Model {
 
 	model.viewport.SetHorizontalStep(horizontalStep)
 
-	return model.synced()
+	return model.synced().centered()
 }
 
 // Init starts the first load and the refresh timer.
@@ -210,7 +220,7 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		model.width, model.height = typed.Width, typed.Height
 
-		return model.synced(), nil
+		return model.synced().centered(), nil
 	case tickMsg:
 		if model.loading || model.options.load == nil {
 			return model, model.tick()
@@ -228,7 +238,12 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return model.synced(), nil
 		}
 
+		first := !model.loaded
 		model.data, model.loaded, model.failure = typed.Data, true, ""
+
+		if first {
+			return model.synced().centered(), nil
+		}
 
 		return model.synced(), nil
 	case tea.KeyPressMsg:
@@ -251,14 +266,20 @@ func (model Model) key(pressed string) (tea.Model, tea.Cmd) {
 		model.loading = true
 
 		return model, model.load()
-	case "c":
+	case "v":
 		model.clients = !model.clients
 		model.viewport.GotoTop()
 
-		return model.synced(), nil
+		return model.synced().centered(), nil
 	case "l":
 		model.layout = nextLayout(model.layout)
 		model.viewport.GotoTop()
+
+		return model.synced().centered(), nil
+	case "c":
+		if model.options.alternate != nil {
+			model.alternate = !model.alternate
+		}
 
 		return model.synced(), nil
 	}
@@ -303,6 +324,82 @@ func nextLayout(current Layout) Layout {
 	return layouts[0]
 }
 
+// theme returns the theme currently drawn with.
+func (model Model) theme() theme.Theme {
+	if model.alternate && model.options.alternate != nil {
+		return *model.options.alternate
+	}
+
+	return model.options.theme
+}
+
+// Theme returns the theme the model currently renders with.
+func (model Model) Theme() theme.Theme {
+	return model.theme()
+}
+
+// HorizontalOffset returns the column the viewport is scrolled to.
+func (model Model) HorizontalOffset() int {
+	return model.viewport.XOffset()
+}
+
+// centered returns the model scrolled horizontally so that the root of the
+// drawing, the internet above the gateway, sits in the middle of the
+// screen. A drawing that fits the screen is not scrolled.
+func (model Model) centered() Model {
+	content := model.viewport.GetContent()
+	width := model.viewport.Width()
+
+	if layout.Width(content) <= width {
+		model.viewport.SetXOffset(0)
+
+		return model
+	}
+
+	first, _, _ := strings.Cut(ansi.Strip(content), "\n")
+	trimmed := strings.TrimLeft(first, " ")
+	root := format.Width(first) - format.Width(trimmed) + format.Width(strings.TrimRight(trimmed, " "))/2
+
+	model.viewport.SetXOffset(max(0, min(root-width/2, layout.Width(content)-width)))
+
+	return model
+}
+
+// scrollHint names the directions in which the drawing continues beyond
+// the screen, as in "more: ← → ↓", or "" when all of it is visible.
+func (model Model) scrollHint() string {
+	glyphs := model.theme().Glyphs
+	left, right := "←", "→"
+
+	if glyphs.Set == theme.GlyphsASCII {
+		left, right = "<", ">"
+	}
+
+	directions := []string{}
+
+	if model.viewport.XOffset() > 0 {
+		directions = append(directions, left)
+	}
+
+	if model.viewport.XOffset()+model.viewport.Width() < layout.Width(model.viewport.GetContent()) {
+		directions = append(directions, right)
+	}
+
+	if !model.viewport.AtTop() {
+		directions = append(directions, glyphs.ArrowUp)
+	}
+
+	if !model.viewport.AtBottom() {
+		directions = append(directions, glyphs.ArrowDown)
+	}
+
+	if len(directions) == 0 {
+		return ""
+	}
+
+	return "more: " + strings.Join(directions, " ")
+}
+
 // synced returns the model with its viewport sized to the screen and
 // holding the current drawing, so scrolling knows its bounds.
 func (model Model) synced() Model {
@@ -320,11 +417,11 @@ func (model Model) synced() Model {
 func (model Model) drawing(width int) string {
 	if !model.loaded {
 		if model.failure != "" {
-			return notice.Info(model.options.theme, "Waiting for the controller. The topology retries every "+model.options.refresh.String()+".",
+			return notice.Info(model.theme(), "Waiting for the controller. The topology retries every "+model.options.refresh.String()+".",
 				"Press r to retry now, or q to quit.").Render(width)
 		}
 
-		return notice.Info(model.options.theme, "Loading the topology…").Render(width)
+		return notice.Info(model.theme(), "Loading the topology…").Render(width)
 	}
 
 	site := Site{
@@ -333,9 +430,9 @@ func (model Model) drawing(width int) string {
 	}
 
 	// The drawing may be wider than the screen: the viewport scrolls it.
-	natural := Render(model.options.theme, site, 0, Options{Layout: model.layout})
+	natural := Render(model.theme(), site, 0, Options{Layout: model.layout})
 	if model.layout == LayoutAuto || layout.Width(natural) <= width {
-		return Render(model.options.theme, site, width, Options{Layout: model.layout})
+		return Render(model.theme(), site, width, Options{Layout: model.layout})
 	}
 
 	return natural
@@ -348,7 +445,7 @@ func (model Model) head(width int) string {
 		items = append(items, header.Item{Text: "updated " + model.data.FetchedAt.Format(clockLayout)})
 	}
 
-	lines := []string{header.New(model.options.theme,
+	lines := []string{header.New(model.theme(),
 		header.WithApplication("Topology"),
 		header.WithContext(model.options.contextName),
 		header.WithSite(model.options.siteName),
@@ -357,7 +454,7 @@ func (model Model) head(width int) string {
 	).Render(width)}
 
 	if model.failure != "" {
-		lines = append(lines, notice.Warning(model.options.theme, "The last refresh failed; showing the last good data.", model.failure).Render(width))
+		lines = append(lines, notice.Warning(model.theme(), "The last refresh failed; showing the last good data.", model.failure).Render(width))
 	}
 
 	return strings.Join(lines, "\n")
@@ -377,14 +474,19 @@ func (model Model) View() tea.View {
 		state = "refreshing…"
 	}
 
-	foot := footer.New(model.options.theme,
+	if hint := model.scrollHint(); hint != "" {
+		state = hint + " · " + state
+	}
+
+	foot := footer.New(model.theme(),
 		footer.WithBindings(
 			footer.Binding{Key: "q", Label: "quit"},
-			footer.Binding{Key: "c", Label: clientsLabel},
+			footer.Binding{Key: "v", Label: clientsLabel},
 			footer.Binding{Key: "l", Label: "layout: " + string(model.layout)},
-			footer.Binding{Key: "r", Label: "refresh"},
 			footer.Binding{Key: "↑/↓/←/→", Label: "scroll"},
 			footer.Binding{Key: "pgup/pgdn", Label: "page"},
+			footer.Binding{Key: "r", Label: "refresh"},
+			footer.Binding{Key: "c", Label: "dark/light"},
 		),
 		footer.WithStatus(state),
 	).Render(width)

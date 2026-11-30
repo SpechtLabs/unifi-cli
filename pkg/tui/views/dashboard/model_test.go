@@ -540,3 +540,107 @@ func TestModelScreens(t *testing.T) {
 		})
 	}
 }
+
+// lastBodyLine returns the screen line just above the key hints.
+func lastBodyLine(model dashboardview.Model) string {
+	lines := strings.Split(screen(model), "\n")
+
+	return lines[len(lines)-2]
+}
+
+func TestModelShrinksRowsToFitAShortScreen(t *testing.T) {
+	t.Parallel()
+
+	model, _, _ := ready(t)
+	model, _ = send(t, model, tea.WindowSizeMsg{Width: 120, Height: 40})
+
+	shown := screen(model)
+	page := model.OverviewPage()
+
+	if page.Above() || page.Below() {
+		t.Fatalf("at 120x40 the default layout must fit by shrinking, got page %+v", page)
+	}
+
+	for _, want := range []string{"Health", "Traffic", "Top Clients", "Devices", "Events", "more ·", "+"} {
+		if !strings.Contains(shown, want) {
+			t.Errorf("the screen lacks %q:\n%s", want, shown)
+		}
+	}
+
+	if strings.Contains(shown, "↓ more") {
+		t.Error("a layout that fits must not hint at more rows")
+	}
+
+	if last := lastBodyLine(model); !strings.HasPrefix(last, "╰") || !strings.HasSuffix(last, "╯") {
+		t.Errorf("the last row of panels has no bottom border: %q", last)
+	}
+
+	componenttest.AssertHeight(t, model.View().Content, 40)
+	componenttest.AssertFits(t, shown, 120)
+	tuitest.Golden(t, "screen-short-120x40", model.View().Content)
+}
+
+func TestModelPagesWhenRowsCannotShrinkEnough(t *testing.T) {
+	t.Parallel()
+
+	model, _, _ := ready(t)
+	model, _ = send(t, model, tea.WindowSizeMsg{Width: 120, Height: 24})
+
+	first := model.OverviewPage()
+	if first.Above() || !first.Below() || first.Rows != 4 {
+		t.Fatalf("at 120x24 the first page must have rows below, got %+v", first)
+	}
+
+	if shown := screen(model); !strings.Contains(shown, "↓ more") || !strings.Contains(shown, "pgup/pgdn scroll") || !strings.Contains(shown, "Health") {
+		t.Errorf("the first page lacks the hint, the keys or the first row:\n%s", shown)
+	}
+
+	tuitest.Golden(t, "screen-paged-120x24", model.View().Content)
+
+	seen := map[int]bool{}
+
+	for range 6 {
+		page := model.OverviewPage()
+		for row := page.First; row <= page.Last; row++ {
+			seen[row] = true
+		}
+
+		if last := lastBodyLine(model); !strings.HasPrefix(last, "╰") || !strings.HasSuffix(last, "╯") {
+			t.Errorf("page %+v ends without a bottom border: %q", page, last)
+		}
+
+		componenttest.AssertHeight(t, model.View().Content, 24)
+		componenttest.AssertFits(t, screen(model), 120)
+
+		model, _ = send(t, model, tea.KeyPressMsg{Code: tea.KeyPgDown})
+	}
+
+	if len(seen) != 4 {
+		t.Errorf("paging down showed rows %v, want all four", seen)
+	}
+
+	bottom := model.OverviewPage()
+	if bottom.Below() || !bottom.Above() || !strings.Contains(screen(model), "↑ more") || !strings.Contains(screen(model), "Events") {
+		t.Errorf("the last page is wrong: %+v\n%s", bottom, screen(model))
+	}
+
+	if focus := model.Focus(); focus < 5 {
+		t.Errorf("the focus (%d) did not follow the page down", focus)
+	}
+
+	for range 6 {
+		model, _ = send(t, model, tea.KeyPressMsg{Code: tea.KeyPgUp})
+	}
+
+	if top := model.OverviewPage(); top.First != 0 || !strings.Contains(screen(model), "Health") {
+		t.Errorf("paging up did not return to the first row: %+v", top)
+	}
+
+	for range 9 {
+		model, _ = press(t, model, "tab")
+	}
+
+	if page := model.OverviewPage(); page.Below() || !strings.Contains(screen(model), "Events") {
+		t.Errorf("moving the focus to the last widget did not bring its row on screen: %+v", page)
+	}
+}

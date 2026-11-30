@@ -17,7 +17,9 @@ every switch and access point under the device it uplinks to. The connectors
 carry the link speed, the port and the traffic currently flowing.
 
 The diagram falls back to an indented layout when the terminal is too narrow
-for it. With --watch it opens a full-screen view that refreshes itself.
+for it. With --watch it opens a full-screen view that refreshes itself:
+v shows the clients, l cycles the layout, c toggles dark and light, the
+arrow keys and pgup/pgdn scroll, r refreshes and q quits.
 
 **Examples**
 

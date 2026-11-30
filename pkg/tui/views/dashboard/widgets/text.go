@@ -18,6 +18,7 @@ func (text) Sources() []dashboard.Part { return nil }
 
 func (text) Title() string { return "Notes" }
 func (text) Grows() bool   { return false }
+func (text) Listing() bool { return false }
 
 func (text) Description() string {
 	return "Static text from the configuration, for notes and headings"

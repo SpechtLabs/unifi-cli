@@ -41,6 +41,7 @@ func (traffic) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Pa
 
 func (traffic) Title() string { return "Traffic" }
 func (traffic) Grows() bool   { return true }
+func (traffic) Listing() bool { return false }
 
 func (traffic) Description() string {
 	return "Mirrored area graph of the site's throughput: download above, upload below the baseline"

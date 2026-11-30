@@ -29,6 +29,10 @@ const panelGap = 1
 // frameLines is the number of lines a panel's border adds to its body.
 const frameLines = 2
 
+// minPanelHeight is the least height a row shrinks to on a short screen:
+// the frame and four body lines.
+const minPanelHeight = 6
+
 // slot is one widget placed on the screen.
 type slot struct {
 	index  int
@@ -39,21 +43,122 @@ type slot struct {
 // band is one line of panels: the widgets of a configured row, or a part of
 // it when the row wraps.
 type band struct {
-	slots  []slot
-	height int
-	grows  bool
+	slots     []slot
+	height    int
+	preferred int
+	grows     bool
+	fixed     bool
+}
+
+// Page tells which rows of panels a screen shows when the layout is taller
+// than the screen.
+type Page struct {
+	// First is the index of the first row shown.
+	First int
+
+	// Last is the index of the last row shown.
+	Last int
+
+	// Rows is the number of rows the layout has at this width.
+	Rows int
+}
+
+// Above reports whether rows are hidden above the page.
+func (page Page) Above() bool {
+	return page.First > 0
+}
+
+// Below reports whether rows are hidden below the page.
+func (page Page) Below() bool {
+	return page.Last < page.Rows-1
 }
 
 // Grid draws the configured widgets at exactly width cells per line. The
 // widget at the focus index, counted in reading order, is highlighted;
 // NoFocus highlights none. A positive height hands spare lines to the rows
-// with graphs; rows are never shrunk, so the grid may be taller than height.
+// with graphs, or shrinks the rows without a configured height when the
+// layout is taller; the grid may still be taller than height. Use Screen to
+// draw only the rows that fit.
 func Grid(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus int) string {
 	if width <= 0 {
 		return ""
 	}
 
-	bands := plan(snapshot, layoutConfig, width, height)
+	return draw(dashboardTheme, snapshot, fit(plan(snapshot, layoutConfig, width), height), width, focus)
+}
+
+// Screen draws the rows that fit a screen of the given height, starting at
+// the row with index first, and tells which rows those are. Rows shrink
+// before any is left out, a row is never drawn in part, and the rows shown
+// share the lines the screen has to spare. A first row out of range is
+// clamped, and the page is extended upward when the rows after first leave
+// room.
+func Screen(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, focus, first int) (string, Page) {
+	if width <= 0 || height <= 0 {
+		return "", Page{}
+	}
+
+	bands, page := window(plan(snapshot, layoutConfig, width), height, first)
+
+	return draw(dashboardTheme, snapshot, bands, width, focus), page
+}
+
+// PageAt returns the page Screen draws, without drawing it.
+func PageAt(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, first int) Page {
+	if width <= 0 || height <= 0 {
+		return Page{}
+	}
+
+	_, page := window(plan(snapshot, layoutConfig, width), height, first)
+
+	return page
+}
+
+// RowOf returns the index of the row that holds the widget at index, or 0
+// when the index is out of range.
+func RowOf(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, index int) int {
+	for row, line := range plan(snapshot, layoutConfig, width) {
+		for _, placed := range line.slots {
+			if placed.index == index {
+				return row
+			}
+		}
+	}
+
+	return 0
+}
+
+// FirstIn returns the index of the first widget of a row, or 0 when the
+// row is out of range.
+func FirstIn(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, row int) int {
+	bands := plan(snapshot, layoutConfig, width)
+	if row < 0 || row >= len(bands) || len(bands[row].slots) == 0 {
+		return 0
+	}
+
+	return bands[row].slots[0].index
+}
+
+// Bounds returns the first line and the line after the last of the widget
+// at index within the grid Grid draws. An index out of range yields 0, 0.
+func Bounds(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, index int) (top, bottom int) {
+	offset := 0
+
+	for _, line := range fit(plan(snapshot, layoutConfig, width), height) {
+		for _, placed := range line.slots {
+			if placed.index == index {
+				return offset, offset + line.height
+			}
+		}
+
+		offset += line.height
+	}
+
+	return 0, 0
+}
+
+// draw renders bands beneath each other.
+func draw(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, bands []band, width, focus int) string {
 	lines := make([]string, 0, len(bands))
 
 	for _, line := range bands {
@@ -71,23 +176,115 @@ func Grid(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, layoutConfig 
 	return strings.Join(lines, "\n")
 }
 
-// Bounds returns the first line and the line after the last of the widget
-// at index within the grid Grid draws, so a caller can scroll it into view.
-// An index out of range yields 0, 0.
-func Bounds(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height, index int) (top, bottom int) {
-	offset := 0
+// fit settles the heights of all bands for a screen: shrunk when they are
+// taller than it, grown when it has lines to spare. A height of zero or
+// less keeps the preferred heights.
+func fit(bands []band, height int) []band {
+	if height <= 0 {
+		return bands
+	}
 
-	for _, line := range plan(snapshot, layoutConfig, width, height) {
-		for _, placed := range line.slots {
-			if placed.index == index {
-				return offset, offset + line.height
+	shrink(bands, height)
+	distribute(bands, height)
+
+	return bands
+}
+
+// shrink takes lines from the tallest bands without a configured height,
+// one at a time, until the bands fit the height or none can give more.
+func shrink(bands []band, height int) {
+	total := 0
+	for _, line := range bands {
+		total += line.height
+	}
+
+	for total > height {
+		tallest := -1
+
+		for index, line := range bands {
+			if !line.fixed && line.height > minPanelHeight && (tallest < 0 || line.height > bands[tallest].height) {
+				tallest = index
 			}
 		}
 
-		offset += line.height
+		if tallest < 0 {
+			return
+		}
+
+		bands[tallest].height--
+		total--
+	}
+}
+
+// restore hands spare lines back to the bands that were shrunk, the one
+// furthest below its preferred height first, until every band has its
+// preferred height or the lines run out.
+func restore(bands []band, height int) {
+	spare := height
+	for _, line := range bands {
+		spare -= line.height
 	}
 
-	return 0, 0
+	for ; spare > 0; spare-- {
+		neediest := -1
+
+		for index, line := range bands {
+			if line.height < line.preferred && (neediest < 0 || line.preferred-line.height > bands[neediest].preferred-bands[neediest].height) {
+				neediest = index
+			}
+		}
+
+		if neediest < 0 {
+			return
+		}
+
+		bands[neediest].height++
+	}
+}
+
+// fill gives the lines that are still spare to the last band, so the last
+// row of panels closes at the bottom of the screen.
+func fill(bands []band, height int) {
+	spare := height
+	for _, line := range bands {
+		spare -= line.height
+	}
+
+	if spare > 0 && len(bands) > 0 {
+		bands[len(bands)-1].height += spare
+	}
+}
+
+// window selects the bands a screen of the given height shows: it shrinks
+// them, takes as many as fit from first on, extends the selection upward
+// while there is room, and hands the spare lines to the selection.
+func window(bands []band, height, first int) ([]band, Page) {
+	if len(bands) == 0 {
+		return nil, Page{}
+	}
+
+	shrink(bands, height)
+
+	first = max(0, min(first, len(bands)-1))
+	bands[first].height = min(bands[first].height, height)
+	last, used := first, bands[first].height
+
+	for last+1 < len(bands) && used+bands[last+1].height <= height {
+		last++
+		used += bands[last].height
+	}
+
+	for first > 0 && used+bands[first-1].height <= height {
+		first--
+		used += bands[first].height
+	}
+
+	shown := bands[first : last+1]
+	restore(shown, height)
+	distribute(shown, height)
+	fill(shown, height)
+
+	return shown, Page{First: first, Last: last, Rows: len(bands)}
 }
 
 // columnsFor returns how many widgets share a line at a width.
@@ -102,9 +299,9 @@ func columnsFor(width, configured int) int {
 	return 1
 }
 
-// plan turns the configuration into bands: it wraps rows to the width,
-// divides each line by the widgets' spans, and settles the heights.
-func plan(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, height int) []band {
+// plan turns the configuration into bands at their preferred heights: it
+// wraps rows to the width and divides each line by the widgets' spans.
+func plan(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width int) []band {
 	bands := []band{}
 	index := 0
 
@@ -117,8 +314,6 @@ func plan(snapshot dashboard.Snapshot, layoutConfig config.Dashboard, width, hei
 			index += len(chunk)
 		}
 	}
-
-	distribute(bands, height)
 
 	return bands
 }
@@ -149,8 +344,10 @@ func planBand(snapshot dashboard.Snapshot, chunk []config.Widget, configuredHeig
 	}
 
 	if configuredHeight > frameLines {
-		line.height = configuredHeight
+		line.height, line.fixed = configuredHeight, true
 	}
+
+	line.preferred = line.height
 
 	return line
 }

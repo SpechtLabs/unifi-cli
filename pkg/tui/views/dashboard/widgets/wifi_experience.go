@@ -25,6 +25,7 @@ func (wifiExperience) Sources() []dashboard.Part { return []dashboard.Part{dashb
 func (wifiExperience) Title() string              { return "WiFi Experience" }
 func (wifiExperience) Settings() []widget.Setting { return nil }
 func (wifiExperience) Grows() bool                { return false }
+func (wifiExperience) Listing() bool              { return false }
 
 func (wifiExperience) Description() string {
 	return "Distribution of the wireless clients' experience scores: excellent, good, fair, poor"

@@ -9,13 +9,18 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/layout"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/notice"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/panel"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widget"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/views/dashboard/widgets"
 )
 
 // panelOptions is the most options a widget's panel is built from.
-const panelOptions = 6
+const panelOptions = 8
+
+// footerRoom is the number of cells of a panel's bottom border a footer
+// and its separator cannot use.
+const footerRoom = 5
 
 // suggestionDistance is the largest edit distance at which a mistyped
 // widget type is answered with "did you mean".
@@ -60,9 +65,23 @@ func Panel(dashboardTheme theme.Theme, snapshot dashboard.Snapshot, widgetConfig
 		height = implementation.Height(snapshot, innerWidth, widget.Options(widgetConfig.Options)) + frameLines
 	}
 
-	body := implementation.Render(dashboardTheme, snapshot, innerWidth, shell.InnerHeight(height), widget.Options(widgetConfig.Options))
+	innerHeight := shell.InnerHeight(height)
+	body := implementation.Render(dashboardTheme, snapshot, innerWidth, innerHeight, widget.Options(widgetConfig.Options))
+	options = append(options, panel.WithBody(body))
 
-	return panel.New(dashboardTheme, append(options, panel.WithBody(body))...).Render(width, height)
+	// A list cut short by a short screen says how much it hides. The
+	// footer is supplied again, which overrides the widget's own.
+	hidden := implementation.Height(snapshot, innerWidth, widget.Options(widgetConfig.Options)) - innerHeight
+	if implementation.Listing() && hidden > 0 {
+		more := fmt.Sprintf("+%d more", hidden)
+		if frame.Footer != "" && format.Width(more)+format.Width(frame.Footer)+footerRoom <= innerWidth {
+			more += " " + dashboardTheme.Glyphs.Separator + " " + frame.Footer
+		}
+
+		options = append(options, panel.WithFooter(more))
+	}
+
+	return panel.New(dashboardTheme, options...).Render(width, height)
 }
 
 // unknownBody explains a widget type that does not exist.

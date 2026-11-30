@@ -45,6 +45,7 @@ func (airView) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Pa
 func (airView) Title() string              { return "Air View" }
 func (airView) Settings() []widget.Setting { return nil }
 func (airView) Grows() bool                { return false }
+func (airView) Listing() bool              { return false }
 
 func (airView) Description() string {
 	return "Channel utilization heatmap: one row per access point, one column per band, labeled with the channel"

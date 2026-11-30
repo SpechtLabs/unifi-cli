@@ -45,6 +45,7 @@ func (health) Sources() []dashboard.Part {
 func (health) Title() string              { return "Health" }
 func (health) Settings() []widget.Setting { return nil }
 func (health) Grows() bool                { return false }
+func (health) Listing() bool              { return true }
 
 func (health) Description() string {
 	return "State of every subsystem (Internet, WAN, LAN, WiFi, VPN) with device and client counts"

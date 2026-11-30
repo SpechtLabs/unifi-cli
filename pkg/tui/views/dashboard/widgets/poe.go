@@ -33,6 +33,7 @@ func (poe) Sources() []dashboard.Part { return []dashboard.Part{dashboard.PartDe
 func (poe) Title() string              { return "PoE" }
 func (poe) Settings() []widget.Setting { return nil }
 func (poe) Grows() bool                { return false }
+func (poe) Listing() bool              { return true }
 
 func (poe) Description() string {
 	return "Power over Ethernet delivered per switch, relative to the switch that delivers the most"

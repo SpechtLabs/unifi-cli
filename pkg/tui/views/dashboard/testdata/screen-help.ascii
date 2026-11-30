@@ -19,14 +19,14 @@
 │           ⣄⣠                          │  1 2 3            switch to Overview, Topology, Events  │⣿⣧⣶⣶⣴⣶⣴⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
 │     0 bps ⣿⣿⣿⣿⣶⣴⣠⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀│  tab / shift+tab  focus the next / previous widget      │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
 │           ⠟⠻⠛⠋⠉⠉⠉⠉⠉⠉⠉⠉⠛⣿⣿⣿⣿⣿⣿⠟⠉⠉⠉⠉⠉⠉⠉⠉│  arrows           move the focus; scroll the topology   │                                        │
-│                        ⠘⣿⣿⣿⣿⠁         │  enter            zoom the focused widget, and back     │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
-│                         ⠹⣿⣿⠇          │  r                refresh now                           │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
-│ 81.7 Mbps                ⠸⡇           │  s                switch site                           │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
-│           24h ago                     │  t                next theme                            │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
-╰─────────────────────── peak ↓ 591 Mbps│  c                toggle dark / light                   │───────────────── 24h peak 45 · avg 40 ─╯
-╭─ Top Clients ──────────────────── by r│  v                topology: show or hide clients        │r View ─────────────────── utilization ─╮
-│ Gaming PC       ███████████████  63.9 │  l                topology: cycle the layout            │              2.4 GHz    5 GHz    6 GHz │
-│ NAS             ██████████░░░░░  42.6 │  pgup / pgdn      topology: scroll a page               │Hallway Me…  ▒▒▒▒▒ 11 ▒▒▒▒▒ 44          │
+│                        ⠘⣿⣿⣿⣿⠁         │  pgup / pgdn      scroll the overview or the topology   │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
+│                         ⠹⣿⣿⠇          │  enter            zoom the focused widget, and back     │██████████████░░░░░░░░░░░░░░░░░░░░░  22 │
+│ 81.7 Mbps                ⠸⡇           │  r                refresh now                           │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
+│           24h ago                     │  s                switch site                           │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
+╰─────────────────────── peak ↓ 591 Mbps│  t                next theme                            │───────────────── 24h peak 45 · avg 40 ─╯
+╭─ Top Clients ──────────────────── by r│  c                toggle dark / light                   │r View ─────────────────── utilization ─╮
+│ Gaming PC       ███████████████  63.9 │  v                topology: show or hide clients        │              2.4 GHz    5 GHz    6 GHz │
+│ NAS             ██████████░░░░░  42.6 │  l                topology: cycle the layout            │Hallway Me…  ▒▒▒▒▒ 11 ▒▒▒▒▒ 44          │
 │ TV Living Room  ██████░░░░░░░░░  24.9 │  ?                this help                             │Living Room  ▒▒▒▒▒▒ 6 ░░░░░ 44 ░░░░░ 37 │
 │ Workstation     ██░░░░░░░░░░░░░  10.6 │  esc              close an overlay or the zoom; quit    │Office       ░░░░░░ 1 ░░░░ 149 ░░░░ 101 │
 │ iPad Air        ██░░░░░░░░░░░░░   9.6 │  q / ctrl+c       quit                                  │Garden              1      100          │

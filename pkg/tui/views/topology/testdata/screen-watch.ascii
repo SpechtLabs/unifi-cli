@@ -27,4 +27,4 @@
                 ↓ 35 kbps ↑ 2.3 Mbps            ↓ 19.1 Mbps ↑ 1.3 Mbps           ↓ 19.9 Mbps ↑ 4.5 Mbps
                           │                                │                                │
            ╭──────────────┴─────────────╮  ╭───────────────┴──────────────╮  ╭──────────────┴─────────────╮
-q quit  c show clients  l layout: auto  r refresh  ↑/↓/←/→ scroll  pgup/pgdn page                               every 5s
+q quit  v show clients  l layout: auto  ↑/↓/←/→ scroll  pgup/pgdn page  r refresh  c dark/light       more: ↓ · every 5s

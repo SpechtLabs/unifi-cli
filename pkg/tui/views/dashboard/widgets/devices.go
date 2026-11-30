@@ -40,6 +40,7 @@ func (devices) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Pa
 func (devices) Title() string              { return "Devices" }
 func (devices) Settings() []widget.Setting { return nil }
 func (devices) Grows() bool                { return false }
+func (devices) Listing() bool              { return true }
 
 func (devices) Description() string {
 	return "Compact device table: state, name, model, uptime, clients, CPU and memory meters"

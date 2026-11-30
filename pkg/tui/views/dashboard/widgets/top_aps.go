@@ -25,6 +25,7 @@ func (topAPs) Sources() []dashboard.Part {
 
 func (topAPs) Title() string { return "Top Access Points" }
 func (topAPs) Grows() bool   { return false }
+func (topAPs) Listing() bool { return true }
 
 func (topAPs) Description() string {
 	return "Access points ranked by connected clients, with their WiFi experience"

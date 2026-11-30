@@ -39,6 +39,7 @@ func (clients) Sources() []dashboard.Part {
 func (clients) Title() string              { return "Clients" }
 func (clients) Settings() []widget.Setting { return nil }
 func (clients) Grows() bool                { return true }
+func (clients) Listing() bool              { return false }
 
 func (clients) Description() string {
 	return "Connected clients over 24h with the wired, WiFi, guest and VPN breakdown"

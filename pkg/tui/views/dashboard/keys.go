@@ -34,6 +34,7 @@ var helpKeys = []keyHelp{ //nolint:gochecknoglobals // immutable lookup table
 	{keys: "1 2 3", action: "switch to Overview, Topology, Events"},
 	{keys: "tab / shift+tab", action: "focus the next / previous widget"},
 	{keys: "arrows", action: "move the focus; scroll the topology"},
+	{keys: "pgup / pgdn", action: "scroll the overview or the topology"},
 	{keys: "enter", action: "zoom the focused widget, and back"},
 	{keys: "r", action: "refresh now"},
 	{keys: "s", action: "switch site"},
@@ -41,7 +42,6 @@ var helpKeys = []keyHelp{ //nolint:gochecknoglobals // immutable lookup table
 	{keys: "c", action: "toggle dark / light"},
 	{keys: "v", action: "topology: show or hide clients"},
 	{keys: "l", action: "topology: cycle the layout"},
-	{keys: "pgup / pgdn", action: "topology: scroll a page"},
 	{keys: "?", action: "this help"},
 	{keys: "esc", action: "close an overlay or the zoom; quit"},
 	{keys: "q / ctrl+c", action: labelQuit},
@@ -67,10 +67,17 @@ func (model Model) bindings() []footer.Binding {
 		return []footer.Binding{{Key: keyEnter, Label: "back"}, {Key: keyTab, Label: "next widget"}, {Key: "q", Label: labelQuit}, {Key: "?", Label: labelHelp}}
 	}
 
-	return []footer.Binding{
-		{Key: "q", Label: labelQuit}, {Key: keyTabs, Label: labelTabs}, {Key: keyTab, Label: "focus"}, {Key: keyEnter, Label: "zoom"},
-		{Key: "r", Label: labelRefresh}, {Key: "s", Label: "site"}, {Key: "t", Label: labelTheme}, {Key: "c", Label: "dark/light"}, {Key: "?", Label: labelHelp},
+	bindings := []footer.Binding{{Key: "q", Label: labelQuit}, {Key: keyTabs, Label: labelTabs}}
+	if model.paged() {
+		bindings = append(bindings, footer.Binding{Key: "pgup/pgdn", Label: "scroll"})
 	}
+
+	return append(bindings,
+		footer.Binding{Key: keyTab, Label: "focus"}, footer.Binding{Key: keyEnter, Label: "zoom"},
+		footer.Binding{Key: "r", Label: labelRefresh}, footer.Binding{Key: "s", Label: "site"},
+		footer.Binding{Key: "t", Label: labelTheme}, footer.Binding{Key: "c", Label: "dark/light"},
+		footer.Binding{Key: "?", Label: labelHelp},
+	)
 }
 
 // key handles a key press: overlays first, then the keys every tab shares,
@@ -165,9 +172,13 @@ func (model Model) overviewKey(pressed string) Model {
 		model.focus = (model.focus - 1 + count) % count
 	case keyEnter:
 		model.zoom = !model.zoom
+	case "pgdown", "space":
+		return model.scrolled(1)
+	case "pgup":
+		return model.scrolled(-1)
 	}
 
-	return model
+	return model.following()
 }
 
 // topologyKey handles the keys of the Topology tab: what is drawn, and

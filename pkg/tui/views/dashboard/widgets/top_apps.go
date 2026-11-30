@@ -17,6 +17,7 @@ func (topApps) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Pa
 
 func (topApps) Title() string { return "Top Applications" }
 func (topApps) Grows() bool   { return false }
+func (topApps) Listing() bool { return true }
 
 func (topApps) Description() string {
 	return "Applications ranked by traffic, as identified by the gateway's traffic inspection"

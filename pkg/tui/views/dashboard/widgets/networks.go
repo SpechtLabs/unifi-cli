@@ -30,6 +30,7 @@ func (networks) Sources() []dashboard.Part { return []dashboard.Part{dashboard.P
 
 func (networks) Title() string { return "Networks" }
 func (networks) Grows() bool   { return false }
+func (networks) Listing() bool { return true }
 
 func (networks) Description() string {
 	return "Clients per network (VLAN)"

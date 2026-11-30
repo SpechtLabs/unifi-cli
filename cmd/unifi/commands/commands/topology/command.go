@@ -20,6 +20,7 @@ import (
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/internal/support"
 	"github.com/spechtlabs/unifi-cli/internal/app"
 	"github.com/spechtlabs/unifi-cli/pkg/topology"
+	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 	topologyview "github.com/spechtlabs/unifi-cli/pkg/tui/views/topology"
 )
 
@@ -35,7 +36,9 @@ func NewCommand(options ...Option) *cobra.Command {
 			"every switch and access point under the device it uplinks to. The connectors\n" +
 			"carry the link speed, the port and the traffic currently flowing.\n\n" +
 			"The diagram falls back to an indented layout when the terminal is too narrow\n" +
-			"for it. With --watch it opens a full-screen view that refreshes itself.",
+			"for it. With --watch it opens a full-screen view that refreshes itself:\n" +
+			"v shows the clients, l cycles the layout, c toggles dark and light, the\n" +
+			"arrow keys and pgup/pgdn scroll, r refreshes and q quits.",
 		Example: "  unifi topology\n" +
 			"  unifi topology --clients\n" +
 			"  unifi topology --layout tree\n" +
@@ -127,9 +130,16 @@ func run(cmd *cobra.Command, cfg *config) error {
 	}
 
 	ctx := scope.Context()
+	themes, themeIndex := scope.ThemeChoices()
+
+	alternate := themes[themeIndex].Light
+	if scope.Theme.Scheme == theme.Light {
+		alternate = themes[themeIndex].Dark
+	}
 
 	return scope.RunProgram(topologyview.NewModel(
 		topologyview.WithTheme(scope.Theme),
+		topologyview.WithAlternateTheme(alternate),
 		topologyview.WithRefresh(refresh),
 		topologyview.WithClients(cfg.clients),
 		topologyview.WithLayout(layout),

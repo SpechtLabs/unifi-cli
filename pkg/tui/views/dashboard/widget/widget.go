@@ -63,6 +63,10 @@ type Widget interface {
 	// prefers, as graphs do, so spare screen height goes to it.
 	Grows() bool
 
+	// Listing reports whether the widget's body is a list of entries, so a
+	// body cut short hides entries and the panel says how many.
+	Listing() bool
+
 	// Frame returns the subtitle and the footer of the widget's panel, whose
 	// body is width cells wide, so a widget can shorten them to fit.
 	Frame(widgetTheme theme.Theme, snapshot dashboard.Snapshot, width int, options Options) Frame

@@ -37,6 +37,14 @@ const (
 // tabLabels names the tabs in the tab bar.
 var tabLabels = []string{"1 Overview", "2 Topology", "3 Events"} //nolint:gochecknoglobals // immutable lookup table
 
+// The heights of the fixed parts of the screen: the header, the tab bar
+// with its rule, and the key hints.
+const (
+	headerLines = 1
+	tabBarLines = 2
+	footerLines = 1
+)
+
 // The sizes the model assumes until the terminal reports its own.
 const (
 	initialWidth  = 120
@@ -91,6 +99,10 @@ type Model struct {
 	topologyClients bool
 	topologyLayout  topologyview.Layout
 	scroll          int
+
+	// firstRow is the first row of panels the Overview tab shows when the
+	// layout is taller than the screen.
+	firstRow int
 }
 
 var _ tea.Model = Model{}
@@ -137,7 +149,7 @@ func (model Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		model.width, model.height = typed.Width, typed.Height
 
-		return model, nil
+		return model.following(), nil
 	case tickMsg:
 		if model.loading || model.options.load == nil {
 			return model, model.tick()
@@ -175,7 +187,7 @@ func (model Model) loaded(msg LoadedMsg) Model {
 	model.snapshot = msg.Snapshot
 	model.snapshot.Live = model.history.Samples()
 
-	return model
+	return model.following()
 }
 
 // Theme returns the theme the model currently renders with.
@@ -294,10 +306,90 @@ func (model Model) body(current theme.Theme, width, height int) string {
 		}
 	}
 
-	grid := Grid(current, model.snapshot, model.options.layout, width, height, model.focus)
-	_, bottom := Bounds(model.snapshot, model.options.layout, width, height, model.focus)
+	grid, _ := Screen(current, model.snapshot, model.options.layout, width, height, model.focus, model.firstRow)
 
-	return clip(grid, max(0, bottom-height), height)
+	return grid
+}
+
+// bodySize returns the size of the area below the header and above the key
+// hints, which the active tab draws into.
+func (model Model) bodySize() (width, height int) {
+	width = max(1, model.width)
+	chrome := headerLines + tabBarLines + footerLines
+
+	if model.failure != "" {
+		chrome += layout.Height(notice.Warning(model.Theme(), "The last refresh failed; showing the data from "+model.age()+".", model.failure).Render(width))
+	}
+
+	return width, max(1, model.height-chrome)
+}
+
+// page returns the rows of panels the Overview tab currently shows.
+func (model Model) page() Page {
+	width, height := model.bodySize()
+
+	return PageAt(model.snapshot, model.options.layout, width, height, model.firstRow)
+}
+
+// paged reports whether the Overview tab shows only a part of its rows.
+func (model Model) paged() bool {
+	if model.tab != TabOverview || model.zoom || model.snapshot.Empty() {
+		return false
+	}
+
+	page := model.page()
+
+	return page.Above() || page.Below()
+}
+
+// following returns the model with the Overview tab scrolled so that the
+// row of the focused widget is on the screen.
+func (model Model) following() Model {
+	if model.snapshot.Empty() {
+		return model
+	}
+
+	width, height := model.bodySize()
+	row := RowOf(model.snapshot, model.options.layout, width, model.focus)
+	page := PageAt(model.snapshot, model.options.layout, width, height, model.firstRow)
+
+	if row < page.First {
+		page = PageAt(model.snapshot, model.options.layout, width, height, row)
+	}
+
+	for row > page.Last && page.Below() {
+		page = PageAt(model.snapshot, model.options.layout, width, height, page.First+1)
+	}
+
+	model.firstRow = page.First
+
+	return model
+}
+
+// scrolled returns the model with the Overview tab moved by rows of panels,
+// down for a positive count. The focus moves along when its row leaves the
+// screen.
+func (model Model) scrolled(rows int) Model {
+	width, height := model.bodySize()
+	page := model.page()
+
+	switch {
+	case rows > 0 && page.Below():
+		page = PageAt(model.snapshot, model.options.layout, width, height, page.First+1)
+	case rows < 0 && page.Above():
+		page = PageAt(model.snapshot, model.options.layout, width, height, page.First-1)
+	}
+
+	model.firstRow = page.First
+
+	if row := RowOf(model.snapshot, model.options.layout, width, model.focus); row < page.First || row > page.Last {
+		model.focus = FirstIn(model.snapshot, model.options.layout, width, page.First)
+		if rows > 0 {
+			model.focus = FirstIn(model.snapshot, model.options.layout, width, page.Last)
+		}
+	}
+
+	return model
 }
 
 // waiting draws the state before the first snapshot: a loading note, or
@@ -359,6 +451,10 @@ func (model Model) footer(current theme.Theme, width int) string {
 		state = "refreshing…"
 	}
 
+	if hint := model.moreHint(current); hint != "" {
+		state = hint + " · " + state
+	}
+
 	return footer.New(current,
 		footer.WithBindings(model.bindings()...),
 		footer.WithStatus(state+" · "+model.options.themes[model.themeIndex].Name+" "+string(model.scheme)),
@@ -372,4 +468,30 @@ func clip(block string, offset, height int) string {
 	offset = max(0, min(offset, len(lines)-height))
 
 	return strings.Join(lines[offset:min(len(lines), offset+height)], "\n")
+}
+
+// moreHint says in which directions the Overview tab has rows of panels
+// that are not on the screen, as in "↓ more", or "" when it shows them all.
+func (model Model) moreHint(current theme.Theme) string {
+	if !model.paged() {
+		return ""
+	}
+
+	page := model.page()
+	arrows := ""
+
+	if page.Above() {
+		arrows += current.Glyphs.ArrowUp
+	}
+
+	if page.Below() {
+		arrows += current.Glyphs.ArrowDown
+	}
+
+	return arrows + " more"
+}
+
+// OverviewPage returns the rows of panels the Overview tab shows.
+func (model Model) OverviewPage() Page {
+	return model.page()
 }

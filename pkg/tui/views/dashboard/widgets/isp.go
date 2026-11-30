@@ -33,6 +33,7 @@ func (isp) Sources() []dashboard.Part {
 func (isp) Title() string              { return "ISP" }
 func (isp) Settings() []widget.Setting { return nil }
 func (isp) Grows() bool                { return true }
+func (isp) Listing() bool              { return false }
 
 func (isp) Description() string {
 	return "ISP connectivity over 24h: latency graph, uptime and packet loss (Site Manager metrics for cloud accounts)"

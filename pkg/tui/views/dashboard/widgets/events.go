@@ -25,6 +25,7 @@ func (events) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Par
 
 func (events) Title() string { return "Events" }
 func (events) Grows() bool   { return false }
+func (events) Listing() bool { return true }
 
 func (events) Description() string {
 	return "Recent events with severity marks, newest first"

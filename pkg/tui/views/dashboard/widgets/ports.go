@@ -21,6 +21,7 @@ func (ports) Sources() []dashboard.Part { return []dashboard.Part{dashboard.Part
 
 func (ports) Title() string { return "Ports" }
 func (ports) Grows() bool   { return false }
+func (ports) Listing() bool { return false }
 
 func (ports) Description() string {
 	return "Faceplate of a switch: every port colored by link speed, with PoE and uplink marks"

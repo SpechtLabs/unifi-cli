@@ -15,5 +15,5 @@ steps:
     keys:
       - {expect: "Core Switch", after: 3.5s, send: "l"}
       - {after: 0.8s, send: "l"}
-      - {after: 3.5s, send: "c"}
+      - {after: 3.5s, send: "v"}
       - {after: 4s, send: "q"}

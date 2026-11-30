@@ -38,6 +38,7 @@ func (internet) Sources() []dashboard.Part { return []dashboard.Part{dashboard.P
 func (internet) Title() string              { return "Internet" }
 func (internet) Settings() []widget.Setting { return nil }
 func (internet) Grows() bool                { return false }
+func (internet) Listing() bool              { return false }
 
 func (internet) Description() string {
 	return "Active WAN: ISP, public IP, latency, packet loss, availability, last speed test and current throughput"

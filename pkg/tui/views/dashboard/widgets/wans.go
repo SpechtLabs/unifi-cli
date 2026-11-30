@@ -29,6 +29,7 @@ func (wans) Sources() []dashboard.Part { return []dashboard.Part{dashboard.PartS
 func (wans) Title() string              { return "WANs" }
 func (wans) Settings() []widget.Setting { return nil }
 func (wans) Grows() bool                { return false }
+func (wans) Listing() bool              { return true }
 
 func (wans) Description() string {
 	return "All internet connections with their failover state, latency, loss, availability and throughput"
