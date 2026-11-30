@@ -32,9 +32,7 @@ $ EDITOR=true unifi theme create homelab
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ The theme file
-  <themes>/homelab.yaml
-  already exists.
+✗ The theme file <themes>/homelab.yaml already exists.
 
   Advice:
     • Choose another name, or edit the existing file.

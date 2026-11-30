@@ -144,8 +144,10 @@ func TestStartupBudget(t *testing.T) {
 				fastest = min(fastest, time.Since(started))
 			}
 
-			if fastest > budgets[name] {
-				t.Errorf("`unifi %s` takes %s at best, want at most %s", strings.Join(args, " "), fastest, budgets[name])
+			budget := budgets[name] * sharedRunnerSlack()
+
+			if fastest > budget {
+				t.Errorf("`unifi %s` takes %s at best, want at most %s", strings.Join(args, " "), fastest, budget)
 			}
 		})
 	}
@@ -229,4 +231,16 @@ func TestFlagUsageNamesNoValueByAccident(t *testing.T) {
 	}
 
 	walk(root)
+}
+
+// sharedRunnerSlack widens the budgets on CI, where the race detector runs
+// on shared machines that are several times slower than a developer's. The
+// regressions the budgets exist for (a network call, a terminal query) cost
+// far more than the widened budget.
+func sharedRunnerSlack() time.Duration {
+	if os.Getenv("CI") != "" {
+		return 5
+	}
+
+	return 1
 }

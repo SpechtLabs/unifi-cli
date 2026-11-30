@@ -12,6 +12,7 @@
 package golden_test
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -217,7 +218,7 @@ func (tc goldenCase) record(t *testing.T) string {
 	maps.Copy(env.Environment, environ)
 
 	if tc.themes {
-		env.ThemesDir = filepath.Join(t.TempDir(), "themes")
+		env.ThemesDir = themesDirectory(t)
 	}
 
 	if tc.setup != nil {
@@ -435,4 +436,26 @@ func TestRedirectToAnotherOriginIsRefused(t *testing.T) {
 	if leaked.Load() {
 		t.Error("the API key was sent to the server the controller redirected to")
 	}
+}
+
+// themesDirectory creates a real themes directory whose path has the same
+// length on every machine. Errors wrap long paths onto their own line, so a
+// directory under t.TempDir, whose length differs between macOS and Linux,
+// would make the golden depend on where the suite runs.
+func themesDirectory(t *testing.T) string {
+	t.Helper()
+
+	directory := fmt.Sprintf("/tmp/unifi-golden-themes-%010d", os.Getpid())
+
+	if mkdirErr := os.MkdirAll(directory, 0o700); mkdirErr != nil {
+		t.Fatalf("create the themes directory: %v", mkdirErr)
+	}
+
+	t.Cleanup(func() {
+		if removeErr := os.RemoveAll(directory); removeErr != nil {
+			t.Errorf("remove the themes directory: %v", removeErr)
+		}
+	})
+
+	return directory
 }

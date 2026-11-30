@@ -3,6 +3,7 @@ package unifi_test
 import (
 	"fmt"
 	"maps"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -107,8 +108,15 @@ func TestDashboardLoadCost(t *testing.T) {
 				t.Errorf("requests sent more than once: %v", repeated)
 			}
 
-			if elapsed > tc.maxWall {
-				t.Errorf("took %s, want at most %s", elapsed.Round(time.Millisecond), tc.maxWall)
+			// Shared CI machines under the race detector add tens of
+			// milliseconds; the request count above is the exact check.
+			maxWall := tc.maxWall
+			if os.Getenv("CI") != "" {
+				maxWall *= 3
+			}
+
+			if elapsed > maxWall {
+				t.Errorf("took %s, want at most %s", elapsed.Round(time.Millisecond), maxWall)
 			}
 
 			t.Logf("%d requests in %s", fixture.mock.RequestCount(), elapsed.Round(time.Millisecond))
@@ -395,8 +403,15 @@ func TestHundredItemKind(t *testing.T) {
 				t.Errorf("%d requests, want %d", got, tc.wantRequests)
 			}
 
-			if elapsed > tc.maxWall {
-				t.Errorf("took %s, want at most %s", elapsed.Round(time.Millisecond), tc.maxWall)
+			// Shared CI machines under the race detector add tens of
+			// milliseconds; the request count above is the exact check.
+			maxWall := tc.maxWall
+			if os.Getenv("CI") != "" {
+				maxWall *= 3
+			}
+
+			if elapsed > maxWall {
+				t.Errorf("took %s, want at most %s", elapsed.Round(time.Millisecond), maxWall)
 			}
 
 			t.Logf("%d requests in %s", fixture.mock.RequestCount(), elapsed.Round(time.Millisecond))
