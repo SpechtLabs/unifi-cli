@@ -82,16 +82,17 @@ Trusted  -- VLAN 10
 IoT      -- VLAN 20
 ```
 
-`--filter` completes too: first the field names of the command, then, once a field is typed, the operators with what they mean.
+`--filter` completes too: first the field names of the command, then, once a field is typed, the operators with what they mean, and after a value `&&` and `||`.
 
 ```text
 $ unifi clients get --filter sig<tab>
 signalDbm
 $ unifi clients get --filter signalDbm<tab>
-signalDbm=   -- equals
-signalDbm!=  -- does not equal
-signalDbm~   -- contains
-signalDbm<   -- less than
+signalDbm ==          -- equals
+signalDbm !=          -- does not equal
+signalDbm contains    -- contains
+signalDbm startswith  -- starts with
+signalDbm <           -- less than
 ```
 
 Names with spaces are completed with the escaping your shell needs.

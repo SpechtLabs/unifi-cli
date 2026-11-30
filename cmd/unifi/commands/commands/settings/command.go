@@ -41,7 +41,7 @@ func NewCommand(optionFunctions ...Option) *cobra.Command {
 	cmd.AddCommand(resourcecmd.Verbs(opts.application, descriptor,
 		resourcecmd.WithNameHeader("Key"),
 		resourcecmd.WithDescriptions(descriptions()),
-		resourcecmd.WithExamples(resourcecmd.Examples{Name: keyManagement, Set: "--set led_enabled=false", Filter: "enabled=true"}),
+		resourcecmd.WithExamples(resourcecmd.Examples{Name: keyManagement, Set: "--set led_enabled=false", Filter: "enabled"}),
 	)...)
 
 	for _, shortcut := range shortcuts() {

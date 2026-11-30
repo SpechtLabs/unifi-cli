@@ -29,7 +29,7 @@ func TestVouchers(t *testing.T) {
 				{Args: []string{"vouchers", "create", "Plumber", "--minutes", "120", "--guests", "2"}, WantStdout: []string{`Created the voucher "Plumber".`}},
 				{Args: []string{"vouchers", "get", "Plumber", "--output", "yaml"}, WantStdout: []string{"kind: Voucher", "timeLimitMinutes: 120", "authorizedGuestLimit: 2", "status:", "code: "}},
 				{Args: []string{"vouchers", "describe", "Plumber"}, WantStdout: []string{"Plumber · Voucher", "Code", "Grants", "2h", "Guests", "0 of 2", "Created", "2026-03-14 "}, NotStdout: []string{"T20:30:00Z"}},
-				{Args: []string{"vouchers", "get", "--filter", "expired=true"}, WantStdout: []string{"Craftsman"}, NotStdout: []string{"Babysitter", "Plumber"}},
+				{Args: []string{"vouchers", "get", "--filter", "expired"}, WantStdout: []string{"Craftsman"}, NotStdout: []string{"Babysitter", "Plumber"}},
 				{Args: []string{"voucher", "delete", "Plumber", "--yes"}, WantStdout: []string{`Deleted the voucher "Plumber".`}},
 			},
 		},

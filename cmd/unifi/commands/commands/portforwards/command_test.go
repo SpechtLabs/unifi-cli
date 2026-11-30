@@ -31,7 +31,7 @@ func TestPortForwards(t *testing.T) {
 				{Args: []string{"pf", "set", "Plex", "--set", "dst_port=32401"}, WantStdout: []string{"dst_port: 32400", "32401"}},
 				{Args: []string{"pf", "get", "Plex", "--output", "json"}, WantStdout: []string{`"dst_port": "32401"`, `"fwd_port": "32400"`}},
 				{Args: []string{"pf", "enable", "Minecraft"}, WantStdout: []string{`Enabled the port forward "Minecraft".`}},
-				{Args: []string{"pf", "get", "--filter", "enabled=false"}, WantStdout: []string{"No port forwards found."}},
+				{Args: []string{"pf", "get", "--filter", "!enabled"}, WantStdout: []string{"No port forwards found."}},
 				{Args: []string{"pf", "set", "Plex", "--protocol", "TCP/UDP"}, WantStdout: []string{"proto: tcp → tcp_udp"}},
 				{Args: []string{"pf", "set", "Plex", "--protocol", "sctp"}, WantCode: support.ExitError, WantStderr: []string{"Use one of: tcp, udp, tcp_udp."}},
 				{Args: []string{"pf", "delete", "Plex", "--yes"}},

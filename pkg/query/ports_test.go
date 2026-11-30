@@ -165,10 +165,10 @@ func TestFilterPorts(t *testing.T) {
 		wantErr    bool
 	}{
 		{name: "empty keeps all", expression: "", want: 16},
-		{name: "boolean field", expression: "poeCapable=true", want: 8},
-		{name: "free text", expression: "camera", want: 2},
-		{name: "unknown field", expression: "flavor=red", wantErr: true},
-		{name: "broken syntax", expression: `name="unterminated`, wantErr: true},
+		{name: "boolean field", expression: "poeCapable", want: 8},
+		{name: "text", expression: `name contains "camera"`, want: 2},
+		{name: "unknown field", expression: `flavor == "red"`, wantErr: true},
+		{name: "broken syntax", expression: `name == "unterminated`, wantErr: true},
 	}
 
 	for _, tc := range cases {

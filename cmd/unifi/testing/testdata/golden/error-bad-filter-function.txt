@@ -1,0 +1,30 @@
+$ unifi clients get --filter 'rxBytes > bytes("1GB")'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The filter `rxBytes > bytes("1GB")` is not valid: Your filter called an unknown function 'bytes()'
+  at line 1, column 11. The functions available in this filter are: trim(), now(), ago(),
+  datetime(), size(), rate(), ip().
+
+  Advice:
+    • Make sure you are calling one of the supported functions.
+    • Write a filter such as `unifi clients get --filter 'type == "WIRELESS" && experience < 90'`.
+    • Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name,
+      network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type,
+      uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+    • See https://unifi-cli.specht-labs.de/reference/filters for the filter language.
+
+$ unifi clients get --filter 'rxBytes > size("1GB", "2GB")'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The filter `rxBytes > size("1GB", "2GB")` is not valid: The 'size()' function at line 1, column 11
+  expects 1 argument, but your filter provided 2.
+
+  Advice:
+    • Adjust the call so that it passes the number of arguments the function expects.
+    • Write a filter such as `unifi clients get --filter 'type == "WIRELESS" && experience < 90'`.
+    • Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name,
+      network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type,
+      uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+    • See https://unifi-cli.specht-labs.de/reference/filters for the filter language.

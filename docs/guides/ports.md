@@ -68,8 +68,8 @@ unifi ports get "Core Switch" --poe          # ports that deliver power
 unifi ports get "Core Switch" --down         # ports without link
 unifi ports get "Core Switch" 9-12           # a range or a list of ports as a table
 unifi ports get --up --output json           # every linked port of every device
-unifi ports get --filter 'speedMbps<1000,up=true'   # links slower than gigabit
-unifi ports get --filter 'profile=IoT'
+unifi ports get --filter 'speedMbps < 1000 && up'   # links slower than gigabit
+unifi ports get --filter 'profile == "IoT"'
 ```
 
 Filter fields are `connectedTo`, `connector`, `enabled`, `fullDuplex`, `idx`, `maxSpeedMbps`, `name`, `nativeNetwork`, `poeActive`, `poeCapable`, `poeMode`, `poeWatts`, `profile`, `rxBytes`, `rxRateBps`, `speedMbps`, `txBytes`, `txRateBps`, `up` and `uplink`.

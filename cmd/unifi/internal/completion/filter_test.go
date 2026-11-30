@@ -25,10 +25,16 @@ func TestFilter(t *testing.T) {
 		{name: "a prefix narrows them", typed: "s", want: []string{"signalDbm"}},
 		{name: "case does not matter", typed: "SIG", want: []string{"signalDbm"}},
 		{name: "a field that begins another one stays a field", typed: "ip", want: []string{"ip", "ipv6"}},
-		{name: "a whole field offers the operators", typed: "name", want: []string{"name=", "name!=", "name~", "name!~", "name^=", "name<", "name<=", "name>", "name>="}},
-		{name: "a value is not completed", typed: "name=", want: []string{}},
-		{name: "the next term keeps the ones before it", typed: "type=WIRED,na", want: []string{"type=WIRED,name"}},
-		{name: "operators after an earlier term", typed: "type=WIRED,type", want: []string{"type=WIRED,type=", "type=WIRED,type!=", "type=WIRED,type~", "type=WIRED,type!~", "type=WIRED,type^=", "type=WIRED,type<", "type=WIRED,type<=", "type=WIRED,type>", "type=WIRED,type>="}},
+		{name: "a whole field offers the operators", typed: "name", want: []string{"name == ", "name != ", "name contains ", "name startswith ", "name endswith ", "name like ", "name in ", "name < ", "name <= ", "name > ", "name >= "}},
+		{name: "a field and a space offer the operators", typed: "name ", want: []string{"name == ", "name != ", "name contains ", "name startswith ", "name endswith ", "name like ", "name in ", "name < ", "name <= ", "name > ", "name >= "}},
+		{name: "an operator word narrows", typed: "name st", want: []string{"name startswith "}},
+		{name: "a value is not completed", typed: "name == ", want: []string{}},
+		{name: "a quoted value is not completed", typed: `name == "liv`, want: []string{}},
+		{name: "a number is not completed", typed: "signalDbm < 60", want: []string{}},
+		{name: "after a value come the connectives", typed: `type == "WIRED" `, want: []string{`type == "WIRED" && `, `type == "WIRED" || `}},
+		{name: "the next condition keeps the ones before it", typed: `type == "WIRED" && na`, want: []string{`type == "WIRED" && name`}},
+		{name: "a condition after a connective offers the fields", typed: "ip == x || ", want: []string{"ip == x || ip", "ip == x || ipv6", "ip == x || name", "ip == x || signalDbm", "ip == x || type"}},
+		{name: "a negated field", typed: "!na", want: []string{"!name"}},
 		{name: "an unknown field offers nothing", typed: "zzz", want: []string{}},
 	}
 
@@ -56,7 +62,7 @@ func TestFilter(t *testing.T) {
 
 	// Operators say what they mean.
 	described, _ := complete(&cobra.Command{}, nil, "name")
-	if !slices.Contains(described, "name~\tcontains") {
+	if !slices.Contains(described, "name contains \tcontains") {
 		t.Errorf("operators are not described: %q", described)
 	}
 }

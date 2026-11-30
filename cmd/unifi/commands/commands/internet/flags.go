@@ -7,7 +7,7 @@ import (
 // verbOptions returns the typed flags and help examples of the kind.
 func verbOptions() []resourcecmd.Option {
 	return []resourcecmd.Option{
-		resourcecmd.WithExamples(resourcecmd.Examples{Name: "LTE Backup", Create: "--type dhcp", Set: "--dns 9.9.9.9", Filter: "wan_type=pppoe"}),
+		resourcecmd.WithExamples(resourcecmd.Examples{Name: "LTE Backup", Create: "--type dhcp", Set: "--dns 9.9.9.9", Filter: `wan_type == "pppoe"`}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "type", Path: "wan_type", Usage: "how the connection gets its address", Values: []string{"dhcp", "static", "pppoe"}}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "dns", Path: "wan_dns1", Usage: "primary DNS server"}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "dns2", Path: "wan_dns2", Usage: "secondary DNS server"}),

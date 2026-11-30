@@ -1,4 +1,4 @@
-$ unifi clients get --filter camera
+$ unifi clients get --filter 'name contains "camera"'
 exit: 0
 --- stdout ---
 NAME               IP             CONNECTION  NETWORK  UPLINK            EXPERIENCE     DOWN        UP

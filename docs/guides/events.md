@@ -41,8 +41,8 @@ They combine:
 ```bash
 unifi events get --since 2h --severity warning          # anything worrying in the last two hours
 unifi events get --category security --since 7d         # a week of IDS/IPS alerts
-unifi events get --filter 'subject="AP Garden"'         # the history of one device
-unifi events get --filter roamed --category client      # a bare word matches the message
+unifi events get --filter 'subject == "AP Garden"'                       # the history of one device
+unifi events get --filter 'message contains "roamed"' --category client
 ```
 
 Filter fields are `actor`, `category`, `id`, `key`, `message`, `severity`, `subject` and `time`.

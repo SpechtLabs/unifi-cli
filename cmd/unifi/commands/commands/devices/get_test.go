@@ -60,7 +60,7 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:    "filter and limit",
-			args:    []string{"devices", "get", "--filter", "type=switch", "--sort", "name", "--limit", "2"},
+			args:    []string{"devices", "get", "--filter", `type == "switch"`, "--sort", "name", "--limit", "2"},
 			wants:   []string{"Core Switch", "Garage Switch"},
 			rejects: []string{"Office Switch", "Gateway"},
 		},
@@ -212,15 +212,15 @@ func TestFilterByUptime(t *testing.T) {
 		wants   []string
 		rejects []string
 	}{
-		{name: "duration", filter: "uptime<7d", wants: []string{"AP Hallway Mesh"}, rejects: []string{"Core Switch  "}},
-		{name: "seconds", filter: "uptimeSeconds>3000000", wants: []string{"Core Switch", "Dream Machine Pro Max"}, rejects: []string{"AP Hallway Mesh"}},
+		{name: "duration", filter: "uptime < 7d", wants: []string{"AP Hallway Mesh"}, rejects: []string{"Core Switch  "}},
+		{name: "seconds", filter: "uptimeSeconds > 3000000", wants: []string{"Core Switch", "Dream Machine Pro Max"}, rejects: []string{"AP Hallway Mesh"}},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := run(t, clitest.New(t), "devices", "get", "--filter", "state=ONLINE,"+tc.filter)
+			result := run(t, clitest.New(t), "devices", "get", "--filter", `state == "ONLINE" && `+tc.filter)
 			expect(t, result, 0, tc.wants...)
 
 			for _, reject := range tc.rejects {

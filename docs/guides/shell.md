@@ -90,7 +90,7 @@ Exec mode is for `show` commands:
 
 | Command | Shows |
 | --- | --- |
-| `show clients [filter]` | connected clients; the filter takes words or terms such as `network=IoT` |
+| `show clients [filter]` | connected clients; the [filter](../reference/filters.md) is an expression such as `network == "IoT"` |
 | `show devices [device]` | the devices, or one in detail |
 | `show interfaces [device] [port]` | faceplates and ports; one port in detail |
 | `show interfaces [device] status` | the port status table only |
@@ -114,7 +114,7 @@ Exec mode also acts: `reload <device>` restarts a device, `locate <device>` and 
 Append a filter to any command with `|`, as on a switch:
 
 ```text
-demo/Default> show clients sonos | include Kitchen
+demo/Default> show clients vendor == "Sonos" | include Kitchen
 Sonos Kitchen      192.168.20.52  02:21:08:01:40:66  2.4GHz  IoT      AP Hallway Mesh     0 bps  2 kbps
 demo/Default> show clients | exclude wired | count
 Number of lines: 28
@@ -313,7 +313,7 @@ For scripts, the plain commands are usually the better tool.
 
 The shell prints text, and it has no output redirection.
 A line with `>` or `>>` is refused with a pointer to the alternatives; redirect the whole command from your system shell instead, as in `unifi shell -c "show clients" > clients.txt`.
-`--output json` and `--output yaml` are rejected for it; end a `show` command that lists objects with `| json` instead, also after text filters: `show clients sonos | include Kitchen | json`.
+`--output json` and `--output yaml` are rejected for it; end a `show` command that lists objects with `| json` instead, also after text filters: `show clients vendor == "Sonos" | include Kitchen | json`.
 
 ## Editing keys
 

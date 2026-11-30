@@ -73,13 +73,13 @@ func TestFilterAndSortClients(t *testing.T) {
 		wantError bool
 	}{
 		{name: "no filter sorts by name", wantIDs: []string{"c3", "c2", "c1"}},
-		{name: "wireless only", filter: "type=WIRELESS", wantIDs: []string{"c3", "c2"}},
-		{name: "weak signal", filter: "type=WIRELESS,signalDbm<-70", wantIDs: []string{"c3"}},
-		{name: "free text", filter: "macbook", sort: "usage", wantIDs: []string{"c3", "c2"}},
+		{name: "wireless only", filter: `type == "WIRELESS"`, wantIDs: []string{"c3", "c2"}},
+		{name: "weak signal", filter: `type == "WIRELESS" && signalDbm < 0 - 70`, wantIDs: []string{"c3"}},
+		{name: "free text", filter: `name contains "macbook" || hostname contains "macbook"`, sort: "usage", wantIDs: []string{"c3", "c2"}},
 		{name: "ip sorts numerically", sort: "ip", wantIDs: []string{"c2", "c1", "c3"}},
 		{name: "usage is busiest first", sort: "usage", wantIDs: []string{"c1", "c3", "c2"}},
 		{name: "reverse flips", sort: "usage", reverse: true, wantIDs: []string{"c2", "c3", "c1"}},
-		{name: "unknown field", filter: "sginal<-70", wantError: true},
+		{name: "unknown field", filter: "sginal < 0 - 70", wantError: true},
 		{name: "unknown sort key", sort: "color", wantError: true},
 	}
 

@@ -55,13 +55,13 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:    "filter",
-			args:    []string{"ports", "get", "Core Switch", "--filter", "profile=Trusted"},
+			args:    []string{"ports", "get", "Core Switch", "--filter", `profile == "Trusted"`},
 			wants:   []string{"Printer", "Gaming PC"},
 			rejects: []string{"Hue Bridge"},
 		},
 		{
 			name:    "a filter that leaves nothing says so in one line, without the faceplate",
-			args:    []string{"ports", "get", "Core Switch", "--filter", "name=nothing"},
+			args:    []string{"ports", "get", "Core Switch", "--filter", `name == "nothing"`},
 			wants:   []string{"No port of Core Switch matches the filter.", "`unifi ports get \"Core Switch\"`"},
 			rejects: []string{"up · PoE", "NAME", "No ports match."},
 		},
@@ -73,7 +73,7 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:    "no port is down",
-			args:    []string{"ports", "get", "Office Switch", "--down", "--filter", "idx=1"},
+			args:    []string{"ports", "get", "Office Switch", "--down", "--filter", "idx == 1"},
 			wants:   []string{"No port of Office Switch matches the filter."},
 			rejects: []string{"NAME"},
 		},
@@ -85,7 +85,7 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:    "nothing on the whole site",
-			args:    []string{"ports", "get", "--filter", "name=nothing"},
+			args:    []string{"ports", "get", "--filter", `name == "nothing"`},
 			wants:   []string{"No port on this site matches the filter."},
 			rejects: []string{"NAME"},
 		},
@@ -167,7 +167,7 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:     "unknown filter field",
-			args:     []string{"ports", "get", "Core Switch", "--filter", "flavor=red"},
+			args:     []string{"ports", "get", "Core Switch", "--filter", `flavor == "red"`},
 			wantCode: 1,
 			wants:    []string{"flavor"},
 		},

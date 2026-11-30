@@ -78,18 +78,18 @@ func TestSelectManifestsValidatesFilterFields(t *testing.T) {
 		wantField  string
 		wantAdvice string
 	}{
-		{name: "known field", manifests: networks(), filter: "enabled=true", wantNames: []string{"Default"}},
-		{name: "field only some objects have", manifests: networks(), filter: "isolation=true", wantNames: []string{"Guest"}},
-		{name: "case and separators are ignored", manifests: networks(), filter: "VLAN_ID=40", wantNames: []string{"Guest"}},
-		{name: "nested field", manifests: networks(), filter: "dhcp.mode=server", wantNames: []string{"Default"}},
-		{name: "field inside a list", manifests: networks(), filter: "dhcp.ranges.start^=192.168", wantNames: []string{"Default"}},
-		{name: "name and id", manifests: networks(), filter: "name=Guest,id=n-2", wantNames: []string{"Guest"}},
-		{name: "free text needs no field", manifests: networks(), filter: "guest", wantNames: []string{"Guest"}},
+		{name: "known field", manifests: networks(), filter: "enabled", wantNames: []string{"Default"}},
+		{name: "field only some objects have", manifests: networks(), filter: "isolation", wantNames: []string{"Guest"}},
+		{name: "case and separators are ignored", manifests: networks(), filter: "VLAN_ID == 40", wantNames: []string{"Guest"}},
+		{name: "nested field", manifests: networks(), filter: `dhcp.mode == "server"`, wantNames: []string{"Default"}},
+		{name: "field inside a list", manifests: networks(), filter: `dhcp.ranges.start like "192.168.*"`, wantNames: []string{"Default"}},
+		{name: "name and id", manifests: networks(), filter: `name == "Guest" && id == "n-2"`, wantNames: []string{"Guest"}},
+		{name: "a bare word is a field", manifests: networks(), filter: "guest", wantField: "guest", wantAdvice: "available fields"},
 		{name: "no filter", manifests: networks(), filter: "", wantNames: []string{"Default", "Guest"}},
-		{name: "typo", manifests: networks(), filter: "enabeld=true", wantField: "enabeld", wantAdvice: `Did you mean "enabled"?`},
-		{name: "typo in a nested field", manifests: networks(), filter: "dhcp.mdoe=server", wantField: "dhcp.mdoe", wantAdvice: `Did you mean "dhcp.mode"?`},
-		{name: "unknown field", manifests: networks(), filter: "temperature>1", wantField: "temperature", wantAdvice: "available fields"},
-		{name: "an empty list is not validated", manifests: nil, filter: "enabeld=true", wantNames: []string{}},
+		{name: "typo", manifests: networks(), filter: "enabeld", wantField: "enabeld", wantAdvice: `Did you mean "enabled"?`},
+		{name: "typo in a nested field", manifests: networks(), filter: `dhcp.mdoe == "server"`, wantField: "dhcp.mdoe", wantAdvice: `Did you mean "dhcp.mode"?`},
+		{name: "unknown field", manifests: networks(), filter: "temperature > 1", wantField: "temperature", wantAdvice: "available fields"},
+		{name: "an empty list is not validated", manifests: nil, filter: "enabeld", wantNames: []string{}},
 	}
 
 	for _, tc := range cases {

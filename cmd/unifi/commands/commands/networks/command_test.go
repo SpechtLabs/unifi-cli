@@ -135,7 +135,7 @@ func TestNetworks(t *testing.T) {
 				{Args: []string{"networks", "create", "Lab2", "--filename", "-"}, Stdin: "vlanId: 71\n"},
 				{Args: []string{"networks", "create", "Lab3", "--file", "-"}, Stdin: "vlanId: 72\n"},
 				{Args: []string{"networks", "get", "-f", "vlanId>70"}, WantCode: support.ExitError},
-				{Args: []string{"networks", "get", "--filter", "vlanId>70"}, WantStdout: []string{"Lab2", "Lab3"}, NotStdout: []string{"Lab "}},
+				{Args: []string{"networks", "get", "--filter", "vlanId > 70"}, WantStdout: []string{"Lab2", "Lab3"}, NotStdout: []string{"Lab "}},
 				{Args: []string{"networks", "set", "--help"}, WantStdout: []string{"unifi networks get <name> --output yaml", "--set-stdin path"}, NotStdout: []string{"describe <name>", "--source", "--type"}},
 				{Args: []string{"networks", "create", "--help"}, WantStdout: []string{"-f, --filename file", "turn it off with --enabled=false", "--force", "(1 to 4094)"}, NotStdout: []string{"--file "}},
 			},
@@ -143,8 +143,8 @@ func TestNetworks(t *testing.T) {
 		{
 			name: "an empty list is a list in every structured format",
 			steps: []resourcetest.Step{
-				{Args: []string{"networks", "get", "--filter", "name=zzz", "--output", "yaml"}, WantStdout: []string{"[]"}},
-				{Args: []string{"networks", "get", "--filter", "name=zzz", "--output", "json"}, WantStdout: []string{"[]"}},
+				{Args: []string{"networks", "get", "--filter", `name == "zzz"`, "--output", "yaml"}, WantStdout: []string{"[]"}},
+				{Args: []string{"networks", "get", "--filter", `name == "zzz"`, "--output", "json"}, WantStdout: []string{"[]"}},
 			},
 		},
 		{
@@ -233,11 +233,11 @@ func TestNetworks(t *testing.T) {
 		{
 			name: "filters and sorts",
 			steps: []resourcetest.Step{
-				{Args: []string{"networks", "get", "--filter", "vlanId>=30"}, WantStdout: []string{"Guest", "Servers", "Management"}, NotStdout: []string{"IoT", "Trusted"}},
-				{Args: []string{"networks", "get", "--filter", "isolationEnabled=true,name~io"}, WantStdout: []string{"IoT"}, NotStdout: []string{"Guest"}},
-				{Args: []string{"networks", "get", "--filter", "nothing-matches-this"}, WantStdout: []string{"No networks found."}},
+				{Args: []string{"networks", "get", "--filter", "vlanId >= 30"}, WantStdout: []string{"Guest", "Servers", "Management"}, NotStdout: []string{"IoT", "Trusted"}},
+				{Args: []string{"networks", "get", "--filter", `isolationEnabled && name contains "io"`}, WantStdout: []string{"IoT"}, NotStdout: []string{"Guest"}},
+				{Args: []string{"networks", "get", "--filter", `name == "nothing-matches-this"`}, WantStdout: []string{"No networks found."}},
 				{Args: []string{"networks", "get", "--sort", "nope"}, WantCode: support.ExitError, WantStderr: []string{`cannot be sorted by "nope"`, "name, vlan, management"}},
-				{Args: []string{"networks", "get", "--filter", "vlanId>"}, WantCode: support.ExitError},
+				{Args: []string{"networks", "get", "--filter", "vlanId >"}, WantCode: support.ExitError},
 			},
 		},
 		{

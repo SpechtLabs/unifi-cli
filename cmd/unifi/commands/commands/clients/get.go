@@ -44,16 +44,17 @@ func newGetCommand(opts *options) *cobra.Command {
 		Aliases: []string{"list", "ls"},
 		Short:   "List connected clients, or show one",
 		Long: "List the clients connected to the site.\n\n" +
-			"Narrow the list with the shortcut flags or with --filter, which takes\n" +
-			"comma-separated terms such as `type=WIRELESS,signalDbm<-70` or a bare word\n" +
-			"that matches any text field. Fields:\n\n" + support.FieldList(query.ClientFields()) + "\n\n" +
+			"Narrow the list with the shortcut flags or with --filter, which takes a\n" +
+			"filter expression such as `type == \"WIRELESS\" && experience < 60`.\n" +
+			"Fields:\n\n" + support.FieldList(query.ClientFields()) + "\n\n" +
 			"Sorting by signal, usage or connection time adds that column to the\n" +
 			"table. Clients that are blocked are listed after the others, and on a\n" +
 			"terminal a last line counts what is listed.",
 		Example: "  unifi clients get\n" +
 			"  unifi clients get --wireless --sort signal\n" +
 			"  unifi clients get --network IoT --output wide\n" +
-			"  unifi clients get --filter 'experience<60'\n" +
+			"  unifi clients get --filter 'experience < 60'\n" +
+			"  unifi clients get --filter 'name contains \"camera\" && rxBytes > size(\"1GB\")'\n" +
 			"  unifi clients get --sort usage --limit 10\n" +
 			"  unifi clients get macbook --output yaml",
 		Args:              support.RangeArgs(0, "client"),
@@ -64,7 +65,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	}
 
 	flags := cmd.Flags()
-	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'type=WIRELESS,signalDbm<-70'")
+	flags.StringVar(&cfg.filter, "filter", "", `filter expression, such as 'type == "WIRELESS" && experience < 60'`)
 	flags.StringVar(&cfg.sort, "sort", "", "sort key: "+strings.Join(query.ClientSortKeys(), ", "))
 	flags.BoolVar(&cfg.reverse, "reverse", false, "reverse the sort order")
 	flags.IntVar(&cfg.limit, "limit", 0, "show at most this many clients")

@@ -67,7 +67,7 @@ func (tree *grammar) levelFor(current mode) []*node {
 func showNodes() []*node {
 	return []*node{
 		keyword("clients", "Connected clients",
-			remainder("filter", "Words or field filters such as `network=IoT`").does((*Shell).showClients, "List the clients matching a filter"),
+			expression("filter", "A filter such as `network == \"IoT\"`").does((*Shell).showClients, "List the clients matching a filter"),
 		).does((*Shell).showClients, "List the connected clients"),
 		keyword("devices", "Adopted devices",
 			argument("device", helpDevice, sourceDevices).does((*Shell).showDevice, "Show one device in detail"),

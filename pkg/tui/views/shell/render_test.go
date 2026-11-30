@@ -71,7 +71,7 @@ func TestRenderCommands(t *testing.T) {
 		{name: "show-interface", lines: []string{"show interfaces Core 2"}},
 		{name: "show-clients", lines: []string{"show clients"}},
 		{name: "show-clients-include", lines: []string{"show clients | include GHz"}},
-		{name: "show-clients-empty", lines: []string{"show clients zzz"}},
+		{name: "show-clients-empty", lines: []string{`show clients name == "zzz"`}},
 		{name: "show-poe", lines: []string{"show poe"}},
 		{name: "show-vlans", lines: []string{"show vlans"}},
 		{name: "show-wifi", lines: []string{"show wifi"}},

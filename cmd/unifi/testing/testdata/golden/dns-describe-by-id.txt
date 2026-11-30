@@ -1,4 +1,4 @@
-$ unifi dns get --filter name=nas.home.arpa -o wide
+$ unifi dns get --filter 'name == "nas.home.arpa"' -o wide
 exit: 0
 --- stdout ---
 DOMAIN         TYPE  VALUE           TTL  ENABLED  ID

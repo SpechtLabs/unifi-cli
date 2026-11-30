@@ -1,4 +1,4 @@
-$ unifi firewall policies get -o yaml --filter enabled=false
+$ unifi firewall policies get -o yaml --filter '!enabled'
 exit: 0
 --- stdout ---
 []

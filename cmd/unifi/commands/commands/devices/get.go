@@ -45,18 +45,18 @@ func newGetCommand(opts *options) *cobra.Command {
 		Long: "List the gateways, switches and access points of the site.\n\n" +
 			"A device whose firmware can be updated carries an arrow next to its\n" +
 			"version; `--output wide` shows the version the update installs.\n\n" +
-			"Narrow the list with the shortcut flags or with --filter, which takes\n" +
-			"comma-separated terms such as `type=switch,cpuPercent>50` or a bare word\n" +
-			"that matches any text field. Fields:\n\n" + support.FieldList(query.DeviceFields()) + "\n\n" +
-			"`uptime` takes a duration, as in `uptime<7d`; `uptimeSeconds` is the same\n" +
+			"Narrow the list with the shortcut flags or with --filter, which takes a\n" +
+			"filter expression such as `type == \"switch\" && cpuPercent > 50`.\n" +
+			"Fields:\n\n" + support.FieldList(query.DeviceFields()) + "\n\n" +
+			"`uptime` takes a duration, as in `uptime < 7d`; `uptimeSeconds` is the same\n" +
 			"in plain seconds, as JSON and YAML output carry it.",
 		Example: "  unifi devices get\n" +
 			"  unifi devices get --type switch --output wide\n" +
 			"  unifi devices get --offline\n" +
 			"  unifi devices get --upgradable\n" +
 			"  unifi devices get --sort cpu --limit 3\n" +
-			"  unifi devices get --filter 'clients>10'\n" +
-			"  unifi devices get --filter 'state=ONLINE,uptime<7d'\n" +
+			"  unifi devices get --filter 'clients > 10'\n" +
+			"  unifi devices get --filter 'state == \"ONLINE\" && uptime < 7d'\n" +
 			"  unifi devices get \"Core Switch\" --output yaml",
 		Args:              support.RangeArgs(0, "device"),
 		ValidArgsFunction: completion.FirstArg(completion.Devices(opts.application)),
@@ -66,7 +66,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	}
 
 	flags := cmd.Flags()
-	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'type=switch,cpuPercent>50'")
+	flags.StringVar(&cfg.filter, "filter", "", `filter expression, such as 'type == "switch" && cpuPercent > 50'`)
 	flags.StringVar(&cfg.sort, "sort", "", "sort key: "+strings.Join(query.DeviceSortKeys(), ", "))
 	flags.BoolVar(&cfg.reverse, "reverse", false, "reverse the sort order")
 	flags.IntVar(&cfg.limit, "limit", 0, "show at most this many devices")

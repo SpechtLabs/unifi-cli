@@ -1,4 +1,4 @@
-$ unifi networks get --filter 'vlanId>=20' --sort vlan --reverse
+$ unifi networks get --filter 'vlanId >= 20' --sort vlan --reverse
 exit: 0
 --- stdout ---
 NAME        VLAN  MANAGEMENT  SUBNET           ENABLED

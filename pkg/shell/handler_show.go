@@ -109,7 +109,8 @@ func (shell *Shell) showClients(ctx context.Context, args arguments) outcome {
 	clients, filterErr := query.FilterClients(clients, args.get("filter"))
 	if filterErr != nil {
 		return failed(humane.Wrap(filterErr, "The client filter could not be applied.",
-			"Use plain words, or field filters such as `show clients network=IoT`."))
+			"Write a filter such as `show clients network == \"IoT\"`.",
+			"Put a filter that holds `|` or `>` in single quotes: `show clients 'experience > 90'`."))
 	}
 
 	// The same order as `unifi clients get`: by name.

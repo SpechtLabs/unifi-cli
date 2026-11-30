@@ -59,13 +59,13 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:    "filter",
-			args:    []string{"events", "get", "--filter", `subject="AP Garden"`},
+			args:    []string{"events", "get", "--filter", `subject == "AP Garden"`},
 			wants:   []string{"AP Garden was disconnected."},
 			rejects: []string{"iPad Air"},
 		},
 		{
 			name:  "nothing matches",
-			args:  []string{"event", "get", "--filter", "message=nothing-at-all"},
+			args:  []string{"event", "get", "--filter", `message == "nothing-at-all"`},
 			wants: []string{"No events match."},
 		},
 		{
@@ -106,7 +106,7 @@ func TestGet(t *testing.T) {
 		},
 		{
 			name:     "unknown filter field",
-			args:     []string{"events", "get", "--filter", "flavor=red"},
+			args:     []string{"events", "get", "--filter", `flavor == "red"`},
 			wantCode: 1,
 			wants:    []string{"flavor"},
 		},
@@ -350,7 +350,7 @@ func TestBareEventsTakesTheFlagsOfGet(t *testing.T) {
 		{"--limit", "3"},
 		{"--limit=3", "--severity", "warning"},
 		{"--audit", "--output", "json"},
-		{"--filter", "category=security"},
+		{"--filter", `category == "security"`},
 	}
 
 	for _, flags := range cases {

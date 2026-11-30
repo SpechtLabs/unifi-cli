@@ -70,8 +70,8 @@ func newGetCommand(opts *options) *cobra.Command {
 			"administrators did, and who did it. --since takes a duration to look\n" +
 			"back (`30m`, `2h`, `7d`) or a point in time (`2026-03-01T08:00:00Z`,\n" +
 			"`2026-03-01`). --severity keeps events of that severity and above.\n" +
-			"--filter takes comma-separated terms such as `subject=\"Core Switch\"`\n" +
-			"or a bare word that matches any text field. Fields:\n\n" + support.FieldList(query.EventFields()) + "\n\n" +
+			"--filter takes a filter expression such as `subject == \"Core Switch\"`.\n" +
+			"Fields:\n\n" + support.FieldList(query.EventFields()) + "\n\n" +
 			"With --follow the log is printed oldest first and the command keeps\n" +
 			"running, printing new events as they happen until you press Ctrl-C.\n" +
 			"Ctrl-C is how a follow ends, so the command then exits with status 0;\n" +
@@ -81,7 +81,7 @@ func newGetCommand(opts *options) *cobra.Command {
 			"  unifi events get --since 2h --severity warning\n" +
 			"  unifi events get --category security --limit 10\n" +
 			"  unifi events get --audit --since 7d\n" +
-			"  unifi events get --filter 'subject=\"AP Garden\"' --output wide\n" +
+			"  unifi events get --filter 'subject == \"AP Garden\"' --output wide\n" +
 			"  unifi events get --follow\n" +
 			"  unifi events get -f --category device --output json",
 		Args:              cobra.NoArgs,
@@ -97,7 +97,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	flags.StringVar(&cfg.since, "since", "", "only events since a duration ago (2h, 7d) or a point in time (RFC 3339)")
 	flags.IntVar(&cfg.limit, "limit", defaultLimit, "show at most this many events")
 	flags.StringVar(&cfg.severity, "severity", "", "only events at least this severe: "+strings.Join(query.EventSeverities(), ", "))
-	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'subject=\"Core Switch\"'")
+	flags.StringVar(&cfg.filter, "filter", "", `filter expression, such as 'subject == "Core Switch"'`)
 	flags.BoolVarP(&cfg.follow, "follow", "f", false, "keep running and print new events as they happen, until Ctrl-C")
 	flags.DurationVar(&cfg.interval, "interval", defaultInterval, "how often --follow asks for new events")
 

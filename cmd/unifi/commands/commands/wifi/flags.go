@@ -11,7 +11,7 @@ import (
 func verbOptions() []resourcecmd.Option {
 	return []resourcecmd.Option{
 		resourcecmd.WithCreateDefaults(map[string]any{"type": "STANDARD", "enabled": true, "hideName": false, "clientIsolationEnabled": false}),
-		resourcecmd.WithExamples(resourcecmd.Examples{Name: "Guest", Create: "--network Guest --security WPA2_PERSONAL --passphrase-stdin < passphrase.txt", Set: "--hidden=true", Filter: "enabled=true"}),
+		resourcecmd.WithExamples(resourcecmd.Examples{Name: "Guest", Create: "--network Guest --security WPA2_PERSONAL --passphrase-stdin < passphrase.txt", Set: "--hidden=true", Filter: "enabled && !hideName"}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "network", Path: "network.networkId", Usage: "network the clients land on, by name", Reference: resource.KindNetwork, Implies: map[string]any{"network.type": "SPECIFIC"}}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "security", Path: "securityConfiguration.type", Usage: "security mode", Values: []string{"OPEN", "WPA2_PERSONAL", "WPA3_PERSONAL", "WPA2_WPA3_PERSONAL", "WPA2_ENTERPRISE", "WPA3_ENTERPRISE"}}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "hidden", Path: "hideName", Type: resourcecmd.Bool, Usage: "whether the SSID is hidden from scans"}),

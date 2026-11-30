@@ -22,7 +22,6 @@ func benchmarkRecords(b *testing.B) []map[string]any {
 			VLAN:        index % 40,
 			RxBytes:     int64(index) * 3_000_000,
 			TxRateBps:   int64(index) * 1_000_000,
-			UptimeText:  "3h0m0s",
 			ConnectedAt: time.Date(2026, 11, 30, 9, 30, 0, 0, time.UTC),
 			Uplink:      uplink{DeviceName: "Living Room AP", PortIdx: index % 24},
 			Ports:       []port{{Name: "wan", SpeedMb: 2500}, {Name: "lan-1", SpeedMb: 1000}},
@@ -40,12 +39,12 @@ func benchmarkRecords(b *testing.B) []map[string]any {
 }
 
 // BenchmarkMatch filters 1,000 records per iteration with a filter that
-// exercises every kind of term: text, numbers with units, a nested path, a
-// list, an IP address, a duration and a field spelled unlike its key.
+// exercises every kind of condition: text, a size, a nested path, a list, an
+// IP address, a duration and a field spelled unlike its key.
 func BenchmarkMatch(b *testing.B) {
 	records := benchmarkRecords(b)
 
-	parsed, parseErr := filter.Parse("type=WIRELESS, rx_bytes>1GB, name~iphone, uplink.device-name^=living, ports.speed_mb>=2500, ip>=192.168.1.10, uptime>2h, tags!=iot")
+	parsed, parseErr := filter.Parse(`type == "WIRELESS" && rx_bytes > size("1GB") && name contains "iphone" && uplink.device-name startswith "living" && 2500 in ports.speed_mb && ip(ip) >= ip("192.168.1.10") && uptime > 2h && !("iot" in tags)`)
 	if parseErr != nil {
 		b.Fatalf("Parse failed: %v", parseErr)
 	}
@@ -59,7 +58,12 @@ func BenchmarkMatch(b *testing.B) {
 		matched = 0
 
 		for _, record := range records {
-			if parsed.Match(record) {
+			ok, matchErr := parsed.Match(record)
+			if matchErr != nil {
+				b.Fatalf("Match failed: %v", matchErr)
+			}
+
+			if ok {
 				matched++
 			}
 		}

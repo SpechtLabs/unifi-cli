@@ -8,7 +8,6 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
-	"github.com/spechtlabs/unifi-cli/pkg/filter"
 )
 
 // FindPorts resolves a port specification to one or more ports of a device.
@@ -167,7 +166,7 @@ func FilterPorts(ports []api.Port, expression string) ([]api.Port, humane.Error)
 		return ports, nil
 	}
 
-	parsed, parseErr := parseFilterFor(expression, PortFields(), "unifi ports get \"Core Switch\"", "poeActive=true,speedMbps<1000", api.Port{})
+	parsed, parseErr := parseFilterFor(expression, PortFields(), "unifi ports get \"Core Switch\"", "poeActive && speedMbps < 1000")
 	if parseErr != nil {
 		return nil, parseErr
 	}
@@ -175,12 +174,12 @@ func FilterPorts(ports []api.Port, expression string) ([]api.Port, humane.Error)
 	kept := make([]api.Port, 0, len(ports))
 
 	for _, port := range ports {
-		record, recordErr := filter.Record(port)
-		if recordErr != nil {
-			return nil, recordErr
+		matched, matchErr := matches(parsed, port)
+		if matchErr != nil {
+			return nil, matchErr
 		}
 
-		if parsed.Match(record) {
+		if matched {
 			kept = append(kept, port)
 		}
 	}

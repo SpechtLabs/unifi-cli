@@ -41,9 +41,9 @@ unifi devices get --sort cpu --limit 3 # the busiest devices
 `--filter` works as it does for clients, on the fields `clients`, `cpuPercent`, `id`, `ip`, `legacyId`, `mac`, `memoryPercent`, `model`, `name`, `ports`, `radios`, `rxBytes`, `rxRateBps`, `state`, `txBytes`, `txRateBps`, `type`, `upgradable`, `upgradeVersion`, `uplink`, `uptimeSeconds` and `version`. `uptime` is accepted as an alias that takes durations such as `7d`:
 
 ```bash
-unifi devices get --filter 'clients>10'
-unifi devices get --filter 'type=switch,cpuPercent>50'
-unifi devices get --filter 'state=ONLINE,uptime<7d'   # restarted in the last week
+unifi devices get --filter 'clients > 10'
+unifi devices get --filter 'type == "switch" && cpuPercent > 50'
+unifi devices get --filter 'state == "ONLINE" && uptime < 7d'   # restarted in the last week
 ```
 
 ## Show one device

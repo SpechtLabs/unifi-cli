@@ -28,7 +28,6 @@ type device struct {
 	RxBytes     int64         `json:"rxBytes"`
 	TxRateBps   int64         `json:"txRateBps"`
 	Uptime      time.Duration `json:"uptime"`
-	UptimeText  string        `json:"uptimeText"`
 	Blocked     bool          `json:"blocked"`
 	ConnectedAt time.Time     `json:"connectedAt"`
 	Note        string        `json:"note,omitempty"`
@@ -47,10 +46,8 @@ func sampleRecord(t *testing.T) map[string]any {
 		VLAN:        10,
 		RxBytes:     1_500_000_000,
 		TxRateBps:   120_000_000,
-		Uptime:      3 * time.Hour,
-		UptimeText:  "3h0m0s",
 		Blocked:     false,
-		ConnectedAt: time.Date(2026, 11, 30, 9, 30, 0, 0, time.UTC),
+		ConnectedAt: time.Now().Add(-30 * time.Minute).UTC(),
 		Uplink:      uplink{DeviceName: "Living Room, AP", PortIdx: 3},
 		Ports:       []port{{Name: "wan", SpeedMb: 2500}, {Name: "lan-1", SpeedMb: 1000}},
 		Tags:        []string{"guest", "phone"},
@@ -59,10 +56,18 @@ func sampleRecord(t *testing.T) map[string]any {
 		t.Fatalf("Record failed: %v", err)
 	}
 
+	// Record converts through JSON, where a duration is a number; callers
+	// put the time.Duration back.
+	record["uptime"] = 3 * time.Hour
+
 	return record
 }
 
 func TestMatch(t *testing.T) {
+	t.Parallel()
+
+	record := sampleRecord(t)
+
 	cases := []struct {
 		expression string
 		want       bool
@@ -71,141 +76,78 @@ func TestMatch(t *testing.T) {
 		{expression: "", want: true},
 		{expression: "   ", want: true},
 
-		// Equality.
-		{expression: "type=WIRELESS", want: true},
-		{expression: "type=wireless", want: true},
-		{expression: "type==wireless", want: true},
-		{expression: "type=WIRED", want: false},
-		{expression: "type!=WIRED", want: true},
-		{expression: "type!=wireless", want: false},
-		{expression: "vlan=10", want: true},
-		{expression: "vlan=10.0", want: true},
-		{expression: "vlan=11", want: false},
-		{expression: "vlan!=11", want: true},
-		{expression: "blocked=false", want: true},
-		{expression: "blocked=true", want: false},
-		{expression: "ip=192.168.1.42", want: true},
-		{expression: "rxBytes=1.5GB", want: true},
+		// Equality ignores case for text.
+		{expression: `type == "wireless"`, want: true},
+		{expression: `type != "WIRED"`, want: true},
+		{expression: "vlan == 10", want: true},
+		{expression: "blocked", want: false},
+		{expression: "!blocked", want: true},
 
-		// Substring and prefix.
-		{expression: "name~iphone", want: true},
-		{expression: "name~Cedi's", want: true},
-		{expression: "name~android", want: false},
-		{expression: "name!~android", want: true},
-		{expression: "name!~IPHONE", want: false},
-		{expression: "name^=cedi", want: true},
-		{expression: "name^=iphone", want: false},
-		{expression: "ip^=192.168.1.", want: true},
-		{expression: "vlan~1", want: true},
+		// Text operators.
+		{expression: `name contains "iphone"`, want: true},
+		{expression: `name startswith "cedi"`, want: true},
+		{expression: `name endswith "PHONE"`, want: true},
+		{expression: `name like "*'s iphone"`, want: true},
+		{expression: `type in ["WIRED", "WIRELESS"]`, want: true},
 
-		// Numeric comparisons with units.
-		{expression: "vlan>5", want: true},
-		{expression: "vlan>10", want: false},
-		{expression: "vlan>=10", want: true},
-		{expression: "vlan<10", want: false},
-		{expression: "vlan<=10", want: true},
-		{expression: "rxBytes>10MB", want: true},
-		{expression: "rxBytes>1GB", want: true},
-		{expression: "rxBytes>1.5GB", want: false},
-		{expression: "rxBytes>=1.5GB", want: true},
-		{expression: "rxBytes<2GiB", want: true},
-		{expression: "rxBytes>1.4GiB", want: false},
-		{expression: "rxBytes>1500M", want: false},
-		{expression: "rxBytes>1400M", want: true},
-		{expression: "rxBytes<1e12", want: true},
-		{expression: "txRateBps>100Mbps", want: true},
-		{expression: "txRateBps>=1Gbps", want: false},
-		{expression: "txRateBps<1gbps", want: true},
+		// Logic.
+		{expression: `type == "WIRED" || vlan == 10`, want: true},
+		{expression: `type == "WIRED" && vlan == 10`, want: false},
+		{expression: `(type == "WIRED" || vlan == 10) && !blocked`, want: true},
 
-		// Durations.
-		{expression: "uptime>2h", want: true},
-		{expression: "uptime>2h30m", want: true},
-		{expression: "uptime<1d", want: true},
-		{expression: "uptime>1w", want: false},
-		{expression: "uptime>=180m", want: true},
-		{expression: "uptime<90s", want: false},
-		{expression: "uptimeText>2h", want: true},
-		{expression: "uptimeText=180m", want: true},
+		// Field names ignore case, "-" and "_".
+		{expression: "rx_bytes > 1000", want: true},
+		{expression: "TX-RATE-BPS == 120000000", want: true},
 
-		// Timestamps and text ordering.
-		{expression: "connectedAt>=2026-11-30T08:00:00Z", want: true},
-		{expression: "connectedAt<2026-11-30T08:00:00Z", want: false},
-		{expression: "type>vpn", want: true},
-		{expression: "type>10", want: false},
-		{expression: "vlan>abc", want: false},
+		// Nested objects and lists.
+		{expression: `uplink.deviceName contains "living"`, want: true},
+		{expression: `uplink.device-name startswith "living room"`, want: true},
+		{expression: `"lan-1" in ports.name`, want: true},
+		{expression: `ports.name contains "wan"`, want: true},
+		{expression: `ports.name like "lan-*"`, want: true},
+		{expression: `"iot" in tags`, want: false},
+		{expression: `tags contains "GUEST"`, want: true},
 
-		// Field lookup.
-		{expression: "RXBYTES>1GB", want: true},
-		{expression: "rx_bytes>1GB", want: true},
-		{expression: "rx-bytes>1GB", want: true},
-		{expression: "uplink.deviceName~living", want: true},
-		{expression: "uplink.device_name~living", want: true},
-		{expression: "Uplink.PortIdx=3", want: true},
-		{expression: "uplink.portIdx>3", want: false},
-		{expression: "uplink.missing=x", want: false},
-		{expression: "name.nested=x", want: false},
+		// Missing fields are null.
+		{expression: "note", want: false},
+		{expression: "missing == null", want: true},
 
-		// Lists.
-		{expression: "tags=guest", want: true},
-		{expression: "tags=iot", want: false},
-		{expression: "tags!=iot", want: true},
-		{expression: "tags!=guest", want: false},
-		{expression: "tags~pho", want: true},
-		{expression: "ports.name=wan", want: true},
-		{expression: "ports.name=dmz", want: false},
-		{expression: "ports.speedMb>2000", want: true},
-		{expression: "ports.speed_mb>3000", want: false},
-		{expression: "ports.name!~lan", want: false},
+		// Durations and timestamps.
+		{expression: "uptime > 2h", want: true},
+		{expression: "uptime < 1h30m", want: false},
+		{expression: "connectedAt > ago(1h)", want: true},
+		{expression: "connectedAt > ago(10m)", want: false},
+		{expression: `connectedAt > datetime("2020-01-01T00:00:00Z")`, want: true},
 
-		// Missing and empty fields.
-		{expression: "note=", want: true},
-		{expression: "note!=", want: false},
-		{expression: "name=", want: false},
-		{expression: "name!=", want: true},
-		{expression: "note!=x", want: true},
-		{expression: "note~x", want: false},
-		{expression: "note!~x", want: true},
-		{expression: "note>1", want: false},
-		{expression: "note<1", want: false},
-
-		// Quoting.
-		{expression: `uplink.deviceName="Living Room, AP"`, want: true},
-		{expression: `uplink.deviceName='living room, ap'`, want: true},
-		{expression: `uplink.deviceName~"room, ap"`, want: true},
-		{expression: `name="Cedi's iPhone"`, want: true},
-		{expression: `name = "Cedi's iPhone" `, want: true},
-		{expression: `type="a&&b"`, want: false},
-
-		// Free text.
-		{expression: "iphone", want: true},
-		{expression: "IPHONE", want: true},
-		{expression: "living", want: true},
-		{expression: "lan-1", want: true},
-		{expression: "guest", want: true},
-		{expression: `"room, ap"`, want: true},
-		{expression: "192.168.1", want: true},
-		{expression: "android", want: false},
-		{expression: "1500000000", want: false},
-
-		// Combinations.
-		{expression: "type=WIRELESS,name~iphone", want: true},
-		{expression: "type=WIRELESS && name~iphone", want: true},
-		{expression: "type=WIRELESS&&name~android", want: false},
-		{expression: "type=WIRED,name~iphone", want: false},
-		{expression: "iphone, vlan>=10 && rxBytes>1GB", want: true},
-		{expression: "iphone,android", want: false},
+		// Helper functions.
+		{expression: `rxBytes > size("1GB")`, want: true},
+		{expression: `rxBytes >= size("1.5 GB")`, want: true},
+		{expression: `rxBytes > size("1.5GiB")`, want: false},
+		{expression: `txRateBps > rate("100Mbps")`, want: true},
+		{expression: `txRateBps > rate("1Gbps")`, want: false},
+		{expression: `ip(ip) >= ip("192.168.1.10")`, want: true},
+		{expression: `ip(ip) > ip("192.168.1.100")`, want: false},
+		{expression: `ip(ip) == ip("::ffff:192.168.1.42")`, want: true},
+		{expression: `ip(ip) < ip("::1")`, want: true},
+		{expression: `size("lots") == null`, want: true},
+		{expression: `ip("not an address") == null`, want: true},
 	}
-
-	record := sampleRecord(t)
 
 	for _, tc := range cases {
 		t.Run(tc.expression, func(t *testing.T) {
+			t.Parallel()
+
 			parsed, err := filter.Parse(tc.expression)
 			if err != nil {
 				t.Fatalf("Parse(%q) failed: %v", tc.expression, err)
 			}
 
-			if got := parsed.Match(record); got != tc.want {
+			got, matchErr := parsed.Match(record)
+			if matchErr != nil {
+				t.Fatalf("Parse(%q).Match() failed: %v", tc.expression, matchErr)
+			}
+
+			if got != tc.want {
 				t.Errorf("Parse(%q).Match() = %v, want %v", tc.expression, got, tc.want)
 			}
 		})
@@ -213,41 +155,46 @@ func TestMatch(t *testing.T) {
 }
 
 func TestMatchHandBuiltRecord(t *testing.T) {
+	t.Parallel()
+
 	record := map[string]any{
 		"count":   7,
 		"big":     int64(2_000_000),
 		"ratio":   float32(0.5),
 		"elapsed": 90 * time.Minute,
-		"usage":   "95%",
-		"size":    "10 MB",
+		"nested":  map[string]any{"inner": map[string]any{"deep": "yes"}},
+		"lists":   []any{[]any{"a", "b"}, []any{"c"}},
 	}
 
 	cases := []struct {
 		expression string
 		want       bool
 	}{
-		{expression: "count>5", want: true},
-		{expression: "count=7", want: true},
-		{expression: "big>=2M", want: true},
-		{expression: "big>2M", want: false},
-		{expression: "ratio<1", want: true},
-		{expression: "elapsed>1h", want: true},
-		{expression: "elapsed>5m", want: true},
-		{expression: "elapsed>5M", want: false},
-		{expression: "usage>90%", want: true},
-		{expression: "usage>=96", want: false},
-		{expression: "size>=10mb", want: true},
-		{expression: "size<1KiB", want: false},
+		{expression: "count > 5", want: true},
+		{expression: "big >= 2000000", want: true},
+		{expression: "ratio < 1", want: true},
+		{expression: "elapsed > 1h", want: true},
+		{expression: `nested.inner.deep == "yes"`, want: true},
+		// An object has no counterpart in the language and reads as null.
+		{expression: "nested == null", want: true},
+		{expression: `"c" in lists`, want: true},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.expression, func(t *testing.T) {
+			t.Parallel()
+
 			parsed, err := filter.Parse(tc.expression)
 			if err != nil {
 				t.Fatalf("Parse(%q) failed: %v", tc.expression, err)
 			}
 
-			if got := parsed.Match(record); got != tc.want {
+			got, matchErr := parsed.Match(record)
+			if matchErr != nil {
+				t.Fatalf("Parse(%q).Match() failed: %v", tc.expression, matchErr)
+			}
+
+			if got != tc.want {
 				t.Errorf("Parse(%q).Match() = %v, want %v", tc.expression, got, tc.want)
 			}
 		})
@@ -255,10 +202,15 @@ func TestMatchHandBuiltRecord(t *testing.T) {
 }
 
 func TestZeroFilter(t *testing.T) {
+	t.Parallel()
+
 	zero := filter.Filter{}
 
-	if !zero.Match(map[string]any{"a": 1}) || !zero.Match(nil) {
-		t.Error("the zero Filter does not match every record")
+	for _, record := range []map[string]any{{"a": 1}, nil} {
+		matched, err := zero.Match(record)
+		if err != nil || !matched {
+			t.Errorf("the zero Filter does not match %v: %v, %v", record, matched, err)
+		}
 	}
 
 	if !zero.Empty() || len(zero.Fields()) != 0 || zero.String() != "" {
@@ -267,33 +219,26 @@ func TestZeroFilter(t *testing.T) {
 }
 
 func TestParseErrors(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
-		name       string
-		expression string
-		wantTerm   string
-		wantReason string
-		wantAdvice string
+		name        string
+		expression  string
+		wantProblem string
+		wantAdvice  string
 	}{
-		{name: "empty term in the middle", expression: "a=1,,b=2", wantReason: "empty term", wantAdvice: "separator"},
-		{name: "trailing separator", expression: "a=1,", wantReason: "empty term", wantAdvice: "separator"},
-		{name: "leading and", expression: "&& a=1", wantReason: "empty term", wantAdvice: "separator"},
-		{name: "missing field", expression: "=value", wantTerm: "=value", wantReason: "no field name", wantAdvice: "`name=value`"},
-		{name: "missing field in second term", expression: "a=1, >5", wantTerm: ">5", wantReason: "no field name", wantAdvice: "Name the field"},
-		{name: "invalid field", expression: "na me=x", wantTerm: "na me=x", wantReason: `"na me" is not a valid field name`, wantAdvice: "letters, digits"},
-		{name: "empty path segment", expression: "uplink..name=x", wantTerm: "uplink..name=x", wantReason: "not a valid field name", wantAdvice: "`.` between"},
-		{name: "lone bang", expression: "name!value", wantTerm: "name!value", wantReason: `operator starting with "!" is incomplete`, wantAdvice: "`!=`"},
-		{name: "lone caret", expression: "name^value", wantTerm: "name^value", wantReason: `operator starting with "^" is incomplete`, wantAdvice: "`^=`"},
-		{name: "unterminated double quote", expression: `name="abc`, wantTerm: `name="abc`, wantReason: `opened with " is never closed`, wantAdvice: `closing "`},
-		{name: "unterminated single quote", expression: `a=1,name='abc, b=2`, wantTerm: `name='abc, b=2`, wantReason: "opened with ' is never closed", wantAdvice: "closing '"},
-		{name: "text after quote", expression: `name="abc"def`, wantTerm: `name="abc"def`, wantReason: "text after the closing", wantAdvice: "one pair of quotes"},
-		{name: "comparison without value", expression: "rxBytes>", wantTerm: "rxBytes>", wantReason: `operator ">" needs a value`, wantAdvice: "`rxBytes>10MB`"},
-		{name: "contains without value", expression: "name~", wantTerm: "name~", wantReason: `operator "~" needs a value`, wantAdvice: "`name~text`"},
-		{name: "prefix without value", expression: `name^=""`, wantTerm: `name^=""`, wantReason: `operator "^=" needs a value`, wantAdvice: "`name^=text`"},
-		{name: "empty free text", expression: `""`, wantTerm: `""`, wantReason: "search text is empty", wantAdvice: "between the quotes"},
+		{name: "single equals", expression: "type=WIRELESS", wantProblem: "orphaned '='", wantAdvice: "'=='"},
+		{name: "old contains operator", expression: "name ~ x", wantProblem: "unexpected '~'", wantAdvice: "valid filter query"},
+		{name: "single ampersand", expression: "a == 1 & b == 2", wantProblem: "orphaned '&'", wantAdvice: "'&&'"},
+		{name: "unterminated string", expression: `name == "abc`, wantProblem: "", wantAdvice: "reference/filters"},
+		{name: "unknown function", expression: `bytes("1GB") > 1`, wantProblem: "bytes", wantAdvice: "reference/filters"},
+		{name: "wrong arity", expression: `size("1GB", "2GB") > 1`, wantProblem: "size", wantAdvice: "reference/filters"},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			_, err := filter.Parse(tc.expression)
 			if err == nil {
 				t.Fatalf("Parse(%q) succeeded, want an error", tc.expression)
@@ -304,39 +249,43 @@ func TestParseErrors(t *testing.T) {
 				t.Fatalf("cause of %v is not a SyntaxError", err)
 			}
 
-			if syntax.Expression != tc.expression || syntax.Term != tc.wantTerm {
-				t.Errorf("SyntaxError = %#v, want expression %q and term %q", syntax, tc.expression, tc.wantTerm)
+			if syntax.Expression != tc.expression || !strings.Contains(syntax.Problem, tc.wantProblem) {
+				t.Errorf("SyntaxError = %#v, want expression %q and a problem containing %q", syntax, tc.expression, tc.wantProblem)
 			}
 
-			if !strings.Contains(syntax.Reason, tc.wantReason) || !strings.Contains(err.Error(), tc.wantReason) {
-				t.Errorf("reason %q / message %q do not contain %q", syntax.Reason, err.Error(), tc.wantReason)
+			if strings.Contains(syntax.Problem, "(User error)") || strings.Contains(syntax.Problem, "To try and fix this") {
+				t.Errorf("problem %q still carries filt-rs's framing", syntax.Problem)
+			}
+
+			if !strings.Contains(err.Error(), tc.expression) {
+				t.Errorf("message %q does not name the expression", err.Error())
 			}
 
 			advice := strings.Join(err.Advice(), "\n")
 			if !strings.Contains(advice, tc.wantAdvice) {
 				t.Errorf("advice %q does not contain %q", advice, tc.wantAdvice)
 			}
-
-			if !strings.Contains(advice, "field<op>value") {
-				t.Errorf("advice %q does not explain the syntax", advice)
-			}
 		})
 	}
 }
 
 func TestFields(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		expression string
 		want       []string
 	}{
-		{expression: "", want: []string{}},
-		{expression: "iphone", want: []string{}},
-		{expression: "name=x", want: []string{"name"}},
-		{expression: "name=x, rxBytes>1GB && name~y, iphone, Uplink.Name^=a", want: []string{"name", "rxBytes", "Uplink.Name"}},
+		{expression: "", want: nil},
+		{expression: `name == "x"`, want: []string{"name"}},
+		{expression: `name == "x" && rxBytes > size("1GB") || name contains "y" && Uplink.Name startswith "a"`, want: []string{"Uplink.Name", "name", "rxBytes"}},
+		{expression: `ip(ip) > ip("10.0.0.1")`, want: []string{"ip"}},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.expression, func(t *testing.T) {
+			t.Parallel()
+
 			parsed, err := filter.Parse(tc.expression)
 			if err != nil {
 				t.Fatalf("Parse(%q) failed: %v", tc.expression, err)
@@ -346,7 +295,7 @@ func TestFields(t *testing.T) {
 				t.Errorf("Fields() = %v, want %v", got, tc.want)
 			}
 
-			if parsed.String() != tc.expression {
+			if parsed.String() != tc.expression && strings.TrimSpace(tc.expression) != "" {
 				t.Errorf("String() = %q, want %q", parsed.String(), tc.expression)
 			}
 
@@ -358,6 +307,8 @@ func TestFields(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
+	t.Parallel()
+
 	known := []string{"name", "type", "rxBytes", "txRateBps", "uplink", "ports.name", "connectedAt"}
 
 	cases := []struct {
@@ -368,22 +319,25 @@ func TestValidate(t *testing.T) {
 		wantSuggestion string
 		wantAdvice     string
 	}{
-		{name: "all known", expression: "name=x,type=y,rxBytes>1", known: known},
-		{name: "case and separators ignored", expression: "RX_BYTES>1,tx-rate-bps>1,NAME=x", known: known},
-		{name: "child of a known field", expression: "uplink.deviceName=x", known: known},
-		{name: "known dotted path", expression: "Ports.Name=wan", known: known},
-		{name: "free text needs no field", expression: "iphone", known: known},
+		{name: "all known", expression: `name == "x" && type == "y" && rxBytes > 1`, known: known},
+		{name: "case and separators ignored", expression: `RX_BYTES > 1 && tx-rate-bps > 1 && NAME == "x"`, known: known},
+		{name: "child of a known field", expression: `uplink.deviceName == "x"`, known: known},
+		{name: "known dotted path", expression: `"wan" in Ports.Name`, known: known},
+		{name: "functions are not fields", expression: `connectedAt > ago(1h)`, known: known},
 		{name: "empty filter", expression: "", known: known},
-		{name: "nothing to validate against", expression: "whatever=1", known: nil},
-		{name: "typo", expression: "nmae=x", known: known, wantField: "nmae", wantSuggestion: "name", wantAdvice: `Did you mean "name"?`}, //nolint:misspell // the typo is the test input
-		{name: "typo in second term", expression: "name=x,rxByte>1", known: known, wantField: "rxByte", wantSuggestion: "rxBytes", wantAdvice: `Did you mean "rxBytes"?`},
-		{name: "typo with other case", expression: "CONNECTEDAT2>1", known: known, wantField: "CONNECTEDAT2", wantSuggestion: "connectedAt", wantAdvice: `Did you mean "connectedAt"?`},
-		{name: "parent of a known path is unknown", expression: "ports=x", known: known, wantField: "ports", wantAdvice: "available fields"},
-		{name: "nothing close", expression: "temperature>1", known: known, wantField: "temperature", wantAdvice: "available fields: connectedAt, name, ports.name, rxBytes, txRateBps, type, uplink."},
+		{name: "nothing to validate against", expression: "whatever == 1", known: nil},
+		{name: "typo", expression: `nmae == "x"`, known: known, wantField: "nmae", wantSuggestion: "name", wantAdvice: `Did you mean "name"?`}, //nolint:misspell // the typo is the test input
+		{name: "typo in second condition", expression: `name == "x" && rxByte > 1`, known: known, wantField: "rxByte", wantSuggestion: "rxBytes", wantAdvice: `Did you mean "rxBytes"?`},
+		{name: "typo with other case", expression: "CONNECTEDAT2 > 1", known: known, wantField: "CONNECTEDAT2", wantSuggestion: "connectedAt", wantAdvice: `Did you mean "connectedAt"?`},
+		{name: "a bare word is a field", expression: "iphone", known: known, wantField: "iphone", wantAdvice: "available fields"},
+		{name: "parent of a known path is unknown", expression: `ports == "x"`, known: known, wantField: "ports", wantAdvice: "available fields"},
+		{name: "nothing close", expression: "temperature > 1", known: known, wantField: "temperature", wantAdvice: "available fields: connectedAt, name, ports.name, rxBytes, txRateBps, type, uplink."},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			parsed, parseErr := filter.Parse(tc.expression)
 			if parseErr != nil {
 				t.Fatalf("Parse(%q) failed: %v", tc.expression, parseErr)
@@ -424,6 +378,8 @@ func TestValidate(t *testing.T) {
 }
 
 func TestRecord(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		value   any
@@ -439,6 +395,8 @@ func TestRecord(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			record, err := filter.Record(tc.value)
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) || len(err.Advice()) == 0 {

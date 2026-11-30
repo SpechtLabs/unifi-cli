@@ -191,9 +191,9 @@ List the vouchers of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, code, duration, guests, expired,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, code, duration, guests, expired,
 or any field path.
 
 **Examples**
@@ -202,7 +202,7 @@ or any field path.
 unifi vouchers get
 unifi vouchers get --output wide
 unifi vouchers get Babysitter --output yaml
-unifi vouchers get --filter 'expired=false'
+unifi vouchers get --filter '!expired'
 unifi vouchers get --output yaml > vouchers.yaml
 ```
 
@@ -210,7 +210,7 @@ unifi vouchers get --output yaml > vouchers.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

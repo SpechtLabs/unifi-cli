@@ -1,22 +1,31 @@
 package filter
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	humane "github.com/sierrasoftworks/humane-errors-go"
+	filtrs "github.com/spechtlabs/filtrs-go"
+)
 
 // SyntaxError reports a filter expression that Parse could not understand.
 type SyntaxError struct {
 	// Expression is the whole expression as the user typed it.
 	Expression string
 
-	// Term is the term of the expression that is malformed.
-	Term string
+	// Problem says what is wrong with the expression and where, as filt-rs
+	// words it.
+	Problem string
 
-	// Reason says what is wrong with the term, as a full sentence.
-	Reason string
+	// Advice lists filt-rs's suggestions for fixing the expression.
+	Advice []string
 }
 
 // Error implements error.
 func (syntaxError SyntaxError) Error() string {
-	return fmt.Sprintf("Invalid filter term %q: %s", syntaxError.Term, syntaxError.Reason)
+	return syntaxError.Problem
 }
 
 // UnknownFieldError reports a filter term that names a field the filtered
@@ -37,23 +46,57 @@ func (unknownFieldError UnknownFieldError) Error() string {
 	return fmt.Sprintf("Unknown filter field %q.", unknownFieldError.Field)
 }
 
-// ValueError reports a filter term whose value cannot be compared with the
-// field it names.
-type ValueError struct {
-	// Field is the field as the user typed it.
-	Field string
+// ReferenceURL is the documentation of the filter language.
+const ReferenceURL = "https://unifi-cli.specht-labs.de/reference/filters"
 
-	// Operator is the comparison as the user typed it.
-	Operator string
+// rustOnlyAdvice starts the part of a filt-rs suggestion that speaks to the
+// Rust programmer embedding it rather than to the person writing the filter.
+const rustOnlyAdvice = ", or register your own"
 
-	// Value is the value as the user typed it, without quotes.
-	Value string
+// The markers of filt-rs's error text: the problem ends in userErrorSuffix,
+// then adviceHeading introduces one adviceBullet line per suggestion.
+const (
+	userErrorSuffix = " (User error)"
+	adviceHeading   = "To try and fix this, you can:"
+	adviceBullet    = " - "
+)
 
-	// Reason says what is wrong with the value, as a full sentence.
-	Reason string
+// syntaxError turns a filt-rs parse error into a humane error whose problem
+// and advice are filt-rs's own.
+func syntaxError(expression string, parseErr error) humane.Error {
+	cause := splitMessage(expression, parseErr)
+
+	advice := append(slices.Clone(cause.Advice), "See "+ReferenceURL+" for the filter language.")
+
+	return humane.Wrap(cause, fmt.Sprintf("The filter `%s` is not valid: %s", expression, cause.Problem), advice...)
 }
 
-// Error implements error.
-func (valueError ValueError) Error() string {
-	return fmt.Sprintf("Invalid filter term %q: %s", valueError.Field+valueError.Operator+valueError.Value, valueError.Reason)
+// splitMessage reads filt-rs's error text into its problem and its advice.
+// Text in another shape becomes the problem as a whole.
+func splitMessage(expression string, parseErr error) SyntaxError {
+	message := parseErr.Error()
+
+	if filtrsErr, isFiltrs := errors.AsType[*filtrs.Error](parseErr); isFiltrs {
+		message = filtrsErr.Message
+	}
+
+	problem, rest, _ := strings.Cut(message, "\n\n"+adviceHeading)
+	problem = strings.TrimSpace(strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(problem), userErrorSuffix), "Oops! "))
+
+	advice := []string{}
+
+	for line := range strings.SplitSeq(rest, "\n") {
+		suggestion, isBullet := strings.CutPrefix(line, adviceBullet)
+		if !isBullet {
+			continue
+		}
+
+		if speaker, _, rustOnly := strings.Cut(suggestion, rustOnlyAdvice); rustOnly {
+			suggestion = speaker + "."
+		}
+
+		advice = append(advice, strings.TrimSpace(suggestion))
+	}
+
+	return SyntaxError{Expression: expression, Problem: problem, Advice: advice}
 }

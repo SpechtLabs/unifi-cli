@@ -54,6 +54,10 @@ type node struct {
 	// rest makes an argument take every remaining word of the line.
 	rest bool
 
+	// verbatim makes a rest argument take the rest of the line as typed,
+	// quotes included, instead of its words joined by blanks.
+	verbatim bool
+
 	// priority breaks ties between keywords an abbreviation matches: the
 	// single keyword with the highest priority wins.
 	priority int
@@ -87,6 +91,14 @@ func argument(name, help string, from source, children ...*node) *node {
 // remainder returns an argument node that takes the rest of the line.
 func remainder(name, help string) *node {
 	return &node{name: name, help: help, rest: true}
+}
+
+// expression returns an argument node that takes the rest of the line as
+// typed, for a filter expression whose quotes carry meaning. An expression
+// written as one quoted word, which it has to be when it holds `|` or `>`,
+// is that word without its outer quotes.
+func expression(name, help string) *node {
+	return &node{name: name, help: help, rest: true, verbatim: true}
 }
 
 // does makes the command end at the node.
@@ -220,7 +232,7 @@ func walk(level []*node, line string, tokens []token, names lookup) parsed {
 		width := 1
 		if matched.word == "" {
 			width = matched.span(tokens[result.consumed:], names, result.args)
-			result.args.values[matched.name] = joinTokens(tokens[result.consumed : result.consumed+width])
+			result.args.values[matched.name] = matched.value(line, tokens[result.consumed:result.consumed+width])
 			result.args.quoted[matched.name] = current.quoted
 		}
 
@@ -230,6 +242,31 @@ func walk(level []*node, line string, tokens []token, names lookup) parsed {
 	}
 
 	return result
+}
+
+// value returns what an argument's tokens hold: their words joined by
+// blanks, or for a verbatim argument the line from the first to the last.
+func (matched *node) value(line string, tokens []token) string {
+	if !matched.verbatim {
+		return joinTokens(tokens)
+	}
+
+	typed := line[tokens[0].start:tokens[len(tokens)-1].end]
+	if len(tokens) == 1 && wrapped(typed) {
+		return tokens[0].text
+	}
+
+	return typed
+}
+
+// wrapped reports whether a word is written entirely inside one pair of
+// quotes, as in 'a || b', not merely with quotes inside it, as in a("b").
+func wrapped(word string) bool {
+	if len(word) < 2 || (word[0] != '\'' && word[0] != '"') || word[len(word)-1] != word[0] {
+		return false
+	}
+
+	return !strings.ContainsRune(word[1:len(word)-1], rune(word[0]))
 }
 
 // match picks the node of a level a token names. Keywords win over

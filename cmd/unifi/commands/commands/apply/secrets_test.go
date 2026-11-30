@@ -304,7 +304,7 @@ func TestObjectsThatShareAName(t *testing.T) {
 				{Args: []string{"dns", "get", "nas.home.arpa"}, WantCode: support.ExitError, WantStderr: []string{`2 DNS policies on site "Default" are named "nas.home.arpa".`, "type=A_RECORD", "type=AAAA_RECORD"}},
 				{Args: []string{"dns", "create", "printer.home.arpa", "--type", "AAAA_RECORD", "--value", "fd00:10::40"}, WantStdout: []string{`Created the DNS policy "printer.home.arpa".`}},
 				{Args: []string{"dns", "create", "printer.home.arpa", "--type", "AAAA_RECORD", "--value", "fd00:10::41"}, WantCode: support.ExitError, WantStderr: []string{"already exists"}},
-				{Args: []string{"dns", "get", "--filter", "name=printer.home.arpa"}, WantStdout: []string{"A  ", "192.168.10.40", "AAAA", "fd00:10::40"}},
+				{Args: []string{"dns", "get", "--filter", `name == "printer.home.arpa"`}, WantStdout: []string{"A  ", "192.168.10.40", "AAAA", "fd00:10::40"}},
 			},
 		},
 		{

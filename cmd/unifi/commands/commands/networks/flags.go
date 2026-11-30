@@ -13,7 +13,7 @@ import (
 func verbOptions() []resourcecmd.Option {
 	return []resourcecmd.Option{
 		resourcecmd.WithCreateDefaults(map[string]any{"management": "GATEWAY", "enabled": true, "isolationEnabled": false, "internetAccessEnabled": true, "mdnsForwardingEnabled": false, "cellularBackupEnabled": false}),
-		resourcecmd.WithExamples(resourcecmd.Examples{Name: "IoT", Create: "--vlan 20 --subnet 192.168.20.1/24", Set: "--vlan 21", Filter: "vlanId>=20"}),
+		resourcecmd.WithExamples(resourcecmd.Examples{Name: "IoT", Create: "--vlan 20 --subnet 192.168.20.1/24", Set: "--vlan 21", Filter: "vlanId >= 20"}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "vlan", Path: "vlanId", Type: resourcecmd.Int, Range: resourcecmd.Between(1, 4094), Usage: "VLAN ID"}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "subnet", Set: setSubnet, Usage: "gateway address and prefix length in CIDR notation, such as 192.168.20.1/24"}),
 		resourcecmd.WithFlag(resourcecmd.Flag{Name: "gateway", Path: pathGateway, Usage: "IPv4 address of the gateway inside the subnet"}),

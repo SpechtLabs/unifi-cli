@@ -38,7 +38,7 @@ func newGetCommand(config *config) *cobra.Command {
 
 	filterExample := config.examples.Filter
 	if filterExample == "" {
-		filterExample = config.examples.Name
+		filterExample = fmt.Sprintf("name == %q", config.examples.Name)
 	}
 
 	cmd := &cobra.Command{
@@ -51,9 +51,9 @@ func newGetCommand(config *config) *cobra.Command {
 			"`--show-secrets` keeps passphrases, keys and other secrets in `--output yaml`\n" +
 			"and `--output json`; without it they read `<redacted>`, which `unifi apply`\n" +
 			"understands as \"keep the current value\". Tables never show secrets.\n\n" +
-			"`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a\n" +
-			"bare word that matches any text field. Fields are the object's own, as shown\n" +
-			"by `--output yaml`, plus `name` and `id`. `--sort` takes a column: " + strings.Join(config.sortKeys(), ", ") + ",\n" +
+			"`--filter` takes a filter expression such as `enabled && name contains \"guest\"`.\n" +
+			"Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.\n" +
+			"`--sort` takes a column: " + strings.Join(config.sortKeys(), ", ") + ",\n" +
 			"or any field path.",
 		Example: config.example(
 			"get",
@@ -74,7 +74,7 @@ func newGetCommand(config *config) *cobra.Command {
 	addSecretsFlag(cmd, &cfg.showSecrets)
 
 	flags := cmd.Flags()
-	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'enabled=true,name~guest'")
+	flags.StringVar(&cfg.filter, "filter", "", `filter expression, such as 'enabled && name contains "guest"'`)
 	flags.StringVar(&cfg.sort, "sort", "", "sort by a column or field path: "+strings.Join(config.sortKeys(), ", "))
 	flags.BoolVar(&cfg.reverse, "reverse", false, "reverse the sort order")
 
@@ -186,10 +186,6 @@ func (config *config) sufficient(summaries []api.Manifest, expression filter.Fil
 		return true
 	}
 
-	if expression.FreeText() {
-		return false
-	}
-
 	records := make([]map[string]any, 0, len(summaries))
 	for _, document := range summaries {
 		records = append(records, record(document))
@@ -261,7 +257,12 @@ func (config *config) selectManifests(manifests []api.Manifest, cfg *getConfig) 
 	selected := make([]api.Manifest, 0, len(manifests))
 
 	for index, document := range manifests {
-		if expression.Match(records[index]) {
+		matched, matchErr := expression.Match(records[index])
+		if matchErr != nil {
+			return nil, matchErr
+		}
+
+		if matched {
 			selected = append(selected, document)
 		}
 	}

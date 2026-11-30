@@ -3,44 +3,60 @@ title: Filter language
 createTime: 2026/11/30 10:00:00
 ---
 
-The `--filter` flag of the list commands takes an expression in a small filter language.
+The `--filter` flag of the list commands takes a [filt-rs](https://github.com/SierraSoftworks/filters#filter-syntax) expression.
 It works the same on `clients get`, `devices get`, `ports get`, `events get` and on `get` of every configuration subject.
 
 ```bash
-unifi clients get --filter 'type=WIRELESS,signalDbm<-70'
-unifi devices get --filter 'name^=ap,uptime<1d'
-unifi networks get --filter 'vlanId>=20'
+unifi clients get --filter 'type == "WIRELESS" && experience < 60'
+unifi devices get --filter 'name startswith "ap" && uptime < 1d'
+unifi networks get --filter 'vlanId >= 20'
 ```
 
-Quote the expression for your shell; `<` and `>` are redirections otherwise.
+Put the whole expression in single quotes for your shell: `<`, `>`, `|`, `&` and `"` mean something to it otherwise.
 `--filter` has no short form: `-f` means `--filename` on `apply`, `diff` and `create`, and `--follow` on `events get`.
-Shell completion offers the field names of a command and, once a field is typed, the operators.
+Shell completion offers the field names of a command, then the operators, then `&&` and `||`.
 
-## Grammar
+## Expressions
 
-```text
-expression = term { separator term }
-separator  = "," | "&&"
-term       = field operator value | free-text
-field      = name { "." name }
-value      = bare text | "quoted" | 'quoted'
+A filter is one expression, and a record matches when the expression is true.
+Conditions combine with `&&` (and), `||` (or) and `!` (not), and parentheses group them:
+
+```bash
+unifi clients get --filter '(vlan == 10 || vlan == 20) && !blocked'
 ```
 
-All terms must match.
-There is no OR; run the command twice, or filter the JSON output with `jq`.
-Space around terms, fields, operators and values is ignored, and an empty expression matches everything.
+A field on its own is true when it holds something: `--filter blocked` lists blocked clients and `--filter '!enabled'` disabled objects.
+An empty expression matches everything.
+
+## Values
+
+| Value | Examples | Notes |
+| --- | --- | --- |
+| Text | `"Core Switch"` | Always in double quotes. Escape an embedded quote as `\"`. |
+| Number | `42`, `99.5` | No unary minus: write `0 - 70` for -70. No exponents. |
+| Boolean | `true`, `false` | |
+| Null | `null` | What a field the record doesn't have reads as. |
+| List | `["IoT", "Cameras"]` | For `in`. |
+| Duration | `90s`, `5m`, `2h`, `1h30m`, `7d`, `2w` | `m` is minutes. |
+
+A bare word is a field name, never text: `type == WIRELESS` compares two fields.
+Write `type == "WIRELESS"`.
 
 ## Operators
 
 | Operator | Meaning |
 | --- | --- |
-| `=`, `==` | Equal. Case-insensitive for text; numeric when both sides are numbers. |
-| `!=` | Not equal. |
-| `~` | Contains, as a case-insensitive substring. |
-| `!~` | Does not contain. |
-| `^=` | Starts with, case-insensitive. |
-| `<`, `<=` | Less than, less than or equal. |
-| `>`, `>=` | Greater than, greater than or equal. |
+| `==`, `!=` | Equal, not equal. Text compares ignoring case. |
+| `<`, `<=`, `>`, `>=` | Order numbers, durations and timestamps. |
+| `contains` | Text contains a substring, or a list contains a value. |
+| `in` | A value is in a list: `vlan in [10, 20]`. |
+| `startswith`, `endswith` | Text starts or ends with a prefix or suffix. |
+| `like` | Glob match with `*` and `?`: `name like "camera *"`. |
+| `matches` | Regular expression, case-sensitive: `name matches "^ap-[0-9]+$"`. |
+| `+`, `-` | Arithmetic on numbers, durations and timestamps. |
+
+The text operators ignore case.
+Each one except `matches` has a case-sensitive form with a `_cs` suffix, such as `contains_cs`.
 
 ## Fields
 
@@ -48,73 +64,74 @@ A field is the JSON field name of the record, as `--output json` shows it.
 Each command's `--help` lists its fields.
 
 - Lookup ignores case as well as `-` and `_`: `rxBytes`, `rxbytes`, `rx_bytes` and `rx-bytes` name the same field.
-- A dotted path descends into nested objects: `uplink.deviceName="Core Switch"`.
-- When a path crosses a list, the term matches if any element matches. The negated operators (`!=`, `!~`) match if no element does. `radios.band=6GHz` finds access points with a 6 GHz radio.
-- A field the record doesn't have behaves like empty text: `name=` matches it, `name!=x` matches it, comparisons don't.
+- A dotted path descends into nested objects: `uplink.deviceName == "Core Switch"`.
+- A path that crosses a list gives the list of values below it. Search it with `in`, `contains` or `like`: `"6GHz" in radios.band` finds access points with a 6 GHz radio.
+- A field the record doesn't have is `null`.
 
-For clients, devices, ports and events, an unknown field is an error that lists the valid ones.
-For configuration subjects, fields are the object's own spec fields as `describe` shows them, plus `name` and `id`.
-Those aren't checked against a list, so a misspelled field there matches nothing instead of failing.
+A field that no listed object has is an error that names the closest known field.
 
-## Values
+## Durations and timestamps
 
-Quote a value with single or double quotes when it contains a separator, an operator character, or leading or trailing space:
+`uptime` on devices is a duration and compares with a duration: `uptime < 7d`.
+Timestamps such as `connectedAt` on clients and `time` on events compare with the built-in time functions:
 
-```bash
-unifi events get --filter 'subject="Core Switch"'
-unifi clients get --filter "name='Living Room, TV'"
-```
-
-There are no escape sequences; use the other kind of quote to embed one.
-A quote character only opens a quoted value at the start of the value, so an apostrophe inside bare text needs no care.
-
-### Numbers with units
-
-Comparisons and equality understand numbers with a unit:
-
-| Kind | Examples | Notes |
-| --- | --- | --- |
-| Plain numbers | `42`, `-3.5`, `1e6` | |
-| Decimal sizes | `10K`, `10M`, `10G`, `10KB`, `1.5GB`, `2TB` | powers of 1000 |
-| Binary sizes | `10KiB`, `10MiB`, `1.5GiB` | powers of 1024 |
-| Rates | `100bps`, `100Kbps`, `100Mbps`, `1Gbps` | bits per second |
-| Percent | `95%` | |
-| Durations | `90s`, `5m`, `2h`, `1h30m`, `7d`, `2w` | |
-
-Units are case-insensitive with one exception: a lowercase `m` is minutes (`5m`) and an uppercase `M` is mega (`5M`).
-
-When neither side of a comparison is a number, the two are compared as case-insensitive text.
-RFC 3339 timestamps order correctly that way: `connectedAt>=2026-03-14T08:00:00Z`.
-
-## Free text
-
-A term without an operator is free text.
-It matches a record when any text field, at any depth, contains it, ignoring case:
+| Function | Meaning |
+| --- | --- |
+| `now()` | The current time. |
+| `ago(1h)` | The current time minus a duration. |
+| `datetime("2026-03-14T08:00:00Z")` | A point in time. Give a full timestamp; a date alone reads as `null`. |
 
 ```bash
-unifi clients get --filter iphone          # name, hostname or vendor mentions "iphone"
-unifi clients get --filter '"living room"'
-unifi events get --filter 'roamed,subject~pixel'
+unifi clients get --filter 'connectedAt > ago(1h)'
+unifi events get --filter 'time > datetime("2026-03-14T08:00:00Z")'
 ```
+
+## Sizes, rates and addresses
+
+unifi-cli adds three functions to the language:
+
+| Function | Meaning |
+| --- | --- |
+| `size("1.5GB")` | Bytes. `B`, `K`/`KB`, `M`/`MB`, `G`/`GB`, `T`/`TB` are powers of 1000; `KiB`, `MiB`, `GiB`, `TiB` powers of 1024. |
+| `rate("100Mbps")` | Bits per second: `bps`, `Kbps`, `Mbps`, `Gbps`, `Tbps`. |
+| `ip("192.168.1.10")` | An IP address that orders by address. Use it on both sides of a comparison. |
+
+Units ignore case.
+A text that isn't a size, rate or address gives `null`, which matches nothing.
+
+```bash
+unifi clients get --filter 'rxBytes > size("100GB")'
+unifi clients get --filter 'txRateBps > rate("20Mbps")'
+unifi clients get --filter 'ip(ip) >= ip("192.168.1.10") && ip(ip) < ip("192.168.1.50")'
+```
+
+Without `ip()`, addresses compare as text, which puts `192.168.1.100` before `192.168.1.9`.
 
 ## Examples
 
 | Goal | Command |
 | --- | --- |
-| Wireless clients with a weak signal | `unifi clients get --filter 'type=WIRELESS,signalDbm<-70'` |
-| Clients on a guest SSID | `unifi clients get --filter 'ssid~guest'` |
-| Clients that downloaded more than 100 GB | `unifi clients get --filter 'txBytes>100GB'` |
-| Clients on one switch | `unifi clients get --filter 'uplinkDeviceName="Core Switch"'` |
-| Clients connected since a point in time | `unifi clients get --filter 'connectedAt>=2026-03-14'` |
-| Switches under load | `unifi devices get --filter 'type=switch,cpuPercent>50'` |
-| Devices on old firmware | `unifi devices get --filter 'version^=6.'` |
-| Access points with a 6 GHz radio | `unifi devices get --filter 'radios.band=6GHz'` |
-| PoE ports drawing more than 10 W | `unifi ports get --filter 'poeWatts>10'` |
-| Linked ports below gigabit | `unifi ports get --filter 'speedMbps<1000,up=true'` |
-| Disabled firewall policies | `unifi firewall policies get --filter 'enabled=false'` |
-| DNS records pointing at one host | `unifi dns get --filter 'ipv4Address=192.168.40.10'` |
+| Wireless clients with a weak signal | `unifi clients get --filter 'type == "WIRELESS" && signalDbm < 0 - 70'` |
+| Clients on a guest SSID | `unifi clients get --filter 'ssid contains "guest"'` |
+| Clients whose name mentions a word | `unifi clients get --filter 'name contains "camera"'` |
+| Clients on one of two networks | `unifi clients get --filter 'network in ["IoT", "Cameras"]'` |
+| Clients that downloaded more than 100 GB | `unifi clients get --filter 'txBytes > size("100GB")'` |
+| Clients on one switch | `unifi clients get --filter 'uplinkDeviceName == "Core Switch"'` |
+| Clients that connected in the last hour | `unifi clients get --filter 'connectedAt > ago(1h)'` |
+| Switches under load | `unifi devices get --filter 'type == "switch" && cpuPercent > 50'` |
+| Devices on old firmware | `unifi devices get --filter 'version startswith "6."'` |
+| Access points with a 6 GHz radio | `unifi devices get --filter '"6GHz" in radios.band'` |
+| PoE ports drawing more than 10 W | `unifi ports get --filter 'poeWatts > 10'` |
+| Linked ports below gigabit | `unifi ports get --filter 'speedMbps < 1000 && up'` |
+| Disabled firewall policies | `unifi firewall policies get --filter '!enabled'` |
+| DNS records pointing at one host | `unifi dns get --filter 'ipv4Address == "192.168.40.10"'` |
+
+## In the interactive shell
+
+`show clients` in [`unifi shell`](../guides/shell.md) takes the same expressions: `show clients network == "IoT"`.
+The shell reads `|` as a pipe and `>` as a redirection, so put a filter that holds either in single quotes: `show clients 'experience > 90 || guest'`.
 
 ## Filters, shortcut flags and sorting
 
 Shortcut flags such as `--wireless`, `--offline` or `--poe` combine with `--filter`; all of them must match.
-`--sort` and `--limit` apply after filtering, so `--filter 'network=IoT' --sort usage --limit 5` is the five heaviest clients on the IoT network.
+`--sort` and `--limit` apply after filtering, so `--filter 'network == "IoT"' --sort usage --limit 5` is the five heaviest clients on the IoT network.

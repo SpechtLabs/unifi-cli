@@ -1,4 +1,4 @@
-$ unifi ports get 'Core Switch' --filter 'speedMbps<1000,up=true'
+$ unifi ports get 'Core Switch' --filter 'speedMbps < 1000 && up'
 exit: 0
 --- stdout ---
 ╭─ Core Switch ─────────────────────────────────────── 18/26 up · PoE 68.9 W ─╮

@@ -110,9 +110,9 @@ List the gateways, switches and access points of the site.
 A device whose firmware can be updated carries an arrow next to its
 version; `--output wide` shows the version the update installs.
 
-Narrow the list with the shortcut flags or with --filter, which takes
-comma-separated terms such as `type=switch,cpuPercent>50` or a bare word
-that matches any text field. Fields:
+Narrow the list with the shortcut flags or with --filter, which takes a
+filter expression such as `type == "switch" && cpuPercent > 50`.
+Fields:
 
 ```text
 clients         cpuPercent      id              ip              legacyId
@@ -122,7 +122,7 @@ txRateBps       type            upgradable      upgradeVersion  uplink
 uptime          uptimeSeconds   version
 ```
 
-`uptime` takes a duration, as in `uptime<7d`; `uptimeSeconds` is the same
+`uptime` takes a duration, as in `uptime < 7d`; `uptimeSeconds` is the same
 in plain seconds, as JSON and YAML output carry it.
 
 **Examples**
@@ -133,8 +133,8 @@ unifi devices get --type switch --output wide
 unifi devices get --offline
 unifi devices get --upgradable
 unifi devices get --sort cpu --limit 3
-unifi devices get --filter 'clients>10'
-unifi devices get --filter 'state=ONLINE,uptime<7d'
+unifi devices get --filter 'clients > 10'
+unifi devices get --filter 'state == "ONLINE" && uptime < 7d'
 unifi devices get "Core Switch" --output yaml
 ```
 
@@ -142,7 +142,7 @@ unifi devices get "Core Switch" --output yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'type=switch,cpuPercent\>50' |
+| `--filter <string>` | filter expression, such as 'type == "switch" && cpuPercent \> 50' |
 | `--limit <int>` | show at most this many devices |
 | `--offline` | only devices that are offline |
 | `--pending` | only devices waiting for adoption |
