@@ -1,5 +1,7 @@
 package config
 
+import "time"
+
 // KindConfig is the kind of the configuration file.
 const KindConfig = "Config"
 
@@ -61,6 +63,22 @@ type Account struct {
 
 	// Email is the UI account's e-mail address, informational.
 	Email string `json:"email,omitempty" yaml:"email,omitempty" jsonschema_description:"E-mail address of the UI account, informational."`
+
+	// KeyID identifies the account's API key in the UI account. It is set
+	// when `unifi login --sso` created the key, so that `unifi logout` can
+	// revoke it. It is not a secret: the key itself lives in the keychain.
+	KeyID string `json:"keyId,omitempty" yaml:"keyId,omitempty" jsonschema_description:"Identifier of the API key in the UI account, recorded when unifi login --sso created it so that unifi logout can revoke it. Not a secret."`
+
+	// KeyName is the label of the API key in the UI account.
+	KeyName string `json:"keyName,omitempty" yaml:"keyName,omitempty" jsonschema_description:"Label of the API key in the UI account."`
+
+	// CreatedBySSO reports that `unifi login --sso` created the API key,
+	// rather than the user pasting one they created themselves.
+	CreatedBySSO bool `json:"createdBySso,omitempty" yaml:"createdBySso,omitempty" jsonschema_description:"Whether unifi login --sso created the API key."`
+
+	// KeyExpiresAt is when the API key stops working. Nil when unknown or
+	// when the key never expires.
+	KeyExpiresAt *time.Time `json:"keyExpiresAt,omitempty" yaml:"keyExpiresAt,omitempty" jsonschema_description:"When the API key stops working. Absent when unknown or when the key never expires."`
 }
 
 // Controller is one UniFi console or self-hosted controller.

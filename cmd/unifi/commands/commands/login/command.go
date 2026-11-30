@@ -135,7 +135,7 @@ func register(cmd *cobra.Command, values *flags) {
 	flagSet.StringVar(&values.name, flagName, "", "name of the context to create or replace (default: derived from the console)")
 	flagSet.StringVar(&values.console, flagConsole, "", "console to sign in to, by name or ID")
 	flagSet.BoolVar(&values.allConsoles, flagAllConsoles, false, "create one context for every console of the account")
-	flagSet.StringVarP(&values.site, support.FlagSite, "s", "", "default site of the new context")
+	flagSet.StringVarP(&values.site, support.FlagSite, "s", "", "default site of the new context; without it, a terminal sign-in asks when the console has several")
 	flagSet.BoolVar(&values.local, flagLocal, false, "sign in to one controller on the local network")
 	flagSet.StringVar(&values.address, flagAddress, "", "address of the local controller, such as https://unifi.local")
 	flagSet.BoolVar(&values.insecure, flagInsecure, false, "do not verify the TLS certificate of a controller that uses a self-signed one (not for unifi.ui.com)")

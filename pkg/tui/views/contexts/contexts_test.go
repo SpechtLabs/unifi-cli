@@ -2,6 +2,7 @@ package contexts_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/componenttest"
@@ -81,6 +82,9 @@ func TestDescribeGoldens(t *testing.T) {
 	localAccount, _ := file.Account("lab")
 	localController, _ := file.Controller("lab")
 
+	now := time.Date(2026, 3, 14, 12, 0, 0, 0, time.UTC)
+	nextYear, lastMonth := now.AddDate(1, 0, 0), now.AddDate(0, -1, 0)
+
 	cases := []struct {
 		name   string
 		detail contexts.Detail
@@ -105,6 +109,27 @@ func TestDescribeGoldens(t *testing.T) {
 			detail: contexts.Detail{
 				Name: "demo", Site: "Default", Account: cloudAccount, CredentialStore: "keyring",
 				Controller: config.Controller{Name: "demo", ConsoleID: "demo-console-home", CloudAddress: "https://localhost:8443/cloud", InsecureSkipTLSVerify: true},
+			},
+		},
+		{
+			name: "describe_key_created_by_sign_in", width: 100,
+			detail: contexts.Detail{
+				Name: "home", Site: "Default", Controller: cloudController, CredentialStore: "keyring", Now: now,
+				Account: config.Account{Name: "ui", Type: config.AccountCloud, Email: "me@example.com", KeyID: "key-1", KeyName: "unifi-cli (laptop)", CreatedBySSO: true, KeyExpiresAt: &nextYear},
+			},
+		},
+		{
+			name: "describe_key_expired", width: 100,
+			detail: contexts.Detail{
+				Name: "home", Site: "Default", Controller: cloudController, CredentialStore: "keyring", Now: now,
+				Account: config.Account{Name: "ui", Type: config.AccountCloud, KeyID: "key-1", KeyName: "unifi-cli (laptop)", CreatedBySSO: true, KeyExpiresAt: &lastMonth},
+			},
+		},
+		{
+			name: "describe_key_without_expiry", width: 100,
+			detail: contexts.Detail{
+				Name: "home", Site: "Default", Controller: cloudController, CredentialStore: "file", Now: now,
+				Account: config.Account{Name: "ui", Type: config.AccountCloud, KeyID: "key-1", KeyName: "unifi-cli", CreatedBySSO: true},
 			},
 		},
 		{

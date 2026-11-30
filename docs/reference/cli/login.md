@@ -80,7 +80,7 @@ unifi login --sso --username me@example.com --password-stdin \
 | `--no-switch` | keep the current context instead of switching to the new one |
 | `--one-time-code <string>` | current code of the authenticator app, for --sso |
 | `--password-stdin` | read the UI account's password from standard input, for --sso |
-| `-s`, `--site <string>` | default site of the new context |
+| `-s`, `--site <string>` | default site of the new context; without it, a terminal sign-in asks when the console has several |
 | `--sso` | EXPERIMENTAL: sign in with the UI account's e-mail and password |
 | `--username <string>` | e-mail address of the UI account, for --sso |
 

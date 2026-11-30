@@ -27,6 +27,10 @@ type identity struct {
 
 	// cookie is the session cookie of the sign-in.
 	cookie string
+
+	// key describes the created API key, without its secret: what
+	// `unifi logout` needs to revoke it and `unifi ctx describe` shows.
+	key sso.APIKey
 }
 
 // sso signs in to the UI account with e-mail, password and one-time code
@@ -74,7 +78,12 @@ func (session *signIn) sso(ctx context.Context) (identity, humane.Error) {
 	if createErr == nil {
 		session.progressf("Created the Site Manager API key %q, %s.", created.Name, validity(created.ExpiresAt))
 
-		return identity{apiKey: created.Key, email: email, cookie: signedIn.Cookie}, nil
+		return identity{
+			apiKey: created.Key,
+			email:  email,
+			cookie: signedIn.Cookie,
+			key:    sso.APIKey{ID: created.ID, Name: created.Name, ExpiresAt: created.ExpiresAt},
+		}, nil
 	}
 
 	if !session.interactive() {

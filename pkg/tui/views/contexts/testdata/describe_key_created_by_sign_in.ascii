@@ -1,0 +1,16 @@
+home  ○ not checked
+
+Context
+Name          home
+Default site  Default
+
+Account
+Name          ui
+Type          cloud (Site Manager API key, through unifi.ui.com)
+E-mail        me@example.com
+API key       unifi-cli (laptop) · created by sign-in · expires 14 March 2027
+Key storage   the keyring credential store
+
+Controller
+Name          dream-machine
+Console ID    70A7419783ED0000000006797F060000000006C2A6E4000000006205E0B1:1380092679

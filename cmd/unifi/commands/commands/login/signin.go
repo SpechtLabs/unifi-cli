@@ -41,9 +41,9 @@ const (
 	questionSite        = "Which site should commands use by default?"
 	questionAddress     = "Controller address"
 	questionInsecure    = "Continue without verifying the certificate?"
-	questionUsername    = "E-mail address of your UI account"
-	questionPass        = "Password"
-	questionOneTimeCode = "One-time code"
+	questionUsername    = support.QuestionUsername
+	questionPass        = support.QuestionPass
+	questionOneTimeCode = support.QuestionOneTimeCode
 )
 
 // keySource tells where an API key came from.

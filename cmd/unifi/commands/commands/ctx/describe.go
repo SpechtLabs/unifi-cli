@@ -91,6 +91,7 @@ func runDescribe(cmd *cobra.Command, cfg *describeConfig, args []string) error {
 		Account:         account,
 		Controller:      controller,
 		CredentialStore: support.CredentialBackend(scope.Context(), cfg.application, selected.Account),
+		Now:             cfg.application.Now(),
 	}
 
 	if !cfg.offline {

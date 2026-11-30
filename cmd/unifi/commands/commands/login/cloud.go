@@ -61,10 +61,33 @@ func (session *signIn) cloud(ctx context.Context) (loginview.Result, humane.Erro
 
 	return session.save(ctx, setup{
 		mode:    mode,
-		account: appconfig.Account{Type: appconfig.AccountCloud, Email: identity.email},
+		account: cloudAccount(identity),
 		secret:  credential.Secret{APIKey: key, Cookie: identity.cookie},
 		plans:   plans,
 	})
+}
+
+// cloudAccount builds the account entry of a cloud sign-in. For a key the
+// sign-in created itself it records what identifies the key in the UI
+// account, so that `unifi logout` can offer to revoke it. None of it is
+// secret.
+func cloudAccount(signedIn identity) appconfig.Account {
+	account := appconfig.Account{Type: appconfig.AccountCloud, Email: signedIn.email}
+
+	if signedIn.key.ID == "" {
+		return account
+	}
+
+	account.KeyID = signedIn.key.ID
+	account.KeyName = signedIn.key.Name
+	account.CreatedBySSO = true
+
+	if !signedIn.key.ExpiresAt.IsZero() {
+		expiresAt := signedIn.key.ExpiresAt.UTC()
+		account.KeyExpiresAt = &expiresAt
+	}
+
+	return account
 }
 
 // cloudKey finds a Site Manager API key that works and returns it with the

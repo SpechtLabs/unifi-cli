@@ -1,0 +1,15 @@
+[1;38;2;71;151;255mhome[m  [38;2;158;162;171m○ not checked[m
+
+[1;38;2;158;162;171mContext[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mhome[m
+[38;2;158;162;171mDefault site[m  [38;2;244;245;246mDefault[m
+
+[1;38;2;158;162;171mAccount[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mui[m
+[38;2;158;162;171mType        [m  [38;2;244;245;246mcloud (Site Manager API key, through unifi.ui.com)[m
+[38;2;158;162;171mAPI key     [m  [38;2;244;245;246munifi-cli · created by sign-in · does not expire[m
+[38;2;158;162;171mKey storage [m  [38;2;244;245;246mthe file credential store[m
+
+[1;38;2;158;162;171mController[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mdream-machine[m
+[38;2;158;162;171mConsole ID  [m  [38;2;244;245;246m70A7419783ED0000000006797F060000000006C2A6E4000000006205E0B1:1380092679[m

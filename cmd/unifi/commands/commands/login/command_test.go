@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
 	"github.com/spf13/cobra"
@@ -113,9 +114,13 @@ func TestLoginNonInteractive(t *testing.T) {
 		environment map[string]string
 		wantContext config.Context
 		wantAccount config.Account
-		wantControl config.Controller
-		wantCurrent string
-		wantOutput  []string
+
+		// wantKeyExpiry is when the key the sign-in created expires, in
+		// RFC 3339; empty for a key the user brought.
+		wantKeyExpiry string
+		wantControl   config.Controller
+		wantCurrent   string
+		wantOutput    []string
 	}{
 		{
 			name:        "cloud key on stdin with console, site and name",
@@ -172,13 +177,14 @@ func TestLoginNonInteractive(t *testing.T) {
 			wantCurrent: "127.0.0.1",
 		},
 		{
-			name:        "experimental sign-in with e-mail, password and one-time code",
-			args:        []string{"--sso", "--username", cloud.DemoUsername, "--password-stdin", "--one-time-code", cloud.DemoOneTimeCode, "--cloud-address", "CLOUD", "--console", consoleHome, "--name", "sso"},
-			stdin:       cloud.DemoPassword,
-			wantContext: config.Context{Name: "sso", Account: "sso", Controller: "sso", Site: "Default"},
-			wantAccount: config.Account{Name: "sso", Type: config.AccountCloud, Email: cloud.DemoUsername},
-			wantControl: config.Controller{Name: "sso", ConsoleID: cloud.ConsoleHomeID},
-			wantCurrent: "sso",
+			name:          "experimental sign-in with e-mail, password and one-time code",
+			args:          []string{"--sso", "--username", cloud.DemoUsername, "--password-stdin", "--one-time-code", cloud.DemoOneTimeCode, "--cloud-address", "CLOUD", "--console", consoleHome, "--name", "sso"},
+			stdin:         cloud.DemoPassword,
+			wantContext:   config.Context{Name: "sso", Account: "sso", Controller: "sso", Site: "Default"},
+			wantAccount:   config.Account{Name: "sso", Type: config.AccountCloud, Email: cloud.DemoUsername, KeyID: "demo-key-1", KeyName: "unifi-cli (testbox)", CreatedBySSO: true},
+			wantKeyExpiry: "2027-03-14T20:30:00Z",
+			wantControl:   config.Controller{Name: "sso", ConsoleID: cloud.ConsoleHomeID},
+			wantCurrent:   "sso",
 		},
 	}
 
@@ -202,8 +208,16 @@ func TestLoginNonInteractive(t *testing.T) {
 				t.Errorf("context = %+v, want %+v", got, tc.wantContext)
 			}
 
-			if got, _ := file.Account(tc.wantAccount.Name); got != tc.wantAccount {
-				t.Errorf("account = %+v, want %+v", got, tc.wantAccount)
+			gotAccount, _ := file.Account(tc.wantAccount.Name)
+
+			gotExpiry := ""
+			if gotAccount.KeyExpiresAt != nil {
+				gotExpiry = gotAccount.KeyExpiresAt.Format(time.RFC3339)
+				gotAccount.KeyExpiresAt = nil
+			}
+
+			if gotAccount != tc.wantAccount || gotExpiry != tc.wantKeyExpiry {
+				t.Errorf("account = %+v expiring %q, want %+v expiring %q", gotAccount, gotExpiry, tc.wantAccount, tc.wantKeyExpiry)
 			}
 
 			wantController := tc.wantControl

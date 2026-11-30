@@ -22,6 +22,23 @@ exit: 0
         "email": {
           "type": "string",
           "description": "E-mail address of the UI account, informational."
+        },
+        "keyId": {
+          "type": "string",
+          "description": "Identifier of the API key in the UI account, recorded when unifi login --sso created it so that unifi logout can revoke it. Not a secret."
+        },
+        "keyName": {
+          "type": "string",
+          "description": "Label of the API key in the UI account."
+        },
+        "createdBySso": {
+          "type": "boolean",
+          "description": "Whether unifi login --sso created the API key."
+        },
+        "keyExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the API key stops working. Absent when unknown or when the key never expires."
         }
       },
       "additionalProperties": false,

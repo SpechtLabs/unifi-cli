@@ -103,7 +103,7 @@ func Guide(guideTheme theme.Theme, mode Mode, width int) string {
 			notice.WithMessage("Signing in with e-mail and password is experimental."),
 			notice.WithDetails(
 				"unifi-cli signs in to your UI account once, creates a Site Manager API key named after this machine and uses only that key afterwards.",
-				"Sign-in and key creation both use undocumented endpoints of the UI account service and may stop working.",
+				"Sign-in and key creation rely on undocumented endpoints of the UI account service, which may change without notice.",
 				"Your password is sent to Ubiquiti and never stored.",
 			),
 		).Render(width)

@@ -2,6 +2,7 @@ package contexts
 
 import (
 	"strings"
+	"time"
 
 	"github.com/spechtlabs/unifi-cli/pkg/config"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/component/keyvalue"
@@ -11,6 +12,9 @@ import (
 	"github.com/spechtlabs/unifi-cli/pkg/tui/format"
 	"github.com/spechtlabs/unifi-cli/pkg/tui/theme"
 )
+
+// expiryLayout is how the expiry of an API key is shown.
+const expiryLayout = "2 January 2006"
 
 // unknownWidth is the width long text wraps at when the terminal's width is
 // unknown, the same as for errors.
@@ -40,6 +44,10 @@ type Detail struct {
 	// Check is the outcome of the connectivity check, nil when it was
 	// skipped with --offline.
 	Check *Check `json:"check,omitempty" yaml:"check,omitempty"`
+
+	// Now is the current time, for telling an expired API key from a valid
+	// one. The zero time shows every expiry as upcoming.
+	Now time.Time `json:"-" yaml:"-"`
 }
 
 // Check is the outcome of asking the controller for its version and sites.
@@ -144,7 +152,41 @@ func accountPairs(detail Detail) []keyvalue.Pair {
 		return append(pairs, keyvalue.Toned("API key", "not stored: sign in again with `unifi login`", theme.ToneDanger))
 	}
 
+	// A key the sign-in created is known by its name and expiry; where it is
+	// stored moves to a line of its own.
+	if created, tone := createdKey(detail); created != "" {
+		return append(pairs,
+			keyvalue.Toned("API key", created, tone),
+			keyvalue.Item("Key storage", "the "+detail.CredentialStore+" credential store"),
+		)
+	}
+
 	return append(pairs, keyvalue.Item("API key", "stored in the "+detail.CredentialStore+" credential store"))
+}
+
+// createdKey describes the API key `unifi login --sso` created, as in
+// "unifi-cli (laptop) · created by sign-in · expires 14 March 2027". It
+// returns "" for a key the user brought, about which nothing is recorded.
+func createdKey(detail Detail) (string, theme.Tone) {
+	account := detail.Account
+	if !account.CreatedBySSO || account.KeyName == "" {
+		return "", theme.ToneText
+	}
+
+	parts := []string{account.KeyName, "created by sign-in"}
+	tone := theme.ToneText
+
+	switch {
+	case account.KeyExpiresAt == nil:
+		parts = append(parts, "does not expire")
+	case !detail.Now.IsZero() && !account.KeyExpiresAt.After(detail.Now):
+		parts = append(parts, "expired "+account.KeyExpiresAt.UTC().Format(expiryLayout))
+		tone = theme.ToneDanger
+	default:
+		parts = append(parts, "expires "+account.KeyExpiresAt.UTC().Format(expiryLayout))
+	}
+
+	return strings.Join(parts, " · "), tone
 }
 
 // accountKind explains an account type.

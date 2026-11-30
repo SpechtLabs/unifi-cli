@@ -16,15 +16,24 @@ The context is removed from the configuration. Its account and controller
 go with it when no other context uses them, and so does the account's API
 key in the credential store.
 
-The API key itself stays valid. Revoke it where you created it (unifi.ui.com →
-Settings → API Keys, or the console's Settings → Control Plane →
-Integrations) if it should stop working.
+Removing the key from this machine does not invalidate it. A key that
+`unifi login --sso` created can be revoked at Ubiquiti as part of the
+sign-out: on a terminal you are asked, in scripts pass --revoke-key. That
+needs a session with your UI account; when the one saved at sign-in has
+expired you are asked for your password again, and without a terminal the
+key is kept and the command fails after signing out. With --yes and
+neither flag, the key is kept.
+
+A key you created yourself is never revoked: delete it where you created
+it (<https://unifi.ui.com/settings/api-keys>, or the console's Settings →
+Control Plane → Integrations) if it should stop working.
 
 **Examples**
 
 ```sh
 unifi logout
 unifi logout lab --yes
+unifi logout --yes --revoke-key
 unifi logout --all
 ```
 
@@ -33,6 +42,8 @@ unifi logout --all
 | Flag | Description |
 | --- | --- |
 | `--all` | sign out of every context |
+| `--keep-key` | leave the API key valid at Ubiquiti without asking |
+| `--revoke-key <unifi login --sso>` | also revoke the API key at Ubiquiti, if unifi login --sso created it |
 | `-y`, `--yes` | do not ask for confirmation |
 
 ## Global flags
