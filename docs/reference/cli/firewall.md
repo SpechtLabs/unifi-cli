@@ -217,9 +217,9 @@ List the firewall groups of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, members,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, type, members,
 or any field path.
 
 **Examples**
@@ -228,7 +228,7 @@ or any field path.
 unifi firewall groups get
 unifi firewall groups get --output wide
 unifi firewall groups get Cameras --output yaml
-unifi firewall groups get --filter 'group_type=port-group'
+unifi firewall groups get --filter 'group_type == "port-group"'
 unifi firewall groups get --output yaml > firewall-groups.yaml
 ```
 
@@ -236,7 +236,7 @@ unifi firewall groups get --output yaml > firewall-groups.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -531,9 +531,9 @@ List the firewall policies of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, action, source, destination, enabled, logging,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, action, source, destination, enabled, logging,
 or any field path.
 
 **Examples**
@@ -542,7 +542,7 @@ or any field path.
 unifi firewall policies get
 unifi firewall policies get --output wide
 unifi firewall policies get "Block IoT to Internal" --output yaml
-unifi firewall policies get --filter 'action.type=BLOCK'
+unifi firewall policies get --filter 'action.type == "BLOCK"'
 unifi firewall policies get --output yaml > firewall-policies.yaml
 ```
 
@@ -551,7 +551,7 @@ unifi firewall policies get --output yaml > firewall-policies.yaml
 | Flag | Description |
 | --- | --- |
 | `--destination <string>` | pick the object by this field, for objects that share a name: zone the traffic goes to, by name |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -784,9 +784,9 @@ List the firewall zones of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, networks, origin,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, networks, origin,
 or any field path.
 
 **Examples**
@@ -795,7 +795,7 @@ or any field path.
 unifi firewall zones get
 unifi firewall zones get --output wide
 unifi firewall zones get IoT --output yaml
-unifi firewall zones get --filter 'IoT'
+unifi firewall zones get --filter 'name == "IoT"'
 unifi firewall zones get --output yaml > firewall-zones.yaml
 ```
 
@@ -803,7 +803,7 @@ unifi firewall zones get --output yaml > firewall-zones.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

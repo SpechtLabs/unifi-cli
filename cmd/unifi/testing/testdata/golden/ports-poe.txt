@@ -4,7 +4,7 @@ exit: 0
 ✓ Turned PoE off on port 10 "Camera Driveway" of Core Switch.
 --- stderr ---
 
-$ unifi ports get 'Core Switch' --filter 'name~Camera'
+$ unifi ports get 'Core Switch' --filter 'name contains "Camera"'
 exit: 0
 --- stdout ---
 ╭─ Core Switch ─────────────────────────────────────── 17/26 up · PoE 63.5 W ─╮

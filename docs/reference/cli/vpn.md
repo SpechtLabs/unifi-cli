@@ -272,9 +272,9 @@ List the VPN clients of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, type, enabled,
 or any field path.
 
 **Examples**
@@ -283,7 +283,7 @@ or any field path.
 unifi vpn clients get
 unifi vpn clients get --output wide
 unifi vpn clients get "Privacy VPN" --output yaml
-unifi vpn clients get --filter 'Privacy VPN'
+unifi vpn clients get --filter 'name == "Privacy VPN"'
 unifi vpn clients get --output yaml > vpn-clients.yaml
 ```
 
@@ -291,7 +291,7 @@ unifi vpn clients get --output yaml > vpn-clients.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -573,9 +573,9 @@ List the VPN servers of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, subnet, port, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, type, subnet, port, enabled,
 or any field path.
 
 **Examples**
@@ -584,7 +584,7 @@ or any field path.
 unifi vpn servers get
 unifi vpn servers get --output wide
 unifi vpn servers get WireGuard --output yaml
-unifi vpn servers get --filter 'vpn_type=wireguard-server'
+unifi vpn servers get --filter 'vpn_type == "wireguard-server"'
 unifi vpn servers get --output yaml > vpn-servers.yaml
 ```
 
@@ -592,7 +592,7 @@ unifi vpn servers get --output yaml > vpn-servers.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -875,9 +875,9 @@ List the site-to-site VPNs of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, peer, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, type, peer, enabled,
 or any field path.
 
 **Examples**
@@ -886,7 +886,7 @@ or any field path.
 unifi vpn site-to-site get
 unifi vpn site-to-site get --output wide
 unifi vpn site-to-site get "Lake House" --output yaml
-unifi vpn site-to-site get --filter 'Lake House'
+unifi vpn site-to-site get --filter 'name == "Lake House"'
 unifi vpn site-to-site get --output yaml > site-to-site-vpns.yaml
 ```
 
@@ -894,7 +894,7 @@ unifi vpn site-to-site get --output yaml > site-to-site-vpns.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

@@ -813,7 +813,7 @@ func TestShowCommands(t *testing.T) {
 		lacks []string
 	}{
 		{name: "clients", line: "show clients", want: []string{"NAME", "CONNECTION", "nas", "wired", "WiFi 5 GHz", "blocked", "Core Switch #3"}},
-		{name: "clients filtered to nothing", line: "show clients zzz", want: []string{"No clients match."}},
+		{name: "clients filtered to nothing", line: `show clients name == "zzz"`, want: []string{"No clients match."}},
 		{name: "devices", line: "show devices", want: []string{"STATE", "Online", "7.2.123 *"}},
 		{name: "one device", line: "show device Core", want: []string{"Core Switch", "USW Lite 8 PoE", "7.3.83 available", "8 total, 4 up, 1 disabled, PoE 9.8 W", "Dream Machine Pro Max port 2"}},
 		{name: "an access point lists radios", line: "show device AP Living Room", want: []string{"Radios", "5GHz", "80 MHz"}},

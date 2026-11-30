@@ -107,10 +107,10 @@ func TestFilterEvents(t *testing.T) {
 		wantErr    bool
 	}{
 		{name: "empty keeps all", expression: " ", want: 4},
-		{name: "field", expression: "category=device", want: 1},
-		{name: "quoted value", expression: `subject="Garage Switch"`, want: 1},
-		{name: "free text", expression: "admin", want: 1},
-		{name: "unknown field", expression: "flavor=red", wantErr: true},
+		{name: "field", expression: `category == "device"`, want: 1},
+		{name: "quoted value", expression: `subject == "Garage Switch"`, want: 1},
+		{name: "text", expression: `actor contains "admin"`, want: 1},
+		{name: "unknown field", expression: `flavor == "red"`, wantErr: true},
 	}
 
 	for _, tc := range cases {

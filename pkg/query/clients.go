@@ -9,7 +9,6 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
-	"github.com/spechtlabs/unifi-cli/pkg/filter"
 )
 
 // FindClient resolves a reference (name, hostname, MAC, IP or ID) to one
@@ -46,7 +45,7 @@ func FilterClients(clients []api.Client, expression string) ([]api.Client, human
 		return clients, nil
 	}
 
-	parsed, parseErr := parseFilterFor(expression, ClientFields(), "unifi clients get", "type=WIRELESS,signalDbm<-70", api.Client{})
+	parsed, parseErr := parseFilterFor(expression, ClientFields(), "unifi clients get", `type == "WIRELESS" && experience < 90`)
 	if parseErr != nil {
 		return nil, parseErr
 	}
@@ -54,12 +53,12 @@ func FilterClients(clients []api.Client, expression string) ([]api.Client, human
 	kept := make([]api.Client, 0, len(clients))
 
 	for _, client := range clients {
-		record, recordErr := filter.Record(client)
-		if recordErr != nil {
-			return nil, recordErr
+		matched, matchErr := matches(parsed, client)
+		if matchErr != nil {
+			return nil, matchErr
 		}
 
-		if parsed.Match(record) {
+		if matched {
 			kept = append(kept, client)
 		}
 	}

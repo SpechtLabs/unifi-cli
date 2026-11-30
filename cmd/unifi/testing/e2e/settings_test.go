@@ -356,7 +356,7 @@ var _ = Describe("Settings", func() {
 		Expect(ambiguous.stderr).To(ContainSubstring("AAAA_RECORD"))
 
 		By("picking one with --id")
-		records := cli.run("dns", "get", "--filter", "name=nas.home.arpa", "-o", "json")
+		records := cli.run("dns", "get", "--filter", `name == "nas.home.arpa"`, "-o", "json")
 		Expect(records).To(succeed())
 
 		var found []manifest

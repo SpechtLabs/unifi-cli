@@ -97,7 +97,7 @@ The key goes into your OS keychain, or into a credentials file only you can read
 
 | Task | Commands |
 | --- | --- |
-| Find clients, by filter or shortcut | `unifi clients get --wireless --filter 'signalDbm<-70'` |
+| Find clients, by filter or shortcut | `unifi clients get --wireless --filter 'signalDbm < 0 - 70'` |
 | Block, unblock, reconnect a client | `unifi clients block <client>` |
 | Restart, locate, update, adopt devices | `unifi devices restart <device>`, `unifi devices upgrade --all` |
 | Manage ports by name, with ranges | `unifi ports set "Core Switch" 8 --name "Camera Porch" --profile IoT`, `unifi ports poe "Core Switch" 9-12 off` |

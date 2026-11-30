@@ -1,4 +1,4 @@
-$ unifi clients get --filter 'experience<90'
+$ unifi clients get --filter 'experience < 90'
 exit: 0
 --- stdout ---
 NAME                IP              CONNECTION    NETWORK  UPLINK           EXPERIENCE      DOWN       UP

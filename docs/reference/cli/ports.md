@@ -139,8 +139,8 @@ a list or a range of ports (`5,6,7`, `1-4,NAS`) gives a table of those.
 the power it delivers and what each port draws, the hungriest first.
 
 Narrow the ports with --up, --down and --poe, or with --filter, which
-takes comma-separated terms such as `speedMbps<1000,profile=IoT` or a
-bare word that matches any text field. Fields:
+takes a filter expression such as `speedMbps < 1000 && profile == "IoT"`.
+Fields:
 
 ```text
 connectedTo    connector      enabled        fullDuplex     idx
@@ -168,7 +168,7 @@ unifi ports get --poe --output json
 | Flag | Description |
 | --- | --- |
 | `--down` | only ports without link |
-| `--filter <string>` | filter expression, such as 'speedMbps\<1000,profile=IoT' |
+| `--filter <string>` | filter expression, such as 'speedMbps \< 1000 && profile == "IoT"' |
 | `--poe` | only ports that deliver PoE power |
 | `--up` | only ports with link |
 

@@ -63,8 +63,8 @@ func newGetCommand(opts *options) *cobra.Command {
 			"`--poe` without a device is the PoE budget of the site: for every switch\n" +
 			"the power it delivers and what each port draws, the hungriest first.\n\n" +
 			"Narrow the ports with --up, --down and --poe, or with --filter, which\n" +
-			"takes comma-separated terms such as `speedMbps<1000,profile=IoT` or a\n" +
-			"bare word that matches any text field. Fields:\n\n" + support.FieldList(query.PortFields()),
+			"takes a filter expression such as `speedMbps < 1000 && profile == \"IoT\"`.\n" +
+			"Fields:\n\n" + support.FieldList(query.PortFields()),
 		Example: "  unifi ports get\n" +
 			"  unifi ports get \"Core Switch\"\n" +
 			"  unifi ports get \"Core Switch\" --poe\n" +
@@ -85,7 +85,7 @@ func newGetCommand(opts *options) *cobra.Command {
 	flags.BoolVar(&cfg.up, "up", false, "only ports with link")
 	flags.BoolVar(&cfg.down, "down", false, "only ports without link")
 	flags.BoolVar(&cfg.poe, "poe", false, "only ports that deliver PoE power")
-	flags.StringVar(&cfg.filter, "filter", "", "filter expression, such as 'speedMbps<1000,profile=IoT'")
+	flags.StringVar(&cfg.filter, "filter", "", `filter expression, such as 'speedMbps < 1000 && profile == "IoT"'`)
 
 	cmd.MarkFlagsMutuallyExclusive("up", "down")
 	_ = cmd.RegisterFlagCompletionFunc("filter", completion.Filter(query.PortFields()))

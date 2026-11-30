@@ -1,4 +1,4 @@
-$ unifi clients get --filter shape=round
+$ unifi clients get --filter 'shape == "round"'
 exit: 1
 --- stdout ---
 --- stderr ---

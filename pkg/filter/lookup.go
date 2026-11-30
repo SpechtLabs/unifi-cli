@@ -1,9 +1,96 @@
 package filter
 
 import (
+	"encoding/json"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
+
+// target exposes a record to filt-rs: each property a filter names is
+// looked up as a dotted path of the record.
+type target map[string]any
+
+// Get returns the value at a dotted path of the record, in a form filt-rs
+// understands. A path that crosses a list yields the tuple of the values
+// found below its elements, so `"IoT" in networks.name` works. A missing
+// field, and an object, which the language has no type for, are null.
+func (record target) Get(key string) any {
+	leaves, listed := descend(map[string]any(record), strings.Split(key, pathSeparator), normalizePath(key))
+	if listed {
+		return leaves
+	}
+
+	if len(leaves) == 0 {
+		return nil
+	}
+
+	return leaves[0]
+}
+
+// descend walks a value along a path and returns the values at its end,
+// and whether a list was crossed on the way.
+func descend(value any, written []string, path []string) (leaves []any, listed bool) {
+	if list, isList := value.([]any); isList {
+		leaves = []any{}
+
+		for _, element := range list {
+			found, _ := descend(element, written, path)
+			leaves = append(leaves, found...)
+		}
+
+		return leaves, true
+	}
+
+	if len(path) == 0 {
+		return []any{valueOf(value)}, false
+	}
+
+	object, isObject := value.(map[string]any)
+	if !isObject {
+		return nil, false
+	}
+
+	next, exists := child(object, written[0], path[0])
+	if !exists {
+		return nil, false
+	}
+
+	return descend(next, written[1:], path[1:])
+}
+
+// rfc3339Length is the length of the shortest RFC 3339 timestamp,
+// "2006-01-02T15:04:05Z".
+const rfc3339Length = 20
+
+// valueOf converts a record value into a value of the filter language.
+// Text that is an RFC 3339 timestamp becomes a datetime, because a record
+// holds times as the text JSON gives them, and `connectedAt > ago(1h)`
+// needs a datetime to compare with.
+func valueOf(value any) any {
+	switch typed := value.(type) {
+	case string:
+		if len(typed) >= rfc3339Length && typed[4] == '-' && typed[10] == 'T' {
+			if moment, parseErr := time.Parse(time.RFC3339Nano, typed); parseErr == nil {
+				return moment
+			}
+		}
+
+		return typed
+	case json.Number:
+		number, parseErr := typed.Float64()
+		if parseErr != nil {
+			return typed.String()
+		}
+
+		return number
+	case nil, bool, float64, float32, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, time.Time, time.Duration:
+		return typed
+	}
+
+	// Objects, and anything else the language has no type for, are null.
+	return nil
+}
 
 // pathSeparator separates the segments of a dotted field path.
 const pathSeparator = "."
@@ -84,106 +171,4 @@ func child(object map[string]any, written string, segment string) (any, bool) {
 	}
 
 	return object[best], true
-}
-
-// containsText reports whether any text inside the value, at any depth,
-// contains the lowercase needle.
-func containsText(value any, needle string) bool {
-	switch typed := value.(type) {
-	case string:
-		return containsFold(typed, needle)
-	case map[string]any:
-		for _, element := range typed {
-			if containsText(element, needle) {
-				return true
-			}
-		}
-	case []any:
-		for _, element := range typed {
-			if containsText(element, needle) {
-				return true
-			}
-		}
-	}
-
-	return false
-}
-
-// isASCII reports whether the text has no multi-byte characters, in which
-// case it can be compared case-insensitively byte by byte.
-func isASCII(text string) bool {
-	for index := 0; index < len(text); index++ {
-		if text[index] >= utf8.RuneSelf {
-			return false
-		}
-	}
-
-	return true
-}
-
-// lowerByte lowercases an ASCII letter.
-func lowerByte(character byte) byte {
-	if character >= 'A' && character <= 'Z' {
-		return character + ('a' - 'A')
-	}
-
-	return character
-}
-
-// hasPrefixFold reports whether the text starts with the lowercase prefix,
-// ignoring the case of the text.
-func hasPrefixFold(text string, lowered string) bool {
-	if !isASCII(text) || !isASCII(lowered) {
-		return strings.HasPrefix(strings.ToLower(text), lowered)
-	}
-
-	return hasPrefixASCII(text, lowered)
-}
-
-// hasPrefixASCII is hasPrefixFold for texts known to be ASCII.
-func hasPrefixASCII(text string, lowered string) bool {
-	if len(text) < len(lowered) {
-		return false
-	}
-
-	for index := 0; index < len(lowered); index++ {
-		if lowerByte(text[index]) != lowered[index] {
-			return false
-		}
-	}
-
-	return true
-}
-
-// containsFold reports whether the text contains the lowercase needle,
-// ignoring the case of the text.
-func containsFold(text string, lowered string) bool {
-	if !isASCII(text) || !isASCII(lowered) {
-		return strings.Contains(strings.ToLower(text), lowered)
-	}
-
-	for start := 0; start+len(lowered) <= len(text); start++ {
-		if hasPrefixASCII(text[start:], lowered) {
-			return true
-		}
-	}
-
-	return false
-}
-
-// compareFold orders the text against the lowercase other like
-// strings.Compare, ignoring the case of the text.
-func compareFold(text string, lowered string) int {
-	if !isASCII(text) || !isASCII(lowered) {
-		return strings.Compare(strings.ToLower(text), lowered)
-	}
-
-	for index := 0; index < len(text) && index < len(lowered); index++ {
-		left := lowerByte(text[index])
-		if left != lowered[index] {
-			return compareNumbers(float64(left), float64(lowered[index]))
-		}
-	}
-
-	return compareNumbers(float64(len(text)), float64(len(lowered)))
 }

@@ -48,8 +48,9 @@ func TestParseAccepts(t *testing.T) {
 		{name: "an invalid expression matches literally", line: "show clients | include (nas", lacks: []string{"nas"}},
 		{name: "count filter", line: "show sites | count", want: []string{"Number of lines: 4"}},
 		{name: "chained filters", line: "show clients | include 192.168.10 | count", want: []string{"Number of lines: 3"}},
-		{name: "json filter", line: "show clients nas | json", want: []string{`"name": "nas"`, `"mac": "02:42:ac:10:00:0a"`}, lacks: []string{"NAME"}},
-		{name: "filter words narrow clients", line: "show clients network=IoT", want: []string{"Unknown Tablet"}, lacks: []string{"workstation"}},
+		{name: "json filter", line: `show clients name == "nas" | json`, want: []string{`"name": "nas"`, `"mac": "02:42:ac:10:00:0a"`}, lacks: []string{"NAME"}},
+		{name: "a filter narrows clients", line: `show clients network == "IoT"`, want: []string{"Unknown Tablet"}, lacks: []string{"workstation"}},
+		{name: "a quoted filter may hold a pipe", line: `show clients 'network == "IoT" || network == "Nowhere"'`, want: []string{"Unknown Tablet"}, lacks: []string{"workstation"}},
 		{name: "do runs exec commands in config mode", setup: []string{"conf t"}, line: "do sh ver", want: []string{"10.0.160"}},
 		{name: "show works in config mode", setup: []string{"conf t"}, line: "show sites", want: []string{"Lake House"}},
 		{name: "do with a filter", setup: []string{"conf t"}, line: "do show clients | count", want: []string{"Number of lines: 6"}},
@@ -357,7 +358,7 @@ func TestRedirectionIsExplained(t *testing.T) {
 	engine, _ := newShell(t)
 
 	// Comparisons in a client filter and quoted text are not redirections.
-	for _, line := range []string{"show clients rxBytes>10MB", `show clients | include ">"`} {
+	for _, line := range []string{`show clients rxBytes>size("10MB")`, `show clients | include ">"`} {
 		if result := engine.Execute(t.Context(), line); result.Err != nil {
 			t.Errorf("%q was taken for a redirection: %v", line, result.Err)
 		}

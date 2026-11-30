@@ -53,7 +53,7 @@ func FilterDevices(devices []api.Device, expression string) ([]api.Device, human
 		return devices, nil
 	}
 
-	parsed, parseErr := parseFilterFor(expression, DeviceFields(), "unifi devices get", "type=switch,uptime<7d", api.Device{})
+	parsed, parseErr := parseFilterFor(expression, DeviceFields(), "unifi devices get", `type == "switch" && uptime < 7d`)
 	if parseErr != nil {
 		return nil, parseErr
 	}
@@ -61,12 +61,12 @@ func FilterDevices(devices []api.Device, expression string) ([]api.Device, human
 	kept := make([]api.Device, 0, len(devices))
 
 	for _, device := range devices {
-		record, recordErr := recordOf(device)
-		if recordErr != nil {
-			return nil, recordErr
+		matched, matchErr := matches(parsed, device)
+		if matchErr != nil {
+			return nil, matchErr
 		}
 
-		if parsed.Match(record) {
+		if matched {
 			kept = append(kept, device)
 		}
 	}

@@ -43,11 +43,12 @@ The numeric keys sort highest first, so `--sort usage --limit 10` is the top ten
 
 ### Filters
 
-`--filter` takes comma-separated terms that must all match.
-A term is either `field operator value` or a bare word that matches any text field.
+`--filter` takes a [filt-rs](https://github.com/SierraSoftworks/filters#filter-syntax) expression: conditions such as `field == "value"` joined with `&&`, `||` and `!`.
+Text goes in double quotes, so put the whole expression in single quotes for your shell.
+The language has no unary minus, which is why -70 dBm reads `0 - 70`:
 
 ```console
-$ unifi clients get --filter 'signalDbm<-70'
+$ unifi clients get --filter 'signalDbm < 0 - 70'
 NAME                IP             CONNECTION    NETWORK  UPLINK           EXPERIENCE   DOWN      UP
 Shelly Plug Dryer   192.168.20.61  WiFi 2.4 GHz  IoT      AP Hallway Mesh         84%  0 bps  1 kbps
 Shelly Plug Washer  192.168.20.60  WiFi 2.4 GHz  IoT      AP Hallway Mesh         86%  0 bps  1 kbps
@@ -60,11 +61,12 @@ Weather Station     192.168.20.62  WiFi 2.4 GHz  IoT      AP Living Room        
 More examples:
 
 ```bash
-unifi clients get --filter 'vendor~apple,type=WIRELESS'   # Apple devices on WiFi
-unifi clients get --filter 'experience<80'                # clients having a bad time
-unifi clients get --filter 'uplinkDeviceName="Core Switch"'
-unifi clients get --filter 'txRateBps>20Mbps'             # downloading at more than 20 Mbit/s
-unifi clients get --filter sonos                          # a bare word matches any text field
+unifi clients get --filter 'vendor contains "apple" && type == "WIRELESS"'   # Apple devices on WiFi
+unifi clients get --filter 'experience < 80'                                # clients having a bad time
+unifi clients get --filter 'uplinkDeviceName == "Core Switch"'
+unifi clients get --filter 'txRateBps > rate("20Mbps")'                     # downloading at more than 20 Mbit/s
+unifi clients get --filter 'name contains "sonos" || vendor contains "sonos"'
+unifi clients get --filter 'connectedAt > ago(1h)'                          # joined in the last hour
 ```
 
 The fields are the JSON field names of a client: `band`, `blocked`, `channel`, `connectedAt`, `experience`, `guest`, `hostname`, `id`, `ip`, `mac`, `name`, `network`, `online`, `rxBytes`, `rxRateBps`, `signalDbm`, `ssid`, `txBytes`, `txRateBps`, `type`, `uplinkDeviceMac`, `uplinkDeviceName`, `uplinkPortIdx`, `vendor` and `vlan`.
@@ -73,7 +75,7 @@ A typo in a field name fails with the list of valid fields instead of silently m
 One thing trips people up: `tx` and `rx` are counted from the network's side.
 `txRateBps` and `txBytes` are what the network sends to the client, which the table shows as DOWN; `rxRateBps` is the client's upload.
 
-The [filter reference](../reference/filters.md) documents the operators and units.
+The [filter reference](../reference/filters.md) documents the operators and the `size()`, `rate()` and `ip()` helpers.
 
 ## Show one client
 

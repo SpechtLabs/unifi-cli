@@ -1,4 +1,4 @@
-$ unifi events get --filter 'subject="AP Garden"' -o wide
+$ unifi events get --filter 'subject == "AP Garden"' -o wide
 exit: 0
 --- stdout ---
        AGE  TIME                 CATEGORY  MESSAGE                      SUBJECT    ACTOR  KEY

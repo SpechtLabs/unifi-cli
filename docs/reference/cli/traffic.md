@@ -218,9 +218,9 @@ List the traffic matching lists of the site, or show the one named by the argume
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, type, items,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, type, items,
 or any field path.
 
 **Examples**
@@ -229,7 +229,7 @@ or any field path.
 unifi traffic lists get
 unifi traffic lists get --output wide
 unifi traffic lists get "Web Ports" --output yaml
-unifi traffic lists get --filter 'type=PORTS'
+unifi traffic lists get --filter 'type == "PORTS"'
 unifi traffic lists get --output yaml > matching-lists.yaml
 ```
 
@@ -237,7 +237,7 @@ unifi traffic lists get --output yaml > matching-lists.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -518,9 +518,9 @@ List the traffic routes of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, matching, interface, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, matching, interface, enabled,
 or any field path.
 
 **Examples**
@@ -529,7 +529,7 @@ or any field path.
 unifi traffic routes get
 unifi traffic routes get --output wide
 unifi traffic routes get "Streaming via Privacy VPN" --output yaml
-unifi traffic routes get --filter 'matching_target=DOMAIN'
+unifi traffic routes get --filter 'matching_target == "DOMAIN"'
 unifi traffic routes get --output yaml > traffic-routes.yaml
 ```
 
@@ -537,7 +537,7 @@ unifi traffic routes get --output yaml > traffic-routes.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |
@@ -821,9 +821,9 @@ List the traffic rules of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, action, matching, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, action, matching, enabled,
 or any field path.
 
 **Examples**
@@ -832,7 +832,7 @@ or any field path.
 unifi traffic rules get
 unifi traffic rules get --output wide
 unifi traffic rules get "Kids bedtime" --output yaml
-unifi traffic rules get --filter 'action=BLOCK'
+unifi traffic rules get --filter 'action == "BLOCK"'
 unifi traffic rules get --output yaml > traffic-rules.yaml
 ```
 
@@ -840,7 +840,7 @@ unifi traffic rules get --output yaml > traffic-rules.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

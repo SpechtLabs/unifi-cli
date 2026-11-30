@@ -1,18 +1,30 @@
-$ unifi clients get --filter =x,,
+$ unifi clients get --filter type=WIRELESS
 exit: 1
 --- stdout ---
 --- stderr ---
-✗ The filter "=x,," is not valid: It contains an empty term.
+✗ The filter `type=WIRELESS` is not valid: Filter included an orphaned '=' at line 1, column 5 which
+  is not a valid operator.
 
   Advice:
-    • Write terms as field=value, separated by commas, for example
-      `unifi clients get --filter 'type=WIRELESS,signalDbm<-70'`.
+    • Ensure that you are using the '==' operator to implement a logical equality within your
+      filter.
+    • Write a filter such as `unifi clients get --filter 'type == "WIRELESS" && experience < 90'`.
     • Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name,
       network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type,
       uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
-    • Remove the doubled, leading or trailing separator (`,` or `&&`).
-    • Write a filter as comma-separated terms of the form `field<op>value`, for example
-      `--filter 'type=WIRELESS,name~phone,rxBytes>10MB'`.
+    • See https://unifi-cli.specht-labs.de/reference/filters for the filter language.
 
-  Caused by:
-    → Invalid filter term "": It contains an empty term.
+$ unifi clients get --filter 'name ~ "phone"'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The filter `name ~ "phone"` is not valid: Your filter expression contained an unexpected '~' at
+  line 1, column 6.
+
+  Advice:
+    • Make sure that you have written a valid filter query.
+    • Write a filter such as `unifi clients get --filter 'type == "WIRELESS" && experience < 90'`.
+    • Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name,
+      network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type,
+      uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+    • See https://unifi-cli.specht-labs.de/reference/filters for the filter language.

@@ -99,7 +99,7 @@ For site-level health (WAN status, latency, packet loss, failover), take one sna
 
 ```bash
 unifi devices describe "<device>" -o json | jq '{state, ip, version, uplink}'
-unifi events get --filter 'subject="<device>"' --since 7d -o json | jq -r '.[] | [.time, .message] | @tsv'
+unifi events get --filter 'subject == "<device>"' --since 7d -o json | jq -r '.[] | [.time, .message] | @tsv'
 ```
 
 Then follow the uplink upward: `uplink.deviceName` and `uplink.portIdx` name the switch port it hangs off.
@@ -138,10 +138,10 @@ How to read it:
 ### One client cannot connect or has no network
 
 ```bash
-unifi clients get --filter '<name, MAC or IP fragment>' -o json
+unifi clients get --filter 'name contains "<fragment>" || hostname contains "<fragment>" || mac contains "<fragment>" || ip contains "<fragment>"' -o json
 unifi clients get --blocked -o json | jq -r '.[].name'
-unifi known-clients get --filter '<mac>' -o json            # record with alias, fixed IP, blocked flag
-unifi events get --filter '<client name>' --since 24h -o json | jq -r '.[] | [.time, .message] | @tsv'
+unifi known-clients get '<mac>' -o json                     # record with alias, fixed IP, blocked flag
+unifi events get --filter 'subject == "<client name>" || message contains "<client name>"' --since 24h -o json | jq -r '.[] | [.time, .message] | @tsv'
 ```
 
 Check, in order: is it blocked; which network and VLAN did it land on (`network`, `vlan`); does a fixed IP conflict; is the SSID enabled (`unifi wifi get -o json`); does a firewall policy between its zone and the destination block it (`unifi firewall zones get -o json`, `unifi firewall policies get -o json`).
@@ -153,7 +153,7 @@ A client that is not in the list at all is not associated: the problem is before
 unifi ports get "<switch>" --poe -o json | jq -r '.[] | [.idx, .name, .poeMode, .poeWatts, .connectedTo] | @tsv'
 unifi ports get "<switch>" -o json | jq -r '.[] | select(.poeCapable and (.poeActive | not)) | [.idx, .name, .poeMode, .up] | @tsv'
 unifi devices describe "<switch>" -o json
-unifi events get --category device --since 7d --filter poe -o json
+unifi events get --category device --since 7d --filter 'message contains "poe"' -o json
 ```
 
 A PoE-capable port with `poeMode: "auto"`, a device plugged in and `poeActive: false` points at the cable, the device, or an exhausted PoE budget (look for overload events).
@@ -161,7 +161,7 @@ A PoE-capable port with `poeMode: "auto"`, a device plugged in and `poeActive: f
 ### A link is slower than it should be
 
 ```bash
-unifi ports get --filter 'up=true' -o json \
+unifi ports get --filter 'up' -o json \
   | jq -r '.[] | .device as $d | .ports[] | select(.speedMbps < .maxSpeedMbps) | [$d, .idx, .name, .speedMbps, .maxSpeedMbps, .connectedTo] | @tsv'
 ```
 

@@ -247,9 +247,9 @@ List the port forwards of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, protocol, wan-port, forward-to, port, enabled,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, protocol, wan-port, forward-to, port, enabled,
 or any field path.
 
 **Examples**
@@ -258,7 +258,7 @@ or any field path.
 unifi port-forwards get
 unifi port-forwards get --output wide
 unifi port-forwards get Minecraft --output yaml
-unifi port-forwards get --filter 'enabled=false'
+unifi port-forwards get --filter '!enabled'
 unifi port-forwards get --output yaml > port-forwards.yaml
 ```
 
@@ -266,7 +266,7 @@ unifi port-forwards get --output yaml > port-forwards.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

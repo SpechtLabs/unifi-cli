@@ -250,9 +250,9 @@ List the networks of the site, or show the one named by the argument.
 and `--output json`; without it they read `<redacted>`, which `unifi apply`
 understands as "keep the current value". Tables never show secrets.
 
-`--filter` takes comma-separated terms such as `enabled=true,name~guest` or a
-bare word that matches any text field. Fields are the object's own, as shown
-by `--output yaml`, plus `name` and `id`. `--sort` takes a column: name, vlan, management, subnet, enabled, dhcp, dhcp-range, isolation, internet, zone,
+`--filter` takes a filter expression such as `enabled && name contains "guest"`.
+Fields are the object's own, as shown by `--output yaml`, plus `name` and `id`.
+`--sort` takes a column: name, vlan, management, subnet, enabled, dhcp, dhcp-range, isolation, internet, zone,
 or any field path.
 
 **Examples**
@@ -261,7 +261,7 @@ or any field path.
 unifi networks get
 unifi networks get --output wide
 unifi networks get IoT --output yaml
-unifi networks get --filter 'vlanId>=20'
+unifi networks get --filter 'vlanId >= 20'
 unifi networks get --output yaml > networks.yaml
 ```
 
@@ -269,7 +269,7 @@ unifi networks get --output yaml > networks.yaml
 
 | Flag | Description |
 | --- | --- |
-| `--filter <string>` | filter expression, such as 'enabled=true,name~guest' |
+| `--filter <string>` | filter expression, such as 'enabled && name contains "guest"' |
 | `--id <id>` | pick the object by its id, for objects that share a name |
 | `--reverse` | reverse the sort order |
 | `--show-secrets` | print secrets in yaml and json output instead of \<redacted\>; they end up in your terminal, its scrollback and any file you redirect to |

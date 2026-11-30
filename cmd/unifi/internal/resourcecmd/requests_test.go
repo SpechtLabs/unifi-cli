@@ -66,7 +66,7 @@ func TestRequestsPerVerb(t *testing.T) {
 	}{
 		// The policies and, for the zone names, the zones: two lists.
 		{name: "table from summaries", args: []string{"firewall-policies", "get"}, wantLists: 2, wantItems: 0},
-		{name: "filtered and sorted by summary fields", args: []string{"firewall-policies", "get", "--filter", "enabled=true", "--sort", "action"}, wantLists: 2, wantItems: 0},
+		{name: "filtered and sorted by summary fields", args: []string{"firewall-policies", "get", "--filter", "enabled", "--sort", "action"}, wantLists: 2, wantItems: 0},
 		{name: "one object by name", args: []string{"firewall-policies", "get", "Block IoT to Internal"}, wantLists: 2, wantItems: 0},
 		{name: "zones need no second kind's objects", args: []string{"firewall-zones", "get"}, wantLists: 2, wantItems: 0},
 		{name: "wifi table", args: []string{"wifi", "get"}, wantLists: 2, wantItems: 0},
@@ -79,8 +79,7 @@ func TestRequestsPerVerb(t *testing.T) {
 		// What the summaries lack falls back to the full objects. The
 		// client answers the second listing of a kind from the first, so
 		// the fallback costs the items but no further list request.
-		{name: "a filter on a detail field", args: []string{"firewall-policies", "get", "--filter", "loggingEnabled=true"}, wantLists: 2, wantItems: policies},
-		{name: "free text", args: []string{"firewall-policies", "get", "--filter", "cameras"}, wantLists: 2, wantItems: policies},
+		{name: "a filter on a detail field", args: []string{"firewall-policies", "get", "--filter", "loggingEnabled"}, wantLists: 2, wantItems: policies},
 		{name: "wide", args: []string{"firewall-policies", "get", "--output", "wide"}, wantLists: 2, wantItems: policies},
 		{name: "yaml", args: []string{"firewall-policies", "get", "--output", "yaml"}, wantLists: 1, wantItems: policies},
 		{name: "a column only the detail has", args: []string{"networks", "get"}, wantLists: 1, wantItems: 6},

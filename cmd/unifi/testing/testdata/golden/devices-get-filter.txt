@@ -1,4 +1,4 @@
-$ unifi devices get --filter 'clients>5'
+$ unifi devices get --filter 'clients > 5'
 exit: 0
 --- stdout ---
    NAME             TYPE    MODEL               IP             STATE   CLIENTS  UPTIME  VERSION  UPLINK

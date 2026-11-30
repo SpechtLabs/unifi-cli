@@ -31,7 +31,7 @@ func TestTraffic(t *testing.T) {
 				{Args: []string{"traffic", "rules", "get", "Block games at night", "--output", "json"}, WantStdout: []string{`"kind": "TrafficRule"`, `"action": "BLOCK"`, `"matching_target": "INTERNET"`, `"mode": "ALWAYS"`}},
 				{Args: []string{"traffic", "rules", "disable", "Block games at night", "--yes"}, WantStdout: []string{`Disabled the traffic rule "Block games at night".`}},
 				{Args: []string{"traffic", "rules", "set", "Block games at night", "--action", "ALLOW"}, WantStdout: []string{"action: BLOCK", "ALLOW"}},
-				{Args: []string{"traffic", "rules", "get", "--filter", "enabled=false"}, WantStdout: []string{"Block games at night", "Kids bedtime"}, NotStdout: []string{"Limit guest bandwidth"}},
+				{Args: []string{"traffic", "rules", "get", "--filter", "!enabled"}, WantStdout: []string{"Block games at night", "Kids bedtime"}, NotStdout: []string{"Limit guest bandwidth"}},
 				{Args: []string{"traffic", "rules", "delete", "Block games at night", "--yes"}, WantStdout: []string{`Deleted the traffic rule "Block games at night".`}},
 				{Args: []string{"traffic", "rules", "get"}, NotStdout: []string{"Block games at night"}},
 			},

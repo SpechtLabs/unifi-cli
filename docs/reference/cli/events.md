@@ -24,7 +24,7 @@ system log. It takes the flags of `get`, so
 | --- | --- |
 | `--audit` | the audit log: what administrators did (same as --category admin) |
 | `--category <string>` | only this stream: device, client, security, admin, update, system |
-| `--filter <string>` | filter expression, such as 'subject="Core Switch"' |
+| `--filter <string>` | filter expression, such as 'subject == "Core Switch"' |
 | `-f`, `--follow` | keep running and print new events as they happen, until Ctrl-C |
 | `--interval <duration>` | how often --follow asks for new events (default `5s`) |
 | `--limit <int>` | show at most this many events (default `50`) |
@@ -53,8 +53,8 @@ Pick a stream with --category, or pass --audit for the audit log: what
 administrators did, and who did it. --since takes a duration to look
 back (`30m`, `2h`, `7d`) or a point in time (`2026-03-01T08:00:00Z`,
 `2026-03-01`). --severity keeps events of that severity and above.
---filter takes comma-separated terms such as `subject="Core Switch"`
-or a bare word that matches any text field. Fields:
+--filter takes a filter expression such as `subject == "Core Switch"`.
+Fields:
 
 ```text
 actor     category  id        key       message   severity  subject   time
@@ -73,7 +73,7 @@ unifi events get
 unifi events get --since 2h --severity warning
 unifi events get --category security --limit 10
 unifi events get --audit --since 7d
-unifi events get --filter 'subject="AP Garden"' --output wide
+unifi events get --filter 'subject == "AP Garden"' --output wide
 unifi events get --follow
 unifi events get -f --category device --output json
 ```
@@ -84,7 +84,7 @@ unifi events get -f --category device --output json
 | --- | --- |
 | `--audit` | the audit log: what administrators did (same as --category admin) |
 | `--category <string>` | only this stream: device, client, security, admin, update, system |
-| `--filter <string>` | filter expression, such as 'subject="Core Switch"' |
+| `--filter <string>` | filter expression, such as 'subject == "Core Switch"' |
 | `-f`, `--follow` | keep running and print new events as they happen, until Ctrl-C |
 | `--interval <duration>` | how often --follow asks for new events (default `5s`) |
 | `--limit <int>` | show at most this many events (default `50`) |

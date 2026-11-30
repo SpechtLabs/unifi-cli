@@ -90,18 +90,20 @@ Clients, devices and ports answer to their name, MAC address, IP address or ID. 
 
 Shortcut flags cover the common cases: `--wired`, `--wireless`, `--guests`, `--blocked`, `--network <name>` on clients; `--offline`, `--upgradable`, `--pending`, `--type gateway|switch|ap` on devices; `--up`, `--down`, `--poe` on ports; `--since`, `--severity info|warning|critical`, `--category device|client|security|admin|update|system` on events.
 
-`--filter` takes comma-separated terms that must all match:
+`--filter` takes a filt-rs expression, documented in the [filter reference](https://unifi-cli.specht-labs.de/reference/filters):
 
 ```text
-field=value   field!=value   field~substring   field!~substring   field^=prefix
-field<n   field<=n   field>n   field>=n        bare-word (matches any text field)
+field == "text"   field != "text"   field contains "sub"   field startswith "pre"   field endswith "suf"
+field like "glob*"   field matches "regex"   field in ["a", "b"]   field < n   field >= n
+a && b   a || b   !a   (a || b) && c   field (true when set)
 ```
 
-- Fields are the JSON field names. A wrong field fails and lists the valid ones.
-- Values understand units: `10GB`, `20Mbps`, `95%`, `2h`, `7d`.
-- Quote values with spaces: `--filter 'uplinkDeviceName="Core Switch"'`.
-- Always single-quote the whole expression; `<` and `>` are shell redirections otherwise.
-- There is no OR. Fetch once and filter with `jq` instead.
+- Fields are the JSON field names. A wrong field fails and lists the valid ones. There is no free-text search; name the field.
+- Text values always go in double quotes: `--filter 'uplinkDeviceName == "Core Switch"'`. A bare word is a field name.
+- No unary minus: write `signalDbm < 0 - 70`.
+- Durations are native (`uptime < 7d`); timestamps compare with `ago(1h)`, `now()` and `datetime("2026-03-14T08:00:00Z")`.
+- Sizes, rates and IPs go through helpers: `rxBytes > size("10GB")`, `txRateBps > rate("20Mbps")`, `ip(ip) >= ip("192.168.1.10")`.
+- Always single-quote the whole expression for the shell.
 
 `--sort <key>`, `--reverse` and `--limit <n>` apply after filtering.
 
@@ -270,7 +272,7 @@ For connection and permission problems, and for network diagnosis recipes, load 
 **Which clients have weak WiFi signal?**
 
 ```bash
-unifi clients get --wireless --filter 'signalDbm<-70' -o json \
+unifi clients get --wireless --filter 'signalDbm < 0 - 70' -o json \
   | jq -r 'sort_by(.signalDbm)[] | [.name, .signalDbm, .experience, .uplinkDeviceName, .band] | @tsv'
 ```
 

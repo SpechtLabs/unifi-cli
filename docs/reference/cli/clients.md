@@ -100,9 +100,9 @@ unifi clients get [client] [flags]
 
 List the clients connected to the site.
 
-Narrow the list with the shortcut flags or with --filter, which takes
-comma-separated terms such as `type=WIRELESS,signalDbm<-70` or a bare word
-that matches any text field. Fields:
+Narrow the list with the shortcut flags or with --filter, which takes a
+filter expression such as `type == "WIRELESS" && experience < 60`.
+Fields:
 
 ```text
 band              blocked           channel           connectedAt
@@ -124,7 +124,8 @@ terminal a last line counts what is listed.
 unifi clients get
 unifi clients get --wireless --sort signal
 unifi clients get --network IoT --output wide
-unifi clients get --filter 'experience<60'
+unifi clients get --filter 'experience < 60'
+unifi clients get --filter 'name contains "camera" && rxBytes > size("1GB")'
 unifi clients get --sort usage --limit 10
 unifi clients get macbook --output yaml
 ```
@@ -134,7 +135,7 @@ unifi clients get macbook --output yaml
 | Flag | Description |
 | --- | --- |
 | `--blocked` | only blocked clients |
-| `--filter <string>` | filter expression, such as 'type=WIRELESS,signalDbm\<-70' |
+| `--filter <string>` | filter expression, such as 'type == "WIRELESS" && experience \< 60' |
 | `--guests` | only guests |
 | `--limit <int>` | show at most this many clients |
 | `--network <string>` | only clients on this network |

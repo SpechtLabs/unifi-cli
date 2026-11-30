@@ -9,7 +9,6 @@ import (
 	humane "github.com/sierrasoftworks/humane-errors-go"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
-	"github.com/spechtlabs/unifi-cli/pkg/filter"
 )
 
 // hoursPerDay converts the day unit of ParseSince.
@@ -108,7 +107,7 @@ func FilterEvents(events []api.Event, expression string) ([]api.Event, humane.Er
 		return events, nil
 	}
 
-	parsed, parseErr := parseFilterFor(expression, EventFields(), "unifi events get", "category=device,subject=\"Core Switch\"", api.Event{})
+	parsed, parseErr := parseFilterFor(expression, EventFields(), "unifi events get", `category == "device" && subject == "Core Switch"`)
 	if parseErr != nil {
 		return nil, parseErr
 	}
@@ -116,12 +115,12 @@ func FilterEvents(events []api.Event, expression string) ([]api.Event, humane.Er
 	kept := make([]api.Event, 0, len(events))
 
 	for _, event := range events {
-		record, recordErr := filter.Record(event)
-		if recordErr != nil {
-			return nil, recordErr
+		matched, matchErr := matches(parsed, event)
+		if matchErr != nil {
+			return nil, matchErr
 		}
 
-		if parsed.Match(record) {
+		if matched {
 			kept = append(kept, event)
 		}
 	}

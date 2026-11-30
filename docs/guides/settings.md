@@ -58,7 +58,7 @@ Trusted       10  Gateway     192.168.10.1/24  yes
 ```
 
 `--output wide` adds columns and the object IDs.
-`--filter` and `--sort` work on the object's own field paths, such as `--filter 'vlanId>=20'` or `--filter 'enabled=true,name~guest'`.
+`--filter` and `--sort` work on the object's own field paths, such as `--filter 'vlanId >= 20'` or `--filter 'enabled && name contains "guest"'`.
 
 Tables spell enumerated values the way a person would: `Gateway`, `WPA3 Personal`, `Forward domain`.
 JSON and YAML keep the controller's spelling (`GATEWAY`, `WPA3_PERSONAL`, `FORWARD_DOMAIN`), and that spelling is what flags and manifests take.

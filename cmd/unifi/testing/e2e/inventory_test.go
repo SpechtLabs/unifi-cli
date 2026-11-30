@@ -115,25 +115,25 @@ var _ = Describe("Clients", func() {
 	It("filters with expressions", func() {
 		By("comparing a number")
 		var weak []api.Client
-		decodeJSON(cli.run("clients", "get", "--filter", "type=WIRELESS,signalDbm<-70", "-o", "json"), &weak)
+		decodeJSON(cli.run("clients", "get", "--filter", `type == "WIRELESS" && signalDbm < 0 - 70`, "-o", "json"), &weak)
 		Expect(weak).NotTo(BeEmpty())
 
 		for _, client := range weak {
 			Expect(client.SignalDBm).To(BeNumerically("<", -70), client.Name)
 		}
 
-		By("searching every text field with a bare word")
-		cameras := cli.run("clients", "get", "--filter", "camera")
+		By("searching a text field")
+		cameras := cli.run("clients", "get", "--filter", `name contains "camera"`)
 		Expect(cameras).To(succeed())
 		Expect(column(cameras.stdout)).To(ConsistOf("Camera Backyard", "Camera Driveway", "Camera Front Door", "Camera Garage"))
 
 		By("saying so when nothing matches")
-		none := cli.run("clients", "get", "--filter", "name=Nobody")
+		none := cli.run("clients", "get", "--filter", `name == "Nobody"`)
 		Expect(none).To(succeed())
 		Expect(none.stdout).To(ContainSubstring("No clients match."))
 
 		By("rejecting a field that does not exist, with the fields that do")
-		unknown := cli.run("clients", "get", "--filter", "shape=round")
+		unknown := cli.run("clients", "get", "--filter", `shape == "round"`)
 		Expect(unknown).To(exitWith(1))
 		Expect(unknown.stderr).To(ContainSubstring(`unknown field "shape"`))
 		Expect(unknown.stderr).To(ContainSubstring("signalDbm"))
@@ -297,7 +297,7 @@ var _ = Describe("Devices", func() {
 
 		By("a filter expression")
 		var busy []api.Device
-		decodeJSON(cli.run("devices", "get", "--filter", "clients>5", "-o", "json"), &busy)
+		decodeJSON(cli.run("devices", "get", "--filter", "clients > 5", "-o", "json"), &busy)
 		Expect(busy).NotTo(BeEmpty())
 
 		for _, device := range busy {
