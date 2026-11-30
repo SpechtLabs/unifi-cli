@@ -46,7 +46,7 @@ services:
   # setup in the browser before it can hand out an API key.
   real-controller-db:
     profiles: ["real"]
-    image: mongo:8.0
+    image: mongo:8.3
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${UNIFI_REAL_MONGO_ROOT_PASSWORD:-local-root-only}
