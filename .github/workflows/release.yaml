@@ -129,7 +129,7 @@ jobs:
           install_args: go goreleaser
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@v4.1.2
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Run GoReleaser
         run: mise exec -- goreleaser release --clean --config "${CONFIG}"
@@ -198,7 +198,7 @@ jobs:
             org.opencontainers.image.licenses=Apache-2.0
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@v4.1.2
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Sign the image
         run: cosign sign --yes "${IMAGE}@${DIGEST}"
