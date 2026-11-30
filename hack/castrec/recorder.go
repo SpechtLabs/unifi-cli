@@ -343,16 +343,12 @@ func (current *session) run(ctx context.Context, recording *cast, next step) hum
 
 	defer func() { _ = terminal.Close() }()
 
-	var (
-		typing  sync.WaitGroup
-		keysErr humane.Error
-	)
-
 	collected := &output{}
+	typist := &typist{session: current, terminal: terminal, collected: collected, keys: next.Keys}
 
-	typing.Go(func() {
-		keysErr = current.sendKeys(ctx, terminal, collected, next.Keys)
-	})
+	var typing sync.WaitGroup
+
+	typing.Go(func() { typist.run(ctx) })
 
 	current.pump(terminal, recording, collected)
 
@@ -362,8 +358,8 @@ func (current *session) run(ctx context.Context, recording *cast, next step) hum
 	cancel()
 	typing.Wait()
 
-	if keysErr != nil {
-		return keysErr
+	if typist.err != nil {
+		return typist.err
 	}
 
 	if timedOut {
@@ -378,6 +374,23 @@ func (current *session) run(ctx context.Context, recording *cast, next step) hum
 	}
 
 	return nil
+}
+
+// typist feeds a step's scripted keys to the program while its output is
+// being recorded.
+type typist struct {
+	session   *session
+	terminal  io.ReadWriter
+	collected *output
+	keys      []key
+
+	// err is why the keys could not be sent; read it after run returns.
+	err humane.Error
+}
+
+// run sends the keys and records the outcome.
+func (typist *typist) run(ctx context.Context) {
+	typist.err = typist.session.sendKeys(ctx, typist.terminal, typist.collected, typist.keys)
 }
 
 // pump copies what the program prints into the recording, stamped with the

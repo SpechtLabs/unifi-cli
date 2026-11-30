@@ -5,6 +5,7 @@ import (
 	"context"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -974,12 +975,14 @@ func TestProgramEndToEnd(t *testing.T) {
 	// command, and ctrl+d to leave.
 	input := strings.NewReader("show version\rconf t\rint Core NAS\rpoe auto\r\x04")
 
-	var output bytes.Buffer
+	// The program writes from its renderer and from its print-above path at
+	// the same time, which a terminal tolerates and a bare buffer does not.
+	output := &lockedBuffer{}
 
 	program := tea.NewProgram(view.NewModel(shell, tuitest.Theme(), view.WithBanner("WELCOME")),
 		tea.WithContext(t.Context()),
 		tea.WithInput(input),
-		tea.WithOutput(&output),
+		tea.WithOutput(output),
 		tea.WithWindowSize(100, 30),
 		tea.WithoutSignals(),
 	)
@@ -1019,6 +1022,28 @@ func TestProgramEndToEnd(t *testing.T) {
 	if patches != 1 {
 		t.Errorf("SetPort calls = %d, want 1", patches)
 	}
+}
+
+// lockedBuffer is a bytes.Buffer that several goroutines may write to.
+type lockedBuffer struct {
+	mu     sync.Mutex
+	buffer bytes.Buffer
+}
+
+// Write appends to the buffer.
+func (locked *lockedBuffer) Write(data []byte) (int, error) {
+	locked.mu.Lock()
+	defer locked.mu.Unlock()
+
+	return locked.buffer.Write(data)
+}
+
+// String returns everything written so far.
+func (locked *lockedBuffer) String() string {
+	locked.mu.Lock()
+	defer locked.mu.Unlock()
+
+	return locked.buffer.String()
 }
 
 func TestModelWithoutEngineQuits(t *testing.T) {
