@@ -1,0 +1,9 @@
+$ unifi devices get --type switch
+exit: 0
+--- stdout ---
+   NAME           TYPE    MODEL                IP            STATE    CLIENTS  UPTIME  VERSION  UPLINK
+●  Core Switch    Switch  USW Pro Max 24 PoE   192.168.99.2  Online        14  41d 4h  7.2.123  Dream Machine Pro Max #11
+●  Garage Switch  Switch  USW Lite 8 PoE       192.168.99.4  Online         3  41d 4h  7.2.123  Core Switch #13
+●  Office Switch  Switch  USW Flex 2.5G 8 PoE  192.168.99.3  Online         5  19d 7h  2.1.6 ↑  Core Switch #18
+▲  USW Flex Mini  Switch  USW Flex Mini        192.168.1.47  Pending        -       -  2.1.2    -
+--- stderr ---

@@ -1,0 +1,21 @@
+# A zone-based firewall policy. Zones are referenced by ID; list yours with
+# `unifi firewall zones get --output wide`.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Block IoT to Internal
+spec:
+  action:
+    allowReturnTraffic: false
+    type: BLOCK
+  description: IoT devices never start connections into the trusted networks.
+  destination:
+    zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: true
+  reportFlowEnabled: false
+  source:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10

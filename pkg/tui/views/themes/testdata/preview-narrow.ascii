@@ -1,0 +1,108 @@
+
+  UniFi Network  home · Default         Online
+
+  nord   dark
+  Arctic, north-bluish calm, Polar Night on
+  dark and Snow Storm on light terminals
+
+  DEVICE          STATE     CLIENTS  UPTIME
+  Gateway         online         42  31d 4h
+  Core Switch     online         18  31d 4h
+  AP Living Room  updating        9      2m
+  AP Garage       offline         0       -
+
+  ● Online  ▲ Updating  ✗ Offline  ● Pending
+
+  ○ Disabled   PoE    Guest
+
+  ╭─ Traffic ─────────────────────────── 3d ─╮
+  │      ⢀    ⢠⡆       ⡄   ⢀⣧       ⣠    ⣼⡄  │
+  │     ⢀⣾⣇  ⢀⣿⣿     ⢀⣸⣧   ⣸⣿⡆     ⢠⣿⡄  ⣰⣿⣧  │
+  │ ⣀⣀⣴⣶⣿⣿⣿⣤⣠⣿⣿⣿⣷⣄⣀⣠⣶⣾⣿⣿⣧⣀⣾⣿⣿⣿⣄⣀⣀⣶⣶⣿⣿⣷⣄⣴⣿⣿⣿⣦ │
+  │ ⠉⠈⠻⣿⣿⣿⣿⠛⠙⣿⣿⣿⡿⠉⠁⠙⢿⣿⣿⣿⡟⠉⢿⣿⣿⣿⠋⠁⠈⢿⣿⣿⣿⡿⠋⠻⣿⣿⣿⠏ │
+  │    ⠁⠘⢿⡏  ⢸⡿⡿    ⠈⠈⢻⡟  ⠈⡿⣿⠃   ⠈⠁⠛⣿⠃  ⢻⢿⡟  │
+  │      ⠈   ⠈ ⡇       ⠃   ⠁⠛       ⠉   ⠘⢸⠃  │
+  ╰──────────────────────────────────────────╯
+
+  ╭─ System ─────────────────────────────────╮
+  │ CPU     █████████░░░░░░░░░░░░░░░░░░  34% │
+  │ Memory  █████████████████████░░░░░░  76% │
+  │ Disk    █████████████████████████░░  93% │
+  │                                          │
+  │ Ping    ▃▃▃▃▃▃▃▃▃▃▃▃▃▃▅█▄▄▃▃▃▃▃▃▃▃▃▃▃▃▃▃ │
+  │                                          │
+  │ ● WAN healthy                            │
+  │ ● 1 update available                     │
+  ╰──────────────────────────────────────────╯
+
+  ╭─ Top clients ────────────────────────────╮
+  │ nas       ███████████████████████  48 GB │
+  │ apple-tv  ███████████████░░░░░░░░  31 GB │
+  │ macbook   ███████████░░░░░░░░░░░░  22 GB │
+  │ console   ███████░░░░░░░░░░░░░░░░  14 GB │
+  │ doorbell  ███░░░░░░░░░░░░░░░░░░░░   6 GB │
+  ╰──────────────────────────────────────────╯
+
+  text  muted  subtle  primary  secondary
+
+  success  warning  danger  info
+  ████████████████████████
+
+  ✓ Port 4 of Core Switch now delivers PoE.
+    → Undo with `unifi ports set "Core Switch"
+      4 --poe off`.
+
+
+
+  UniFi Network  home · Default         Online
+
+  nord   light
+  Arctic, north-bluish calm, Polar Night on
+  dark and Snow Storm on light terminals
+
+  DEVICE          STATE     CLIENTS  UPTIME
+  Gateway         online         42  31d 4h
+  Core Switch     online         18  31d 4h
+  AP Living Room  updating        9      2m
+  AP Garage       offline         0       -
+
+  ● Online  ▲ Updating  ✗ Offline  ● Pending
+
+  ○ Disabled   PoE    Guest
+
+  ╭─ Traffic ─────────────────────────── 3d ─╮
+  │      ⢀    ⢠⡆       ⡄   ⢀⣧       ⣠    ⣼⡄  │
+  │     ⢀⣾⣇  ⢀⣿⣿     ⢀⣸⣧   ⣸⣿⡆     ⢠⣿⡄  ⣰⣿⣧  │
+  │ ⣀⣀⣴⣶⣿⣿⣿⣤⣠⣿⣿⣿⣷⣄⣀⣠⣶⣾⣿⣿⣧⣀⣾⣿⣿⣿⣄⣀⣀⣶⣶⣿⣿⣷⣄⣴⣿⣿⣿⣦ │
+  │ ⠉⠈⠻⣿⣿⣿⣿⠛⠙⣿⣿⣿⡿⠉⠁⠙⢿⣿⣿⣿⡟⠉⢿⣿⣿⣿⠋⠁⠈⢿⣿⣿⣿⡿⠋⠻⣿⣿⣿⠏ │
+  │    ⠁⠘⢿⡏  ⢸⡿⡿    ⠈⠈⢻⡟  ⠈⡿⣿⠃   ⠈⠁⠛⣿⠃  ⢻⢿⡟  │
+  │      ⠈   ⠈ ⡇       ⠃   ⠁⠛       ⠉   ⠘⢸⠃  │
+  ╰──────────────────────────────────────────╯
+
+  ╭─ System ─────────────────────────────────╮
+  │ CPU     █████████░░░░░░░░░░░░░░░░░░  34% │
+  │ Memory  █████████████████████░░░░░░  76% │
+  │ Disk    █████████████████████████░░  93% │
+  │                                          │
+  │ Ping    ▃▃▃▃▃▃▃▃▃▃▃▃▃▃▅█▄▄▃▃▃▃▃▃▃▃▃▃▃▃▃▃ │
+  │                                          │
+  │ ● WAN healthy                            │
+  │ ● 1 update available                     │
+  ╰──────────────────────────────────────────╯
+
+  ╭─ Top clients ────────────────────────────╮
+  │ nas       ███████████████████████  48 GB │
+  │ apple-tv  ███████████████░░░░░░░░  31 GB │
+  │ macbook   ███████████░░░░░░░░░░░░  22 GB │
+  │ console   ███████░░░░░░░░░░░░░░░░  14 GB │
+  │ doorbell  ███░░░░░░░░░░░░░░░░░░░░   6 GB │
+  ╰──────────────────────────────────────────╯
+
+  text  muted  subtle  primary  secondary
+
+  success  warning  danger  info
+  ████████████████████████
+
+  ✓ Port 4 of Core Switch now delivers PoE.
+    → Undo with `unifi ports set "Core Switch"
+      4 --poe off`.

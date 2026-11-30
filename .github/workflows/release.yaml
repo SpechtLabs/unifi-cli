@@ -1,0 +1,206 @@
+name: Release Please & Publish
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish or repair (e.g. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  id-token: write
+  pull-requests: write
+
+# Never cancel a release half-way: that can leave a tag published with no
+# artifacts. Pushes key on the SHA so each commit gets its own run; repairs key
+# on the tag so two repairs of the same tag cannot race.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Quality Validations
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+
+      - name: Check formatting
+        run: mise run fmt:check
+
+      - name: Restore custom-gcl cache
+        uses: actions/cache@v6
+        with:
+          path: custom-gcl
+          key: custom-gcl-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.custom-gcl.yml', '.mise.toml') }}
+
+      - name: Lint
+        run: mise run lint
+
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+
+      - name: Run tests
+        run: mise run test
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.txt
+          fail_ci_if_error: false
+
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    needs:
+      - test
+      - validate
+    if: github.event_name == 'push'
+
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release-please
+        with:
+          config-file: .release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+    outputs:
+      release_created: ${{ steps.release-please.outputs.release_created }}
+      tag_name: ${{ steps.release-please.outputs.tag_name }}
+
+  goreleaser:
+    name: GoReleaser Build & Publish
+    runs-on: ubuntu-latest
+    needs:
+      - release-please
+      - test
+      - validate
+
+    if: >-
+      always() &&
+      needs.test.result == 'success' &&
+      needs.validate.result == 'success' &&
+      (
+        (github.event_name == 'push' && needs.release-please.outputs.release_created == 'true') ||
+        github.event_name == 'workflow_dispatch'
+      )
+
+    steps:
+      # A repair publishes an old tag with the current GoReleaser config, so a
+      # config fix on main can rescue a release that failed to publish.
+      - name: Checkout retry configuration
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v7
+
+      - name: Preserve retry configuration
+        if: github.event_name == 'workflow_dispatch'
+        run: cp .goreleaser.yaml "${RUNNER_TEMP}/goreleaser.yaml"
+
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag_name }}
+
+      # Go and GoReleaser at the versions pinned in .mise.toml, the same ones
+      # the snapshot build in build.yaml ran with.
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          install_args: go goreleaser
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.2
+
+      - name: Run GoReleaser
+        run: mise exec -- goreleaser release --clean --config "${CONFIG}"
+        env:
+          CONFIG: ${{ github.event_name == 'workflow_dispatch' && format('{0}/goreleaser.yaml', runner.temp) || '.goreleaser.yaml' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+  # The mock controller as a multi-arch container image, built from the same
+  # Dockerfile.mock the e2e suite uses. It is a job of its own, after
+  # GoReleaser, so a failed image build can never leave a release without its
+  # binaries; re-run the job, or dispatch the workflow with the tag, to repair.
+  mock-image:
+    name: Publish the unifi-mock image
+    runs-on: ubuntu-latest
+    needs:
+      - release-please
+      - goreleaser
+    if: >-
+      always() &&
+      needs.goreleaser.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/spechtlabs/unifi-mock
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag_name }}
+
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the GitHub container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.mock
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.TAG }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.title=unifi-mock
+            org.opencontainers.image.description=Mock UniFi controller for unifi-cli demos and tests
+            org.opencontainers.image.source=https://github.com/SpechtLabs/unifi-cli
+            org.opencontainers.image.version=${{ env.TAG }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.2
+
+      - name: Sign the image
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}

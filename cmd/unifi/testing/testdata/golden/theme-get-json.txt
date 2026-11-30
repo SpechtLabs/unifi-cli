@@ -1,0 +1,54 @@
+$ unifi theme get -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "name": "catppuccin",
+    "description": "Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "dracula",
+    "description": "Dracula's vivid night colors, with the Alucard palette on light terminals",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "gruvbox",
+    "description": "Retro groove with warm, earthy contrast",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "mono",
+    "description": "Greyscale for minimalists, state is told apart by lightness alone",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "nord",
+    "description": "Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "solarized",
+    "description": "Precision colors for machines and people, Solarized Dark and Light",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "tokyo-night",
+    "description": "The lights of downtown Tokyo at night, Tokyo Night Day on light terminals",
+    "builtin": true,
+    "current": false
+  },
+  {
+    "name": "unifi",
+    "description": "The default theme, modeled on the UniFi Network console",
+    "builtin": true,
+    "current": true
+  }
+]
+--- stderr ---

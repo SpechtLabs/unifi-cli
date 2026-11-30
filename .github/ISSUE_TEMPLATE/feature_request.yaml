@@ -1,0 +1,46 @@
+name: Feature request
+description: A command, flag, resource kind, or view that unifi-cli should have
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task behind the request, and how you solve it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should unifi-cli do?
+      description: If you have a command in mind, write it out in the `unifi <subject> <verb>` grammar, with the output you would expect.
+      placeholder: |
+        unifi clients reconnect <name>
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - A new subject or verb
+        - A resource kind for apply, diff, and export
+        - Dashboard, topology, or another view
+        - Themes and rendering
+        - Configuration, contexts, and login
+        - Agent plugin
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself

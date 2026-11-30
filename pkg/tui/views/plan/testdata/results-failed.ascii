@@ -1,0 +1,14 @@
+Site Default
+  ✓ created  Network "Cameras"
+  ✗ failed   Network "IoT"  (update)
+      The network "IoT" cannot be updated.
+      Caused by: The controller rejected the request (400 Bad Request): VLAN 21 is already in use.
+      • Compare the manifest with the current object from `unifi export networks`.
+      • Check that the API key belongs to an administrator with write access.
+  ✓ updated  WifiBroadcast "Nordlicht Guest"
+  ✓ deleted  PortForward "Minecraft"
+
+Site Lake House
+  nothing to change
+
+1 created, 1 updated, 1 deleted, 3 unchanged, 1 failed

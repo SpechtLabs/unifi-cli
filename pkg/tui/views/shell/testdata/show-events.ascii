@@ -1,0 +1,6 @@
+  WHEN  SEVERITY  CATEGORY  SUBJECT         MESSAGE
+1h ago  info      client    Guest Laptop    Guest Laptop connected to Nordlicht Guest on AP Living …
+2h ago  info      admin     Unknown Tablet  admin blocked Unknown Tablet.
+3h ago  critical  security  nas             Blocked a threat from 203.0.113.44 targeting nas (ET SC…
+6h ago  warning   device    Core Switch     Core Switch was disconnected for 42 seconds.
+1d ago  info      update    Core Switch     Firmware 7.3.83 is available for Core Switch.

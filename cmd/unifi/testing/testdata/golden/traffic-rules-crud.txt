@@ -1,0 +1,36 @@
+$ unifi traffic rules enable 'Kids bedtime'
+exit: 0
+--- stdout ---
+✓ Enabled the traffic rule "Kids bedtime".
+  ~ enabled: false → true
+--- stderr ---
+
+$ unifi traffic rules create 'Block gaming at night' --set action=BLOCK --set matching_target=INTERNET
+exit: 0
+--- stdout ---
+✓ Created the traffic rule "Block gaming at night".
+  → Inspect it with `unifi traffic rules describe "Block gaming at night"`.
+--- stderr ---
+
+$ unifi traffic rules get
+exit: 0
+--- stdout ---
+DESCRIPTION                ACTION  MATCHING      ENABLED
+Block gaming at night      BLOCK   INTERNET      yes
+Block social media on IoT  BLOCK   APP_CATEGORY  yes
+Kids bedtime               BLOCK   INTERNET      yes
+Limit guest bandwidth      ALLOW   INTERNET      yes
+--- stderr ---
+
+$ unifi traffic rules delete 'Block gaming at night' --yes
+exit: 0
+--- stdout ---
+✓ Deleted the traffic rule "Block gaming at night".
+--- stderr ---
+
+$ unifi traffic rules disable 'Kids bedtime'
+exit: 0
+--- stdout ---
+✓ Disabled the traffic rule "Kids bedtime".
+  ~ enabled: true → false
+--- stderr ---

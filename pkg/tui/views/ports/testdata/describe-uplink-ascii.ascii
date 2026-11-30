@@ -1,0 +1,14 @@
+Uplink UDM  port 17 of Core Switch  * up | uplink
+
+Port                                      Link
+Number          17                        Status     up
+Connector       SFP+                      Enabled    yes
+Profile         Trunk                     Speed      10 GbE
+Native network  Default                   Max speed  10 GbE
+Connected to    Dream Machine Pro Max     Duplex     full
+
+Power over Ethernet                       Traffic
+Capable         no                        Down       28.2 Mbps
+                                          Up         170 Mbps
+                                          Sent       2.2 TB
+                                          Received   4.4 TB

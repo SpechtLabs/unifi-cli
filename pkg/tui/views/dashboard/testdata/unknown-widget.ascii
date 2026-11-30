@@ -1,0 +1,9 @@
+ UniFi Network  home · Default                            updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline
+╭─ trafffic ────────────────────────────────────────────────── unknown widget ─╮ ╭─ Health ─────────────── 1 degraded ─╮
+│ ▲ "trafffic" is not a widget type.                                           │ │ ● Internet  Nordlicht Fiber         │
+│   → Did you mean "traffic"?                                                  │ │ ● WAN       1 gateway · 46 clients  │
+│   → Valid types: health, internet, isp, traffic, clients, top-clients,       │ │ ● LAN       3 switches · 22 clients │
+│     top-aps, air-view, devices, events, wans, poe, networks,                 │ │ ▲ WiFi      3 of 4 APs · 24 clients │
+│     wifi-experience, top-apps, ports, text.                                  │ │ ● VPN       1 client                │
+│   → List them with `unifi dashboard --list-widgets`.                         │ │                                     │
+╰──────────────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────╯

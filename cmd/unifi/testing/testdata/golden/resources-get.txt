@@ -1,0 +1,27 @@
+$ unifi resources get
+exit: 0
+--- stdout ---
+KIND                 COMMAND                  API       VERBS                                                      DESCRIPTION
+Network              unifi networks           official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs
+WifiBroadcast        unifi wifi               official  get, describe, create, set, edit, enable, disable, delete  WiFi networks (SSIDs)
+FirewallZone         unifi firewall zones     official  get, describe, create, set, edit, delete                   Firewall zones
+FirewallPolicy       unifi firewall policies  official  get, describe, create, set, edit, enable, disable, delete  Zone-based firewall policies
+ACLRule              unifi acls               official  get, describe, create, set, edit, enable, disable, delete  Switch ACL rules
+DNSPolicy            unifi dns                official  get, describe, create, set, edit, enable, disable, delete  Local DNS records and DNS policies
+TrafficMatchingList  unifi traffic lists      official  get, describe, create, set, edit, delete                   Port and IP address lists used by firewall policies
+Voucher              unifi vouchers           official  get, describe, create, set, edit, delete                   Hotspot vouchers
+FirewallGroup        unifi firewall groups    internal  get, describe, create, set, edit, delete                   Legacy firewall address and port groups
+PortProfile          unifi port-profiles      internal  get, describe, create, set, edit, delete                   Switch port profiles
+PortForward          unifi port-forwards      internal  get, describe, create, set, edit, enable, disable, delete  Port forwarding rules
+StaticRoute          unifi routes             internal  get, describe, create, set, edit, enable, disable, delete  Static routes
+Internet             unifi internet           internal  get, describe, create, set, edit, delete                   Internet (WAN) connections
+VPNServer            unifi vpn servers        internal  get, describe, create, set, edit, enable, disable, delete  VPN servers (WireGuard, OpenVPN, L2TP)
+VPNClient            unifi vpn clients        internal  get, describe, create, set, edit, enable, disable, delete  VPN client tunnels
+SiteToSiteVPN        unifi vpn site-to-site   internal  get, describe, create, set, edit, enable, disable, delete  Site-to-site VPN tunnels
+RadiusProfile        unifi radius             internal  get, describe, create, set, edit, delete                   RADIUS profiles
+DynamicDNS           unifi ddns               internal  get, describe, create, set, edit, delete                   Dynamic DNS
+TrafficRule          unifi traffic rules      internal  get, describe, create, set, edit, enable, disable, delete  Policy engine traffic rules
+TrafficRoute         unifi traffic routes     internal  get, describe, create, set, edit, enable, disable, delete  Policy engine traffic routes
+KnownClient          unifi known-clients      internal  get, describe, create, set, edit, delete                   Client records: aliases, fixed IPs and notes
+Setting              unifi settings           internal  get, describe, set, edit                                   Controller and site settings (management, updates, CyberSecure, high availability, ...)
+--- stderr ---

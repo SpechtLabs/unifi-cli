@@ -1,0 +1,6 @@
+$ unifi devices get --upgradable -o wide
+exit: 0
+--- stdout ---
+   NAME           TYPE    MODEL                IP            STATE   CLIENTS  UPTIME  VERSION  UPLINK           MAC                 CPU  MEMORY  TRAFFIC  UPDATE
+●  Office Switch  Switch  USW Flex 2.5G 8 PoE  192.168.99.3  Online        5  19d 7h  2.1.6 ↑  Core Switch #18  02:15:6d:00:01:03  6.1%     44%   654 GB  2.1.8
+--- stderr ---

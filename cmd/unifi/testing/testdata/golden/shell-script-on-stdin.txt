@@ -1,0 +1,28 @@
+$ unifi shell << 'EOF'
+conf t
+network IoT
+vlan 30
+end
+show networks
+EOF
+exit: 0
+--- stdout ---
+network "IoT"
+  ~ vlanId: 20 → 30
+✓ Network "IoT" updated.
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+IoT           30  GATEWAY     192.168.20.1/24  yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+6 networks
+--- stderr ---
+
+$ unifi networks get IoT
+exit: 0
+--- stdout ---
+NAME  VLAN  MANAGEMENT  SUBNET           ENABLED
+IoT     30  GATEWAY     192.168.20.1/24  yes
+--- stderr ---

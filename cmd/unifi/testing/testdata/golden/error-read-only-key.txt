@@ -1,0 +1,84 @@
+$ unifi --context readonly clients get --limit 3
+exit: 0
+--- stdout ---
+NAME             IP              CONNECTION    NETWORK  UPLINK           EXPERIENCE     DOWN        UP
+Apple TV         192.168.20.22   wired         IoT      Core Switch #7         100%  12 kbps    8 kbps
+Apple Watch      192.168.10.107  WiFi 2.4 GHz  Trusted  AP Living Room          94%   2 kbps    1 kbps
+Camera Backyard  192.168.20.33   wired         IoT      Core Switch #11        100%  36 kbps  2.6 Mbps
+--- stderr ---
+
+$ unifi --context readonly ports rename 'Core Switch' 8 Aquarium
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Port 8 of "Core Switch" could not be changed.
+
+  Advice:
+    • Check that your API key may change the network; read-only keys cannot.
+    • Check the port with `unifi ports get "Core Switch" 8`.
+    • Use an API key that belongs to an administrator with write access to the site.
+    • Run `unifi login` to switch to a different API key.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → Port 8 of device "Core Switch" cannot be updated.
+    → The API key is not allowed to do this.
+    → PUT /api/s/default/rest/device/608f48eefd3b6ad908064a0e returned HTTP 403:
+      api.err.NoPermission
+
+$ unifi --context readonly networks create Lab --vlan 50 --subnet 192.168.50.1/24
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "Lab" cannot be created.
+
+  Advice:
+    • Compare the manifest with an existing one from `unifi export networks`.
+    • Check that the API key belongs to an administrator with write access.
+    • Use an API key that belongs to an administrator with write access; keys of view-only
+      administrators can only read.
+    • Run `unifi login` to switch to a different API key.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The API key is not allowed to do this.
+    → POST /integration/v1/sites/e897c8c3-ca84-453e-a592-20616ab0e2c4/networks returned HTTP 403:
+      This API key belongs to a view-only administrator.
+
+$ unifi --context readonly devices restart 'AP Office' --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The device "AP Office" could not be restarted.
+
+  Advice:
+    • Check that your API key may change the network; read-only keys cannot.
+    • Use an API key that belongs to an administrator with write access; keys of view-only
+      administrators can only read.
+    • Run `unifi login` to switch to a different API key.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The action "restart" on device "AP Office" failed.
+    → The API key is not allowed to do this.
+    → POST
+      /integration/v1/sites/e897c8c3-ca84-453e-a592-20616ab0e2c4/devices/cb3489b1-0214-4063-ae91-8cc6b96baa55/actions
+      returned HTTP 403: This API key belongs to a view-only administrator.
+
+$ unifi --context readonly settings set mgmt --set led_enabled=false
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The setting "mgmt" cannot be updated.
+
+  Advice:
+    • Compare the manifest with the current object from `unifi export settings`.
+    • Check that the API key belongs to an administrator with write access.
+    • Use an API key that belongs to an administrator with write access to the site.
+    • Run `unifi login` to switch to a different API key.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The API key is not allowed to do this.
+    → PUT /api/s/default/rest/setting/mgmt/2b1c755cabbf843dc210f858 returned HTTP 403:
+      api.err.NoPermission

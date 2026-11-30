@@ -1,0 +1,50 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: mono
+description: Greyscale for minimalists, state is told apart by lightness alone
+border: square
+glyphs: unicode
+palette:
+  white: "#FFFFFF"
+  grey-95: "#F2F2F2"
+  grey-90: "#E4E4E4"
+  grey-80: "#CCCCCC"
+  grey-70: "#B3B3B3"
+  grey-60: "#9A9A9A"
+  grey-50: "#808080"
+  grey-45: "#737373"
+  grey-40: "#666666"
+  grey-35: "#595959"
+  grey-30: "#4D4D4D"
+  grey-20: "#333333"
+  grey-12: "#1F1F1F"
+  grey-6: "#0F0F0F"
+  black: "#000000"
+dark:
+  background: p:grey-6
+  surface: p:grey-12
+  border: p:grey-30
+  text: p:grey-95
+  muted: p:grey-70
+  subtle: p:grey-40
+  primary: p:white
+  secondary: p:grey-80
+  success: p:grey-90
+  warning: p:grey-70
+  danger: p:white
+  info: p:grey-80
+  series: ["p:white", "p:grey-60", "p:grey-90", "p:grey-50", "p:grey-80", "p:grey-45", "p:grey-70", "p:grey-95"]
+light:
+  background: p:white
+  surface: p:grey-95
+  border: p:grey-70
+  text: p:grey-6
+  muted: p:grey-35
+  subtle: p:grey-60
+  primary: p:black
+  secondary: p:grey-30
+  success: p:grey-20
+  warning: p:grey-40
+  danger: p:black
+  info: p:grey-30
+  series: ["p:black", "p:grey-40", "p:grey-20", "p:grey-50", "p:grey-30", "p:grey-45", "p:grey-12", "p:grey-35"]

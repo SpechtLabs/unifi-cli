@@ -1,0 +1,9 @@
+$ unifi events get --since 2h --severity warning
+exit: 0
+--- stdout ---
+      TIME  CATEGORY  MESSAGE                                                                                    SUBJECT
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+✗  58m ago  device    AP Garden was disconnected.                                                                AP Garden
+▲  59m ago  device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.                                 Garage Switch
+▲   1h ago  security  Detected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.168.20.55).   Vacuum
+--- stderr ---

@@ -1,0 +1,8 @@
+$ unifi prompt init tcsh
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no prompt integration for "tcsh".
+
+  Advice:
+    • Use one of: starship, oh-my-posh, zsh, bash, fish, powershell.

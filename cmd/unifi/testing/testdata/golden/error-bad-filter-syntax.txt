@@ -1,0 +1,20 @@
+$ unifi clients get --filter =x,,
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The filter could not be understood.
+
+  Advice:
+    • Write terms as field=value, separated by commas, for example
+      `unifi clients get --filter 'type=WIRELESS,signalDbm<-70'`.
+    • Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name,
+      network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type,
+      uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+    • Remove the doubled, leading or trailing separator (`,` or `&&`).
+    • Write a filter as comma-separated terms of the form `field<op>value`, for example
+      `--filter 'type=WIRELESS,name~phone,rxBytes>10MB'`.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The filter "=x,," is not valid: It contains an empty term.
+    → Invalid filter term "": It contains an empty term.

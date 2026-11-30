@@ -1,0 +1,64 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: tokyo-night
+description: The lights of downtown Tokyo at night, Tokyo Night Day on light terminals
+border: rounded
+glyphs: unicode
+palette:
+  night-bg: "#1A1B26"
+  night-bg-highlight: "#292E42"
+  night-terminal-black: "#414868"
+  night-fg: "#C0CAF5"
+  night-fg-dark: "#A9B1D6"
+  night-comment: "#565F89"
+  night-blue: "#7AA2F7"
+  night-cyan: "#7DCFFF"
+  night-magenta: "#BB9AF7"
+  night-green: "#9ECE6A"
+  night-yellow: "#E0AF68"
+  night-orange: "#FF9E64"
+  night-red: "#F7768E"
+  night-teal: "#1ABC9C"
+  day-bg: "#E1E2E7"
+  day-bg-highlight: "#C4C8DA"
+  day-border: "#A8AECB"
+  day-fg: "#1F2D5C"
+  day-fg-dark: "#4C5A8F"
+  day-comment: "#848CB5"
+  day-blue: "#2E7DE9"
+  day-blue-deep: "#2563C9"
+  day-cyan: "#007197"
+  day-magenta: "#9854F1"
+  day-green: "#587539"
+  day-yellow: "#8C6C3E"
+  day-orange: "#B15C00"
+  day-red: "#D81159"
+  day-teal: "#118C74"
+dark:
+  background: p:night-bg
+  surface: p:night-bg-highlight
+  border: p:night-terminal-black
+  text: p:night-fg
+  muted: p:night-fg-dark
+  subtle: p:night-comment
+  primary: p:night-blue
+  secondary: p:night-cyan
+  success: p:night-green
+  warning: p:night-yellow
+  danger: p:night-red
+  info: p:night-cyan
+  series: ["p:night-blue", "p:night-cyan", "p:night-magenta", "p:night-yellow", "p:night-green", "p:night-red", "p:night-teal", "p:night-orange"]
+light:
+  background: p:day-bg
+  surface: p:day-bg-highlight
+  border: p:day-border
+  text: p:day-fg
+  muted: p:day-fg-dark
+  subtle: p:day-comment
+  primary: p:day-blue-deep
+  secondary: p:day-cyan
+  success: p:day-green
+  warning: p:day-orange
+  danger: p:day-red
+  info: p:day-cyan
+  series: ["p:day-blue-deep", "p:day-cyan", "p:day-magenta", "p:day-orange", "p:day-green", "p:day-red", "p:day-teal", "p:day-yellow"]

@@ -1,0 +1,47 @@
+$ unifi settings describe ips -o json
+exit: 0
+--- stdout ---
+{
+  "apiVersion": "network.unifi.specht-labs.de/v1alpha1",
+  "kind": "Setting",
+  "metadata": {
+    "name": "ips",
+    "site": "Default",
+    "id": "3037189bd650542310253c67"
+  },
+  "spec": {
+    "ad_blocking_configurations": [
+      {
+        "network_id": "9a36e596ad646581136e9386"
+      }
+    ],
+    "ad_blocking_enabled": true,
+    "dns_filtering": false,
+    "enabled_categories": [
+      "emerging-malware",
+      "emerging-exploit",
+      "emerging-scan",
+      "botcc",
+      "tor",
+      "ciarmy",
+      "dshield"
+    ],
+    "enabled_networks": [
+      "47f09706e3175ba54b0c7a2b",
+      "c95ad3589154acb95728d54d",
+      "9a36e596ad646581136e9386"
+    ],
+    "honeypot_enabled": false,
+    "ips_mode": "ips",
+    "key": "ips",
+    "memory_optimized": false,
+    "suppression": {
+      "alerts": [],
+      "whitelist": []
+    }
+  },
+  "status": {
+    "site_id": "e897c8c3ca84453e65922061"
+  }
+}
+--- stderr ---

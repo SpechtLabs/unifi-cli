@@ -1,0 +1,9 @@
+# Build context for Dockerfile.mock: only the Go sources it compiles.
+*
+!go.mod
+!go.sum
+!api
+!pkg
+!cmd/unifi-mock
+**/*_test.go
+**/testdata

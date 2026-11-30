@@ -1,0 +1,97 @@
+$ unifi login --local --address http://controller.test --api-key demo-api-key --name second --site 'Lake House'
+exit: 0
+--- stdout ---
+✓ Signed in. The context "second" is ready.
+
+Controller       http://controller.test
+Site             Lake House
+Account          second (local)
+API key          stored in the memory credential store
+Current context  second
+
+● Next steps
+  → unifi clients get   list the clients on the network
+  → unifi dashboard     watch the network live
+  → unifi ctx get       list and switch contexts
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME    ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud   demo     cloud  udm-cloud   Default
+   home    local    local  udm         Default
+   lake    local    local  udm         Lake House
+→  second  second   local  second      Lake House
+--- stderr ---
+
+$ unifi login --local --address http://controller.test --api-key wrong-key --name third
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The sign-in to the controller at "http://controller.test/proxy/network" failed.
+
+  Advice:
+    • Check that the key was created on this console under Settings → Control Plane → Integrations.
+    • A Site Manager API key from https://unifi.ui.com is a cloud key: sign in with `unifi login`
+      without `--local`.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The controller's application information cannot be read.
+    → The controller rejected the API key.
+    → GET /integration/v1/info returned HTTP 401: Unauthorized
+
+$ unifi login --cloud-address http://controller.test/cloud --api-key-stdin --console 'Dream Machine Pro Max' --name via-cloud --no-switch << 'EOF'
+demo-api-key
+EOF
+exit: 0
+--- stdout ---
+✓ Signed in. The context "via-cloud" is ready.
+
+Console          Dream Machine Pro Max
+Site             Default
+Account          via-cloud (cloud)
+API key          stored in the memory credential store
+Current context  unchanged
+
+● Next steps
+  → unifi clients get   list the clients on the network
+  → unifi dashboard     watch the network live
+  → unifi ctx get       list and switch contexts
+--- stderr ---
+
+$ unifi login --local
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi login --local` needs the controller's address, and no terminal is attached to ask for it.
+
+  Advice:
+    • Pass `--address <url>`, for example `--address https://unifi.local` or
+      `--address https://192.168.1.1`.
+
+$ unifi login
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi login` needs an API key, and no terminal is attached to ask for it.
+
+  Advice:
+    • Pass the key on standard input with `--api-key-stdin`, for example
+      `unifi login --api-key-stdin < key.txt`.
+    • Or set the UNIFI_API_KEY environment variable.
+    • Or pass `--api-key <key>`; note that other users of this machine can see command-line
+      arguments.
+    • Run `unifi login` on a terminal for the guided sign-in.
+
+$ unifi ctx get -o wide
+exit: 0
+--- stdout ---
+   NAME       ACCOUNT    TYPE   CONTROLLER  SITE
+   cloud      demo       cloud  udm-cloud   Default
+   home       local      local  udm         Default
+   lake       local      local  udm         Lake House
+→  second     second     local  second      Lake House
+   via-cloud  via-cloud  cloud  via-cloud   Default
+--- stderr ---

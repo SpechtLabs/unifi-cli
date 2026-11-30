@@ -1,0 +1,9 @@
+$ unifi ports poe 'Core Switch' 9 maybe
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "maybe" is not a PoE action.
+
+  Advice:
+    • Use `on` (or `auto`), `off` or `cycle`.
+    • Other PoE modes are set with `unifi ports set <device> <port> --poe passthrough|24v`.

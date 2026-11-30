@@ -1,0 +1,41 @@
+$ unifi networks create --help
+exit: 0
+--- stdout ---
+Create a network from flags, from a file, or from both.
+
+`--set path=value` sets any field; address nested fields with dots. Values
+are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list.
+`-f` reads a manifest or a bare spec (`-f -` reads standard input); flags
+are applied on top of it. With a manifest that carries metadata.name, the
+name argument can be left out.
+
+The quickest way to a valid spec is an existing object:
+`unifi networks get <name> --output yaml`.
+
+Usage:
+  unifi networks create <name> [flags]
+
+Examples:
+  unifi networks create IoT --vlan 20 --subnet 192.168.20.1/24
+  unifi networks create IoT -f networks.yaml
+  unifi networks create IoT -f - < spec.yaml
+
+Flags:
+      --enabled             whether the network is enabled
+  -f, --file file           read the object from a manifest or spec file; - reads standard input
+      --gateway string      IPv4 address of the gateway inside the subnet
+  -h, --help                help for create
+      --internet            whether the network may reach the internet
+      --isolated            whether the network is isolated from the other networks
+      --management string   who manages the network: GATEWAY, SWITCH, UNMANAGED
+      --set path=value      set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like [a,b] work
+      --subnet string       gateway address and prefix length in CIDR notation, such as 192.168.20.1/24
+      --vlan int            VLAN ID (1 to 4094)
+
+Global Flags:
+      --color-scheme string   color scheme: auto, dark or light
+      --context string        context to use instead of the current one
+  -o, --output string         output format: text, wide, json, yaml
+  -s, --site string           site to act on instead of the context's default site
+      --theme string          theme to render with instead of the configured one
+--- stderr ---

@@ -1,0 +1,9 @@
+$ unifi clients get --filter camera
+exit: 0
+--- stdout ---
+NAME               IP             CONNECTION  NETWORK  UPLINK            EXPERIENCE     DOWN        UP
+Camera Backyard    192.168.20.33  wired       IoT      Core Switch #11         100%  36 kbps  2.6 Mbps
+Camera Driveway    192.168.20.32  wired       IoT      Core Switch #10         100%  41 kbps  3.1 Mbps
+Camera Front Door  192.168.20.31  wired       IoT      Core Switch #9          100%  38 kbps  2.8 Mbps
+Camera Garage      192.168.20.35  wired       IoT      Garage Switch #2        100%  33 kbps  2.3 Mbps
+--- stderr ---

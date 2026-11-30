@@ -1,0 +1,61 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: gruvbox
+description: Retro groove with warm, earthy contrast
+border: rounded
+glyphs: unicode
+palette:
+  dark-bg: "#282828"
+  dark-bg1: "#3C3836"
+  dark-bg3: "#665C54"
+  dark-bg4: "#7C6F64"
+  dark-fg: "#EBDBB2"
+  dark-fg4: "#A89984"
+  bright-red: "#FB4934"
+  bright-green: "#B8BB26"
+  bright-yellow: "#FABD2F"
+  bright-blue: "#83A598"
+  bright-purple: "#D3869B"
+  bright-aqua: "#8EC07C"
+  bright-orange: "#FE8019"
+  light-bg: "#FBF1C7"
+  light-bg1: "#EBDBB2"
+  light-bg3: "#BDAE93"
+  light-bg4: "#A89984"
+  light-fg: "#3C3836"
+  light-fg3: "#665C54"
+  faded-red: "#9D0006"
+  faded-green: "#79740E"
+  faded-yellow: "#B57614"
+  faded-blue: "#076678"
+  faded-purple: "#8F3F71"
+  faded-aqua: "#427B58"
+  faded-orange: "#AF3A03"
+dark:
+  background: p:dark-bg
+  surface: p:dark-bg1
+  border: p:dark-bg3
+  text: p:dark-fg
+  muted: p:dark-fg4
+  subtle: p:dark-bg4
+  primary: p:bright-orange
+  secondary: p:bright-aqua
+  success: p:bright-green
+  warning: p:bright-yellow
+  danger: p:bright-red
+  info: p:bright-blue
+  series: ["p:bright-orange", "p:bright-aqua", "p:bright-purple", "p:bright-yellow", "p:bright-green", "p:bright-red", "p:bright-blue", "p:dark-fg4"]
+light:
+  background: p:light-bg
+  surface: p:light-bg1
+  border: p:light-bg3
+  text: p:light-fg
+  muted: p:light-fg3
+  subtle: p:light-bg4
+  primary: p:faded-orange
+  secondary: p:faded-aqua
+  success: p:faded-green
+  warning: p:faded-yellow
+  danger: p:faded-red
+  info: p:faded-blue
+  series: ["p:faded-orange", "p:faded-aqua", "p:faded-purple", "p:faded-yellow", "p:faded-green", "p:faded-red", "p:faded-blue", "p:light-fg3"]

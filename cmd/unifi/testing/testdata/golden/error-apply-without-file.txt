@@ -1,0 +1,9 @@
+$ unifi apply
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No manifests were given.
+
+  Advice:
+    • Pass a file or a directory with `-f <path>`.
+    • Pass `-f -` to read manifests from standard input.

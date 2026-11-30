@@ -1,0 +1,13 @@
+$ unifi clients get --filter 'experience<90'
+exit: 0
+--- stdout ---
+NAME                IP              CONNECTION    NETWORK  UPLINK           EXPERIENCE      DOWN       UP
+Dishwasher          192.168.20.64   WiFi 2.4 GHz  IoT      AP Hallway Mesh         88%     0 bps    0 bps
+Kindle              192.168.10.108  WiFi 2.4 GHz  Trusted  AP Hallway Mesh         89%     0 bps    0 bps
+Oven                192.168.20.66   WiFi 2.4 GHz  IoT      AP Hallway Mesh         87%     0 bps    0 bps
+Pixel-8a            192.168.30.22   WiFi 5 GHz    Guest    AP Hallway Mesh         83%  220 kbps  31 kbps
+Shelly Plug Dryer   192.168.20.61   WiFi 2.4 GHz  IoT      AP Hallway Mesh         84%     0 bps   1 kbps
+Shelly Plug Washer  192.168.20.60   WiFi 2.4 GHz  IoT      AP Hallway Mesh         86%     0 bps   1 kbps
+Smart Meter Reader  192.168.20.65   WiFi 2.4 GHz  IoT      AP Living Room          79%     0 bps   2 kbps
+Weather Station     192.168.20.62   WiFi 2.4 GHz  IoT      AP Living Room          71%     0 bps   1 kbps
+--- stderr ---

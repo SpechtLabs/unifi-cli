@@ -1,0 +1,42 @@
+$ unifi networks create -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Workshop
+spec:
+  vlanId: 60
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.60.1
+    prefixLength: 24
+EOF
+exit: 0
+--- stdout ---
+✓ Created the network "Workshop".
+  → Inspect it with `unifi networks describe Workshop`.
+--- stderr ---
+
+$ unifi networks describe Workshop
+exit: 0
+--- stdout ---
+Workshop   Network 
+
+Site                             Default
+ID                               3f6dedbc-1c28-4e43-a0f7-6733246824c9
+
+Spec
+cellularBackupEnabled            false
+enabled                          true
+internetAccessEnabled            true
+ipv4Configuration.hostIpAddress  192.168.60.1
+ipv4Configuration.prefixLength   24
+isolationEnabled                 false
+management                       GATEWAY
+mdnsForwardingEnabled            false
+vlanId                           60
+
+Status
+metadata.configurable            true
+metadata.origin                  USER_DEFINED
+--- stderr ---

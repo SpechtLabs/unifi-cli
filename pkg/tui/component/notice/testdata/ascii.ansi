@@ -1,0 +1,13 @@
+[38;2;240;56;59mx[m [1;38;2;240;56;59mThe controller at https://192.168.1.1 could not be[m
+  [1;38;2;240;56;59mreached.[m
+
+  [1;38;2;158;162;171mAdvice:[m
+    [38;2;85;89;99m-[m [38;2;244;245;246mCheck the controller URL with `unifi context get`.[m
+    [38;2;85;89;99m-[m [38;2;244;245;246mMake sure this machine is on the same network as the[m
+      [38;2;244;245;246mcontroller, or connected to it through a VPN.[m
+
+  [1;38;2;158;162;171mCaused by:[m
+    [38;2;85;89;99m>[m [38;2;158;162;171mThe request to list the sites failed.[m
+    [38;2;85;89;99m>[m [38;2;158;162;171mGet[m
+      [38;2;158;162;171m"https://192.168.1.1/proxy/network/integration/v1/sites":[m
+      [38;2;158;162;171mdial tcp 192.168.1.1:443: i/o timeout[m

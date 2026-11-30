@@ -1,0 +1,6 @@
+[38;2;240;56;59m✗[m [1;38;2;240;56;59mThe device is offline.[m
+
+  [1;38;2;158;162;171mAdvice:[m
+    [38;2;85;89;99m•[m [38;2;244;245;246mCheck its uplink.[m
+
+  [38;2;85;89;99m→[m [38;2;158;162;171mSee `unifi device describe`.[m

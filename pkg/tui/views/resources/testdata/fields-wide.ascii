@@ -1,0 +1,9 @@
+Automatic updates
+
+SETTING                 VALUE                         FIELD
+Device auto-update      yes                           mgmt.auto_upgrade
+Device update hour      3                             mgmt.auto_upgrade_hour
+Controller auto-update  no                            super_mgmt.auto_upgrade
+Release channel         release                       super_mgmt.update_channel
+Categories              emerging-malware, botcc, tor  ips.enabled_categories
+Peer                    -                             shadow_mode.peer_mac

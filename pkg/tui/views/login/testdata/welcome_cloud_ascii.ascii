@@ -1,0 +1,6 @@
+unifi  Sign in to your UniFi network
+
+* You need a Site Manager API key.
+  1. Open https://unifi.ui.com and sign in with your UI account.
+  2. Go to Settings > API Keys (https://unifi.ui.com/settings/api-keys).
+  3. Create an API key and copy it. It is shown only once.

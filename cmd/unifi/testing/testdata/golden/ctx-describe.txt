@@ -1,0 +1,25 @@
+$ unifi ctx describe
+exit: 0
+--- stdout ---
+home  ● current  ● reachable
+
+Context
+Name           home
+Default site   Default
+
+Account
+Name           local
+Type           local (API key of the controller, direct connection)
+API key        stored in the memory credential store
+
+Controller
+Name           udm
+Address        http://controller.test
+TLS            verified with the system's certificate authorities
+
+Connectivity
+Status         reachable
+UniFi Network  10.0.160
+Sites          Default (default)
+               Lake House
+--- stderr ---

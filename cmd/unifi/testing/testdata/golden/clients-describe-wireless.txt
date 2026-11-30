@@ -1,0 +1,32 @@
+$ unifi clients describe 'Galaxy S25'
+exit: 0
+--- stdout ---
+Galaxy S25  ● Online
+
+Identity
+Hostname      Galaxy-S25
+MAC           02:21:80:d8:f3:37
+Vendor        Samsung
+Guest         no
+
+Network
+IP            192.168.10.106
+Network       Trusted
+VLAN          10
+Connected     5h ago
+
+Connection
+Type          WiFi 5 GHz
+Access point  AP Hallway Mesh
+SSID          Nordlicht
+Band          5 GHz
+Channel       44
+Signal        -64 dBm
+Experience    91%
+
+Traffic
+Download      1.1 Mbps
+Upload        96 kbps
+Downloaded    17.8 GB
+Uploaded      2.6 GB
+--- stderr ---

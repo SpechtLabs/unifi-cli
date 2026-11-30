@@ -1,0 +1,23 @@
+$ unifi vouchers create Party --set timeLimitMinutes=600
+exit: 0
+--- stdout ---
+✓ Created the voucher "Party".
+  → Inspect it with `unifi vouchers describe Party`.
+--- stderr ---
+
+$ unifi vouchers get
+exit: 0
+--- stdout ---
+NAME              CODE        MINUTES  GUESTS  EXPIRED
+Babysitter        7720316495      480       1  no
+Craftsman         1853097264      240       1  yes
+Party             5305665139      600       -  no
+Weekend guests 1  4861409510     2880       1  no
+Weekend guests 2  0937215648     2880       1  no
+--- stderr ---
+
+$ unifi vouchers delete Craftsman --yes
+exit: 0
+--- stdout ---
+✓ Deleted the voucher "Craftsman".
+--- stderr ---

@@ -1,0 +1,8 @@
+$ unifi --context lake devices get
+exit: 0
+--- stdout ---
+   NAME                TYPE     MODEL           IP             STATE   CLIENTS  UPTIME  VERSION  UPLINK
+●  Lake House Gateway  Gateway  UCG Ultra       192.168.50.1   Online        0     87d  4.1.13   -
+●  Lake House Switch   Switch   USW Lite 8 PoE  192.168.50.2   Online        3     87d  7.2.123  Lake House Gateway #1
+●  AP Lake House       AP       U6+             192.168.50.11  Online        3     87d  6.6.77   Lake House Switch #1
+--- stderr ---

@@ -1,0 +1,6 @@
+Core Switch
+PORT  NAME            STATUS     VLAN     PROFILE  SPEED  POE         CONNECTED TO
+   1  Uplink UDM      connected  Default  All      1 GbE  -           Dream Machine Pro Max
+   2  AP Living Room  connected  Default  All      1 GbE  auto 9.8 W  AP Living Room
+   3  NAS             connected  Trusted  Trusted  1 GbE  off         nas
+   4  Office Desk     connected  Trusted  Trusted  1 GbE  off         workstation

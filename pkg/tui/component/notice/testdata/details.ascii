@@ -1,0 +1,4 @@
+✓ Applied 3 changes.
+  2 networks updated
+  1 firewall rule created
+  → Review them with `unifi network get`.

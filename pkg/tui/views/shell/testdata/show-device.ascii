@@ -1,0 +1,12 @@
+Core Switch
+Model     USW Lite 8 PoE
+State     Online
+Address   192.168.1.2
+MAC       02:15:6d:00:00:02
+Firmware  7.2.123 (7.3.83 available, `upgrade` installs it)
+Uptime    4d
+Load      CPU 6.2%, memory 32%
+Clients   2
+Traffic   down 61.3 Mbps, up 9.2 Mbps
+Uplink    Dream Machine Pro Max port 2, 1 GbE
+Ports     8 total, 4 up, 1 disabled, PoE 9.8 W

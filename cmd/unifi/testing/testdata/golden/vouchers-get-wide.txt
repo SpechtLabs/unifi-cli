@@ -1,0 +1,9 @@
+$ unifi vouchers get -o wide
+exit: 0
+--- stdout ---
+NAME              CODE        MINUTES  GUESTS  EXPIRED  ID
+Babysitter        7720316495      480       1  no       c7ce0a08-082b-4b40-a87a-d0abe333d738
+Craftsman         1853097264      240       1  yes      c1bd6871-7ab2-4ccb-a644-b7090c56ea00
+Weekend guests 1  4861409510     2880       1  no       1f33c95e-807e-4b2b-a32a-0395ccee2923
+Weekend guests 2  0937215648     2880       1  no       dac4cca0-d3bc-4d2e-a372-0920ef7115c6
+--- stderr ---

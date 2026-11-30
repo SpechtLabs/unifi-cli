@@ -1,0 +1,9 @@
+$ unifi clients get --theme vaporwave
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Theme "vaporwave" does not exist.
+
+  Advice:
+    • List the available themes with `unifi theme get`.
+    • Create it as vaporwave.yaml in your themes directory.

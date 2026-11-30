@@ -1,0 +1,48 @@
+$ COLUMNS=120 unifi --context lake topology --clients
+exit: 0
+--- stdout ---
+                                              ╭──────────────────────────────╮
+                                              │ ● Seeblick DSL           WAN │
+                                              │   WAN 198.51.100.23 · active │
+                                              ╰───────────────┬──────────────╯
+                                                              │
+                                                             WAN
+                                                    ↓ 32 kbps ↑ 2.1 Mbps
+                                                              │
+                                                ╭─────────────┴────────────╮
+                                                │ ● Lake House Gateway  GW │
+                                                │   UCG Ultra              │
+                                                │   192.168.50.1           │
+                                                ╰─────────────┬────────────╯
+                                                              │
+                                                       1 GbE · port 1
+                                                    ↓ 32 kbps ↑ 2.1 Mbps
+                                                              │
+                                               ╭──────────────┴─────────────╮
+                                               │ ● Lake House Switch     SW │
+                                               │   USW Lite 8 PoE           │
+                                               │   192.168.50.2 · 3 clients │
+                                               ╰──────────────┬─────────────╯
+                                                ╭─────────────┴─────────────╮
+                                         1 GbE · port 1                     │
+                                        ↓ 1 kbps ↑ 3 kbps         ↓ 31 kbps ↑ 2.1 Mbps
+                                                │                           │
+                                 ╭──────────────┴──────────────╮    ╭───────┴──────╮
+                                 │ ● AP Lake House          AP │    │ 3 clients    │
+                                 │   U6+                       │    │ Camera Jetty │
+                                 │   192.168.50.11 · 3 clients │    │ Heat Pump    │
+                                 ╰──────────────┬──────────────╯    │ TV           │
+                                                │                   ╰──────────────╯
+                                                │
+                                                ≈
+                                        ↓ 1 kbps ↑ 3 kbps
+                                                ┆
+                                      ╭─────────┴─────────╮
+                                      │ 3 clients         │
+                                      │ Sonos Lake House  │
+                                      │ Thermostat        │
+                                      │ Water Leak Sensor │
+                                      ╰───────────────────╯
+
+3 devices  ·  6 clients  ·  ── wired  ·  ┄┄ wireless  ·  ↓↑ current traffic
+--- stderr ---

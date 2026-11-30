@@ -1,0 +1,29 @@
+$ unifi clients describe NAS
+exit: 0
+--- stdout ---
+NAS  ● Online
+
+Identity
+Hostname    nas
+MAC         02:df:25:61:cc:b4
+Vendor      Synology
+Guest       no
+
+Network
+IP          192.168.40.10
+Network     Servers
+VLAN        40
+Connected   41d ago
+
+Connection
+Type        wired
+Switch      Core Switch
+Port        NAS (#26)
+Experience  100%
+
+Traffic
+Download    38.4 Mbps
+Upload      4.2 Mbps
+Downloaded  1.8 TB
+Uploaded    912 GB
+--- stderr ---

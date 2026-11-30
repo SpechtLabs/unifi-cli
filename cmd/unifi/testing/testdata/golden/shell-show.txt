@@ -1,0 +1,38 @@
+$ unifi shell -c 'show interfaces '\''Core Switch'\'''
+exit: 0
+--- stdout ---
+Core Switch  USW Pro Max 24 PoE 192.168.99.2
+ 1   3   5   7   9  11    13  15  17  19  21  23      25 
+ ▄   ▄   ▂   ▄   ▂ϟ  ▂ϟ    ▄   □   ▆ϟ  ▆   ▂   ×       █↑
+ ▄   ▂   ▄   □   ▂ϟ  ▂ϟ    □   □   ▆ϟ  □   □   □       █ 
+ 2   4   6   8  10  12    14  16  18  20  22  24      26 
+
+█ 10G  ▆ 2.5G  ▄ 1G  ▂ 100M  □ down  × disabled  ϟ PoE  ↑ uplink
+PORT  NAME               STATUS      VLAN     PROFILE     SPEED  POE          CONNECTED TO
+   1  Home Assistant     connected   Servers  All         1 GbE  auto         Home Assistant
+   2  Proxmox Node 1     connected   Servers  All         1 GbE  auto         Proxmox Node 1
+   3  Proxmox Node 2     connected   Servers  All         1 GbE  auto         Proxmox Node 2
+   4  Printer            connected   Trusted  Trusted    100 FE  auto         Printer
+   5  Hue Bridge         connected   IoT      IoT        100 FE  auto         Hue Bridge
+   6  TV Living Room     connected   IoT      IoT         1 GbE  auto         TV Living Room
+   7  Apple TV           connected   IoT      IoT         1 GbE  auto         Apple TV
+   8  Port 8             notconnect  Default  All          auto  auto         -
+   9  Camera Front Door  connected   IoT      IoT        100 FE  auto 4.1 W   Camera Front Door
+  10  Camera Driveway    connected   IoT      IoT        100 FE  auto 5.3 W   Camera Driveway
+  11  Camera Backyard    connected   IoT      IoT        100 FE  auto 3.9 W   Camera Backyard
+  12  Intercom           connected   IoT      IoT        100 FE  auto 2.8 W   Intercom
+  13  Garage Switch      connected   Default  Trunk       1 GbE  auto         Garage Switch
+  14  Port 14            notconnect  Default  All          auto  auto         -
+  15  Port 15            notconnect  Default  All          auto  auto         -
+  16  Port 16            notconnect  Default  All          auto  auto         -
+  17  AP Living Room     connected   Default  Trunk     2.5 GbE  auto 14.2 W  AP Living Room
+  18  Office Switch      connected   Default  Trunk     2.5 GbE  auto 38.5 W  Office Switch
+  19  Gaming PC          connected   Trusted  Trusted   2.5 GbE  auto         Gaming PC
+  20  Port 20            notconnect  Default  All          auto  auto         -
+  21  Solar Inverter     connected   IoT      IoT        100 FE  auto         Solar Inverter
+  22  Port 22            notconnect  Default  All          auto  auto         -
+  23  Spare              disabled    Default  Disabled     auto  auto         -
+  24  Port 24            notconnect  Default  All          auto  auto         -
+  25  Uplink UDM         connected   Default  Trunk      10 GbE  -            -
+  26  NAS                connected   Servers  All        10 GbE  -            NAS
+--- stderr ---

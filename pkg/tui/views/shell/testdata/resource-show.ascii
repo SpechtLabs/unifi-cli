@@ -1,0 +1,17 @@
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+  site: Default
+spec:
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    subnet: 192.168.20.0/24
+  isolationEnabled: true
+  management: GATEWAY
+  name: IoT
+  vlanId: 30
+
+network "IoT"
+  ~ vlanId: 20 → 30

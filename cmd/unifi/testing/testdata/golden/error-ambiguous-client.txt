@@ -1,0 +1,9 @@
+$ unifi clients describe Camera
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "Camera" matches 4 clients.
+
+  Advice:
+    • Use the full name or the MAC address to pick one.
+    • Matches: Camera Front Door, Camera Driveway, Camera Backyard, Camera Garage.

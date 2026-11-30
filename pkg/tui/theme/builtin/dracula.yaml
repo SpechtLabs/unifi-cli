@@ -1,0 +1,59 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: dracula
+description: Dracula's vivid night colors, with the Alucard palette on light terminals
+border: rounded
+glyphs: unicode
+palette:
+  background: "#282A36"
+  current-line: "#44475A"
+  foreground: "#F8F8F2"
+  comment: "#6272A4"
+  comment-bright: "#A3ADD0"
+  cyan: "#8BE9FD"
+  green: "#50FA7B"
+  orange: "#FFB86C"
+  pink: "#FF79C6"
+  purple: "#BD93F9"
+  red: "#FF5555"
+  yellow: "#F1FA8C"
+  alucard-background: "#FFFBEB"
+  alucard-surface: "#ECE7D3"
+  alucard-selection: "#CFCFDE"
+  alucard-foreground: "#1F1F1F"
+  alucard-comment: "#6C664B"
+  alucard-cyan: "#036A96"
+  alucard-green: "#14710A"
+  alucard-orange: "#A34D14"
+  alucard-pink: "#A3144D"
+  alucard-purple: "#644AC9"
+  alucard-red: "#CB3A2A"
+  alucard-yellow: "#846E15"
+dark:
+  background: p:background
+  surface: p:current-line
+  border: p:comment
+  text: p:foreground
+  muted: p:comment-bright
+  subtle: p:comment
+  primary: p:purple
+  secondary: p:cyan
+  success: p:green
+  warning: p:orange
+  danger: p:red
+  info: p:cyan
+  series: ["p:purple", "p:cyan", "p:pink", "p:orange", "p:green", "p:red", "p:yellow", "p:comment-bright"]
+light:
+  background: p:alucard-background
+  surface: p:alucard-surface
+  border: "#BDB8A4"
+  text: p:alucard-foreground
+  muted: p:alucard-comment
+  subtle: "#A29C85"
+  primary: p:alucard-purple
+  secondary: p:alucard-cyan
+  success: p:alucard-green
+  warning: p:alucard-orange
+  danger: p:alucard-red
+  info: p:alucard-cyan
+  series: ["p:alucard-purple", "p:alucard-cyan", "p:alucard-pink", "p:alucard-orange", "p:alucard-green", "p:alucard-red", "p:alucard-yellow", "p:alucard-comment"]

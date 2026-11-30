@@ -1,0 +1,3 @@
+✓ Adopted "USW Pro 24 PoE".
+  → Follow its progress with `unifi device get`.
+  → Rename it with `unifi device set`.

@@ -1,0 +1,9 @@
+$ unifi events get --since yesterday-ish
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "yesterday-ish" is neither a duration nor a point in time.
+
+  Advice:
+    • Give a duration to look back, such as `30m`, `2h` or `7d`.
+    • Or give a timestamp such as `2026-03-01T08:00:00Z` or a date such as `2026-03-01`.

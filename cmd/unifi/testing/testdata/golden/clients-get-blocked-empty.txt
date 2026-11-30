@@ -1,0 +1,6 @@
+$ unifi clients get --blocked
+exit: 0
+--- stdout ---
+NAME                IP  CONNECTION  NETWORK  UPLINK  EXPERIENCE  DOWN  UP
+Unknown ESP Device  -   blocked     -        -                -     -   -
+--- stderr ---

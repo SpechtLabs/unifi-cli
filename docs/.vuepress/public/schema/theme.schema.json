@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unifi-cli.specht-labs.de/schema/theme.schema.json",
+  "$defs": {
+    "TokenDefinition": {
+      "properties": {
+        "background": {
+          "type": "string",
+          "description": "Terminal background the scheme is designed for, as #RRGGBB or p:\u003cname\u003e. It is only painted where a component needs an explicit fill."
+        },
+        "surface": {
+          "type": "string",
+          "description": "Fill of raised elements such as selected rows, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "border": {
+          "type": "string",
+          "description": "Color of borders and rules, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "text": {
+          "type": "string",
+          "description": "Primary text color, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "muted": {
+          "type": "string",
+          "description": "Color of secondary text such as labels and headers, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "subtle": {
+          "type": "string",
+          "description": "Color of the least important marks such as placeholders, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "primary": {
+          "type": "string",
+          "description": "Brand and accent color, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "secondary": {
+          "type": "string",
+          "description": "Second accent color, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "success": {
+          "type": "string",
+          "description": "Color of healthy state, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "warning": {
+          "type": "string",
+          "description": "Color of degraded state, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "danger": {
+          "type": "string",
+          "description": "Color of failed state, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "info": {
+          "type": "string",
+          "description": "Color of neutral highlights, as #RRGGBB or p:\u003cname\u003e."
+        },
+        "series": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Ordered colors of chart series, each as #RRGGBB or p:\u003cname\u003e."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    }
+  },
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "description": "File format version: unifi.specht-labs.de/v1alpha1."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "Theme"
+      ],
+      "description": "Always Theme."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the theme. Defaults to the file name without its extension."
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line description shown by unifi theme get."
+    },
+    "extends": {
+      "type": "string",
+      "description": "Theme whose values this theme inherits: a built-in theme or another file in the themes directory. Only what is set here overrides it."
+    },
+    "palette": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object",
+      "description": "Named colors as #RRGGBB. Tokens reference them as p:\u003cname\u003e."
+    },
+    "border": {
+      "type": "string",
+      "enum": [
+        "rounded",
+        "square",
+        "thick",
+        "double",
+        "ascii"
+      ],
+      "description": "Border style of panels."
+    },
+    "glyphs": {
+      "type": "string",
+      "enum": [
+        "unicode",
+        "ascii"
+      ],
+      "description": "Glyph set for marks, arrows and charts. ascii suits terminals and fonts without Unicode symbols."
+    },
+    "dark": {
+      "$ref": "#/$defs/TokenDefinition",
+      "description": "Tokens for terminals with a dark background."
+    },
+    "light": {
+      "$ref": "#/$defs/TokenDefinition",
+      "description": "Tokens for terminals with a light background."
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "title": "unifi-cli theme",
+  "description": "A unifi-cli theme: a palette and the semantic tokens for dark and light terminals."
+}

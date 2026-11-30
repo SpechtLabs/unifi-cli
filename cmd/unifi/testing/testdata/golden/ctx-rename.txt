@@ -1,0 +1,39 @@
+$ unifi ctx rename home house
+exit: 0
+--- stdout ---
+✓ Renamed the context "home" to "house".
+--- stderr ---
+
+$ unifi ctx current
+exit: 0
+--- stdout ---
+house
+--- stderr ---
+
+$ unifi ctx rename house lake
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ A context named "lake" already exists.
+
+  Advice:
+    • Choose another name, or delete the existing context first with `unifi ctx delete`.
+
+$ unifi ctx rename nowhere somewhere
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Context "nowhere" does not exist.
+
+  Advice:
+    • List your contexts with `unifi ctx get`.
+    • Known contexts: cloud, house, lake.
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud  demo     cloud  udm-cloud   Default
+→  house  local    local  udm         Default
+   lake   local    local  udm         Lake House
+--- stderr ---

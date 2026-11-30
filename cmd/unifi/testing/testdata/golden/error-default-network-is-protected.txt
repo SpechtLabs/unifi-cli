@@ -1,0 +1,101 @@
+$ unifi networks delete Default --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "Default" cannot be deleted: the controller needs it to exist.
+
+  Advice:
+    • Change it instead with `unifi networks set Default --set <path>=<value>`.
+    • Disable or repurpose it if it is in the way; `unifi networks describe Default` shows its
+      fields.
+
+$ unifi diff -f - --prune << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 2
+--- stdout ---
+Site Default
+  + create  Network "Lab"
+      + enabled: true
+      + ipv4Configuration.hostIpAddress: 192.168.50.1
+      + ipv4Configuration.prefixLength: 24
+      + management: GATEWAY
+      + vlanId: 50
+  ~ update  Network "IoT"
+      ~ vlanId: 20 → 21
+  - delete  Network "Management"
+  - delete  Network "Servers"
+  - delete  Network "Guest"
+  - delete  Network "Trusted"
+
+1 to create, 1 to update, 4 to delete
+--- stderr ---
+
+$ unifi apply -f - --prune --yes << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  ✓ created  Network "Lab"
+  ✓ updated  Network "IoT"
+  ✓ deleted  Network "Management"
+  ✓ deleted  Network "Servers"
+  ✓ deleted  Network "Guest"
+  ✓ deleted  Network "Trusted"
+
+1 created, 1 updated, 4 deleted
+--- stderr ---
+Site Default
+  + create  Network "Lab"
+  ~ update  Network "IoT"
+      ~ vlanId: 20 → 21
+  - delete  Network "Management"
+  - delete  Network "Servers"
+  - delete  Network "Guest"
+  - delete  Network "Trusted"
+
+1 to create, 1 to update, 4 to delete
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
+Default     1  GATEWAY     192.168.1.1/24   yes
+IoT        21  GATEWAY     192.168.20.1/24  yes
+Lab        50  GATEWAY     192.168.50.1/24  yes
+--- stderr ---

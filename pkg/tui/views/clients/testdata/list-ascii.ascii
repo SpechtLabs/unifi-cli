@@ -1,0 +1,7 @@
+NAME                     IP             CONNECTION    NETWORK    UPLINK           EXPERIENCE       DOWN        UP
+NAS                      192.168.30.10  wired         Servers    Core Switch #26        100%  38.4 Mbps  4.2 Mbps
+Living Room Apple TV 4K  192.168.20.42  WiFi 5 GHz    IoT        AP Living Room          97%  24.6 Mbps  310 kbps
+Weather Station          192.168.20.61  WiFi 2.4 GHz  IoT        AP Hallway Mesh         46%     2 kbps    6 kbps
+Pixel 9 Pro (WireGuard)  192.168.90.2   VPN           WireGuard  -                         -   1.2 Mbps   90 kbps
+Unknown ESP Device       -              blocked       IoT        -                         -          -         -
+Kindle                   192.168.10.77  WiFi 5 GHz    Trusted    AP Office                 -          -         -

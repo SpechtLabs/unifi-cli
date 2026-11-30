@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unifi-cli.specht-labs.de/schema/config.schema.json",
+  "$defs": {
+    "Account": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the account in this file."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "cloud",
+            "local"
+          ],
+          "description": "cloud: a UI account with a Site Manager API key. local: an API key created on one controller."
+        },
+        "email": {
+          "type": "string",
+          "description": "E-mail address of the UI account, informational."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ]
+    },
+    "Context": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the context."
+        },
+        "account": {
+          "type": "string",
+          "description": "Account to authenticate with."
+        },
+        "controller": {
+          "type": "string",
+          "description": "Controller to talk to."
+        },
+        "site": {
+          "type": "string",
+          "description": "Default site. Empty selects the controller's only site, or the one named Default."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "account",
+        "controller"
+      ]
+    },
+    "Controller": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the controller in this file."
+        },
+        "address": {
+          "type": "string",
+          "description": "URL of the controller on the local network, such as https://unifi.local. Used by local accounts."
+        },
+        "consoleId": {
+          "type": "string",
+          "description": "Console identifier at unifi.ui.com. Used by cloud accounts."
+        },
+        "cloudAddress": {
+          "type": "string",
+          "description": "Overrides the Site Manager API URL (https://api.ui.com). Only needed for testing."
+        },
+        "insecureSkipTlsVerify": {
+          "type": "boolean",
+          "description": "Skip TLS certificate verification. Consoles ship with a self-signed certificate; prefer caFile where possible."
+        },
+        "caFile": {
+          "type": "string",
+          "description": "PEM file with the certificate authority or self-signed certificate of the controller."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "Dashboard": {
+      "properties": {
+        "refresh": {
+          "type": "string",
+          "description": "Interval between refreshes as a Go duration such as 5s."
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/DashboardRow"
+          },
+          "type": "array",
+          "description": "Rows of widgets from top to bottom."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "DashboardRow": {
+      "properties": {
+        "height": {
+          "type": "integer",
+          "description": "Row height in terminal lines. 0 lets the widgets choose."
+        },
+        "widgets": {
+          "items": {
+            "$ref": "#/$defs/Widget"
+          },
+          "type": "array",
+          "description": "Widgets from left to right."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "widgets"
+      ]
+    },
+    "Log": {
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "description": "Minimum level written to the log file."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Preferences": {
+      "properties": {
+        "theme": {
+          "type": "string",
+          "description": "Theme name: a built-in theme or \u003cname\u003e.yaml in the themes directory."
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "description": "Theme variant. auto detects the terminal background."
+        },
+        "glyphs": {
+          "type": "string",
+          "enum": [
+            "unicode",
+            "ascii"
+          ],
+          "description": "Overrides the theme's glyph set."
+        },
+        "output": {
+          "type": "string",
+          "enum": [
+            "text",
+            "wide",
+            "json",
+            "yaml"
+          ],
+          "description": "Default output format."
+        },
+        "dashboard": {
+          "$ref": "#/$defs/Dashboard",
+          "description": "Layout of the dashboard."
+        },
+        "log": {
+          "$ref": "#/$defs/Log",
+          "description": "Application log settings."
+        },
+        "telemetry": {
+          "$ref": "#/$defs/Telemetry",
+          "description": "OpenTelemetry tracing of API calls. Off unless an endpoint is set."
+        },
+        "prompt": {
+          "$ref": "#/$defs/Prompt",
+          "description": "Shell prompt segment printed by unifi prompt."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Prompt": {
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "Template of the prompt segment with the placeholders {context}, {site}, {controller} and {account}."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Telemetry": {
+      "properties": {
+        "otlpEndpoint": {
+          "type": "string",
+          "description": "OTLP/HTTP endpoint for traces, such as http://localhost:4318. Tracing is off while empty."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Widget": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Widget type. List the available types with unifi dashboard --list-widgets."
+        },
+        "title": {
+          "type": "string",
+          "description": "Overrides the widget's title."
+        },
+        "span": {
+          "type": "integer",
+          "description": "Share of the row width relative to the other widgets in the row. Defaults to 1."
+        },
+        "options": {
+          "type": "object",
+          "description": "Widget-specific settings, such as limit."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type"
+      ]
+    }
+  },
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "enum": [
+        "unifi.specht-labs.de/v1alpha1"
+      ],
+      "description": "File format version."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "Config"
+      ],
+      "description": "Always Config."
+    },
+    "currentContext": {
+      "type": "string",
+      "description": "Name of the context commands use when --context is not given."
+    },
+    "accounts": {
+      "items": {
+        "$ref": "#/$defs/Account"
+      },
+      "type": "array",
+      "description": "Identities unifi-cli can authenticate as. Secrets are kept in the OS keychain, never in this file."
+    },
+    "controllers": {
+      "items": {
+        "$ref": "#/$defs/Controller"
+      },
+      "type": "array",
+      "description": "UniFi consoles and self-hosted controllers."
+    },
+    "contexts": {
+      "items": {
+        "$ref": "#/$defs/Context"
+      },
+      "type": "array",
+      "description": "Named combinations of an account, a controller and a default site."
+    },
+    "preferences": {
+      "$ref": "#/$defs/Preferences",
+      "description": "Presentation and behavior preferences."
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind"
+  ],
+  "title": "unifi-cli configuration",
+  "description": "Configuration of unifi-cli: accounts, controllers, contexts and preferences."
+}

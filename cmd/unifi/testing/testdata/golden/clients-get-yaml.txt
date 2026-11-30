@@ -1,0 +1,46 @@
+$ unifi clients get --wired --limit 2 -o yaml
+exit: 0
+--- stdout ---
+- id: 7700f315-7ddc-41f4-a661-8e52dcdec555
+  name: Apple TV
+  hostname: apple-tv
+  mac: 02:3a:12:de:92:e7
+  ip: 192.168.20.22
+  type: WIRED
+  vendor: Apple
+  network: IoT
+  vlan: 20
+  connectedAt: 2026-03-06T00:30:00Z
+  uplinkDeviceMac: 02:15:6d:00:01:02
+  uplinkDeviceName: Core Switch
+  uplinkPortIdx: 7
+  experience: 100
+  txBytes: 238000000000
+  rxBytes: 4100000000
+  txRateBps: 12000
+  rxRateBps: 8000
+  guest: false
+  blocked: false
+  online: true
+- id: e8c31ac0-2784-43b2-a568-7a6d763be4ea
+  name: Camera Backyard
+  hostname: cam-backyard
+  mac: 02:8d:fe:23:1d:44
+  ip: 192.168.20.33
+  type: WIRED
+  vendor: Reolink
+  network: IoT
+  vlan: 20
+  connectedAt: 2026-02-12T20:30:00Z
+  uplinkDeviceMac: 02:15:6d:00:01:02
+  uplinkDeviceName: Core Switch
+  uplinkPortIdx: 11
+  experience: 100
+  txBytes: 1900000000
+  rxBytes: 139000000000
+  txRateBps: 36000
+  rxRateBps: 2600000
+  guest: false
+  blocked: false
+  online: true
+--- stderr ---

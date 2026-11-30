@@ -1,0 +1,4 @@
+[38;2;57;204;100m✓[m [1;38;2;57;204;100mApplied 3 changes.[m
+  [38;2;244;245;246m2 networks updated[m
+  [38;2;244;245;246m1 firewall rule created[m
+  [38;2;85;89;99m→[m [38;2;158;162;171mReview them with `unifi network get`.[m

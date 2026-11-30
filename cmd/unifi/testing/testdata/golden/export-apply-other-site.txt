@@ -1,0 +1,53 @@
+$ unifi export networks   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi diff -f - --site 'Lake House' < (standard output of the export above)
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "Default" refers to the firewall zone "83fb8986-b5e5-4354-a8c7-745af28fc1b8" in
+  "zoneId", which site "Lake House" does not have.
+
+  Advice:
+    • Manifests reference other objects by their controller ID, so they are not portable across
+      sites or controllers yet.
+    • Replace the ID in "zoneId" with one of site "Lake House"; list them with
+      `unifi firewall zones get --output wide`.
+    • Apply the manifest to the site it was exported from.
+
+$ unifi export networks   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi apply -f - --site 'Lake House' < (standard output of the export above)
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The network "Default" refers to the firewall zone "83fb8986-b5e5-4354-a8c7-745af28fc1b8" in
+  "zoneId", which site "Lake House" does not have.
+
+  Advice:
+    • Manifests reference other objects by their controller ID, so they are not portable across
+      sites or controllers yet.
+    • Replace the ID in "zoneId" with one of site "Lake House"; list them with
+      `unifi firewall zones get --output wide`.
+    • Apply the manifest to the site it was exported from.
+
+$ unifi networks get --site 'Lake House'
+exit: 0
+--- stdout ---
+NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
+Default     1  GATEWAY     192.168.50.1/24  yes
+Guest      30  GATEWAY     192.168.53.1/24  yes
+--- stderr ---

@@ -1,0 +1,15 @@
+lab  ○ not checked
+
+Context
+Name          lab
+Default site  -
+
+Account
+Name          lab
+Type          local (API key of the controller, direct connection)
+API key       stored in the file credential store
+
+Controller
+Name          lab
+Address       https://192.168.1.1
+TLS           certificate is not verified

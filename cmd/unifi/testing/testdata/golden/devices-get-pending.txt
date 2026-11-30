@@ -1,0 +1,6 @@
+$ unifi devices get --pending
+exit: 0
+--- stdout ---
+   NAME           TYPE    MODEL          IP            STATE    CLIENTS  UPTIME  VERSION  UPLINK
+▲  USW Flex Mini  Switch  USW Flex Mini  192.168.1.47  Pending        -       -  2.1.2    -
+--- stderr ---

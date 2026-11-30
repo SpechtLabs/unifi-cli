@@ -1,0 +1,13 @@
+$ unifi config get
+exit: 0
+--- stdout ---
+KEY                     VALUE      DESCRIPTION
+theme                   unifi      Theme to render with
+colorScheme             auto       Theme variant: auto detects the terminal background
+output                  text       Default output format
+glyphs                  -          Glyph set overriding the theme's; empty lets the theme decide
+log.level               info       Minimum level written to the log file
+telemetry.otlpEndpoint  -          OTLP/HTTP endpoint for traces; empty turns tracing off
+prompt.format           {context}  Prompt segment template: {context}, {site}, {controller}, {account}
+dashboard.refresh       5s         Interval between dashboard refreshes, such as 5s
+--- stderr ---

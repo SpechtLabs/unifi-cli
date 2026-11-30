@@ -1,0 +1,30 @@
+$ unifi ports rename 'Core Switch' 8 Aquarium
+exit: 0
+--- stdout ---
+✓ Renamed port 8 on Core Switch to "Aquarium".
+--- stderr ---
+
+$ unifi ports get 'Core Switch' Aquarium
+exit: 0
+--- stdout ---
+Aquarium  port 8 of Core Switch  ○ down
+
+Port                                        Link
+Number          8                           Status     down
+Connector       RJ45                        Enabled    yes
+Profile         All                         Speed      -
+Native network  Default                     Max speed  1 GbE
+Connected to    -                           Duplex     -
+
+Power over Ethernet                         Traffic
+Capable         yes                         Down       0 bps
+Mode            auto                        Up         0 bps
+Delivering      nothing                     Sent       0 B
+                                            Received   0 B
+--- stderr ---
+
+$ unifi ports rename 'Core Switch' Aquarium 'Port 8'
+exit: 0
+--- stdout ---
+✓ Renamed port 8 on Core Switch to "Port 8".
+--- stderr ---

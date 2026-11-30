@@ -1,0 +1,4 @@
+KIND         COMMAND              API       VERBS                                                      DESCRIPTION
+Network      unifi networks       official  get, describe, create, set, edit, enable, disable, delete  Networks and VLANs
+PortProfile  unifi port-profiles  internal  get, describe, create, set, edit, delete                   Switch port profiles
+Setting      unifi settings       internal  get, describe, set, edit                                   Controller and site settings (management, updates, CyberSecure, high availability, ...)

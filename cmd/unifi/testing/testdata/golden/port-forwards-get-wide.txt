@@ -1,0 +1,8 @@
+$ unifi port-forwards get -o wide
+exit: 0
+--- stdout ---
+NAME                      PROTOCOL  WAN PORT  FORWARD TO     PORT   ENABLED  ID
+HTTPS to reverse proxy    tcp       443       192.168.40.11  443    yes      8c1f1c83e43a63f24e46db4c
+Minecraft                 tcp_udp   25565     192.168.40.30  25565  no       148d32a8d12a05eb049fbf99
+WireGuard to Proxmox lab  udp       51821     192.168.40.12  51820  yes      6d3032548956c40f8d1db2a0
+--- stderr ---

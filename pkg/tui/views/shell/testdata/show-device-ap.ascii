@@ -1,0 +1,16 @@
+AP Living Room
+Model     U7 Pro
+State     Online
+Address   192.168.1.3
+MAC       02:15:6d:00:00:03
+Firmware  8.0.49
+Uptime    4d
+Load      CPU 9.8%, memory 42%
+Clients   2
+Traffic   down 820 kbps, up 4.1 Mbps
+Uplink    Core Switch port 2, 1 GbE
+
+Radios
+BAND    CHANNEL   WIDTH   POWER  CLIENTS  UTILIZATION
+2.4GHz        6  20 MHz  17 dBm        1          34%
+5GHz         44  80 MHz  23 dBm        1          11%

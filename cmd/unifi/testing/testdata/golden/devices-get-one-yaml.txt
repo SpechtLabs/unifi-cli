@@ -1,0 +1,53 @@
+$ unifi devices get 'AP Office' -o yaml
+exit: 0
+--- stdout ---
+id: cb3489b1-0214-4063-ae91-8cc6b96baa55
+legacyId: cb3489b10214e0638e918cc6
+name: AP Office
+model: U7 Pro Max
+type: ap
+mac: 02:15:6d:00:01:12
+ip: 192.168.99.12
+state: ONLINE
+version: 8.0.62
+upgradable: false
+uptimeSeconds: 1666800
+cpuPercent: 8.4
+memoryPercent: 45.1
+clients: 4
+txBytes: 95300000000
+rxBytes: 23770000000
+txRateBps: 7296000
+rxRateBps: 1494000
+uplink:
+  deviceMac: 02:15:6d:00:01:03
+  deviceName: Office Switch
+  portIdx: 2
+  wireless: false
+  speedMbps: 2500
+radios:
+  - band: 2.4GHz
+    channel: 1
+    channelWidthMHz: 20
+    txPowerDbm: 16
+    clients: 1
+    utilizationPercent: 22
+    interferencePercent: 14
+    satisfaction: 96
+  - band: 5GHz
+    channel: 149
+    channelWidthMHz: 80
+    txPowerDbm: 24
+    clients: 2
+    utilizationPercent: 11
+    interferencePercent: 3
+    satisfaction: 98
+  - band: 6GHz
+    channel: 101
+    channelWidthMHz: 160
+    txPowerDbm: 24
+    clients: 1
+    utilizationPercent: 3
+    interferencePercent: 1
+    satisfaction: 99
+--- stderr ---

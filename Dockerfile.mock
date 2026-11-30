@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+
+# The mock UniFi Network controller of unifi-cli: a stateful fake of a UniFi OS
+# console for demos, documentation and end-to-end tests.
+#
+#   docker build -f Dockerfile.mock -t unifi-mock .
+#   docker run --rm -p 8443:8443 unifi-mock --deterministic
+
+# Keep the Go version in lockstep with .mise.toml and go.mod.
+FROM golang:1.27.4-alpine AS build
+
+WORKDIR /src
+
+COPY go.mod go.sum ./
+COPY api ./api
+COPY pkg ./pkg
+COPY cmd/unifi-mock ./cmd/unifi-mock
+
+# Only the modules unifi-mock imports are downloaded; the cache mounts keep
+# them and the build cache between builds.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/unifi-mock ./cmd/unifi-mock
+
+# Static, shell-less and non-root (UID 65532).
+FROM gcr.io/distroless/static-debian12:nonroot
+
+COPY --from=build /out/unifi-mock /usr/local/bin/unifi-mock
+
+USER nonroot:nonroot
+EXPOSE 8443
+
+# The image has no shell or curl, so the binary probes itself.
+HEALTHCHECK --interval=5s --timeout=3s --start-period=2s --retries=5 \
+    CMD ["/usr/local/bin/unifi-mock", "--healthcheck"]
+
+ENTRYPOINT ["/usr/local/bin/unifi-mock"]
+CMD ["--listen", ":8443"]

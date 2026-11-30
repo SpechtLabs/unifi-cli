@@ -1,0 +1,51 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: solarized
+description: Precision colors for machines and people, Solarized Dark and Light
+border: rounded
+glyphs: unicode
+palette:
+  base03: "#002B36"
+  base02: "#073642"
+  base01: "#586E75"
+  base00: "#657B83"
+  base0: "#839496"
+  base1: "#93A1A1"
+  base2: "#EEE8D5"
+  base3: "#FDF6E3"
+  yellow: "#B58900"
+  orange: "#CB4B16"
+  red: "#DC322F"
+  magenta: "#D33682"
+  violet: "#6C71C4"
+  blue: "#268BD2"
+  cyan: "#2AA198"
+  green: "#859900"
+dark:
+  background: p:base03
+  surface: p:base02
+  border: p:base01
+  text: p:base2
+  muted: p:base1
+  subtle: p:base01
+  primary: p:blue
+  secondary: p:cyan
+  success: p:green
+  warning: p:yellow
+  danger: p:red
+  info: p:blue
+  series: ["p:blue", "p:cyan", "p:violet", "p:yellow", "p:green", "p:magenta", "p:orange", "p:base1"]
+light:
+  background: p:base3
+  surface: p:base2
+  border: "#C9C2AC"
+  text: p:base03
+  muted: p:base01
+  subtle: p:base1
+  primary: "#1B6FA8"
+  secondary: "#1C7A73"
+  success: "#5F6E00"
+  warning: "#8A6800"
+  danger: "#C02A27"
+  info: "#1B6FA8"
+  series: ["#1B6FA8", "#1C7A73", "p:violet", "#8A6800", "#5F6E00", "#B82A6E", "#B5420F", "p:base01"]

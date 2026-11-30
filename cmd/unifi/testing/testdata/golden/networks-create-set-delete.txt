@@ -1,0 +1,118 @@
+$ unifi networks create Lab --vlan 50 --subnet 192.168.50.1/24
+exit: 0
+--- stdout ---
+✓ Created the network "Lab".
+  → Inspect it with `unifi networks describe Lab`.
+--- stderr ---
+
+$ unifi networks get Lab -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+  site: Default
+  id: 3f6dedbc-1c28-4e43-a0f7-6733246824c9
+spec:
+  cellularBackupEnabled: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  name: Lab
+  vlanId: 50
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+--- stderr ---
+
+$ unifi networks set Lab --vlan 51 --dry-run
+exit: 0
+--- stdout ---
+● Would update the network "Lab" (dry run):
+  ~ vlanId: 50 → 51
+--- stderr ---
+
+$ unifi networks set Lab --vlan 51 --set isolationEnabled=true
+exit: 0
+--- stdout ---
+✓ Updated the network "Lab".
+  ~ isolationEnabled: false → true
+  ~ vlanId: 50 → 51
+--- stderr ---
+
+$ unifi networks set Lab --vlan 51
+exit: 0
+--- stdout ---
+● Nothing to change: the network "Lab" already has these values.
+--- stderr ---
+
+$ unifi networks disable Lab
+exit: 0
+--- stdout ---
+✓ Disabled the network "Lab".
+  ~ enabled: true → false
+--- stderr ---
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Lab           51  GATEWAY     192.168.50.1/24  no
+Management    99  GATEWAY     192.168.99.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---
+
+$ unifi networks enable Lab
+exit: 0
+--- stdout ---
+✓ Enabled the network "Lab".
+  ~ enabled: false → true
+--- stderr ---
+
+$ unifi networks delete Lab
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ unifi networks delete Lab --yes
+exit: 0
+--- stdout ---
+✓ Deleted the network "Lab".
+--- stderr ---
+
+$ unifi networks delete Lab --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no network "Lab" on site "Default".
+
+  Advice:
+    • List the networks with `unifi networks get`.
+    • Create it with `unifi networks create Lab`.
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---

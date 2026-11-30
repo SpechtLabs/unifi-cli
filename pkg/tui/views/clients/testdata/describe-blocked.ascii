@@ -1,0 +1,27 @@
+Unknown ESP Device  ✗ Blocked
+
+Identity
+Hostname      -
+MAC           02:aa:00:00:00:05
+Vendor        Espressif
+Guest         no
+
+Network
+IP            -
+Network       IoT
+VLAN          -
+Connected     -
+
+Connection
+Type          blocked
+Access point  -
+SSID          -
+Band          2.4 GHz
+Channel       -
+Signal        -
+
+Traffic
+Download      0 bps
+Upload        0 bps
+Downloaded    0 B
+Uploaded      0 B

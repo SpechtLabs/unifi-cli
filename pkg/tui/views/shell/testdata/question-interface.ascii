@@ -1,0 +1,14 @@
+  description  Name the port
+  name         Name the port
+  poe          Power over Ethernet
+  shutdown     Disable the port
+  profile      Assign a port profile
+  switchport   Switching settings
+  no           Negate a command
+  show         Show the port; or any exec-mode show command
+  exit         Go up one mode; leave the shell from exec mode
+  end          Return to exec mode
+  quit         Leave the shell
+  logout       Leave the shell
+  help         Explain how the shell works
+  do           Run an exec-mode command without leaving this mode

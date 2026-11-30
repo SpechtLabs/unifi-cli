@@ -1,0 +1,9 @@
+$ unifi dashboard --watch
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi dashboard --watch` needs a terminal, but the input or the output is redirected.
+
+  Advice:
+    • Run `unifi dashboard` without `--watch` to draw a single frame, which works in pipes and
+      scripts.

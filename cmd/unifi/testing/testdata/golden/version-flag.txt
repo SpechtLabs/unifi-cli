@@ -1,0 +1,5 @@
+$ unifi --version
+exit: 0
+--- stdout ---
+unifi 0.0.0-test
+--- stderr ---

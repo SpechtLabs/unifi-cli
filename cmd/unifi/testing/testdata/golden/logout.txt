@@ -1,0 +1,57 @@
+$ unifi logout
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ unifi logout --yes
+exit: 0
+--- stdout ---
+✓ Signed out of the context "home".
+  → No context is selected now: pick one with `unifi ctx use`, or sign in with `unifi login`.
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+  NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+  cloud  demo     cloud  udm-cloud   Default
+  lake   local    local  udm         Lake House
+--- stderr ---
+
+$ unifi logout nowhere --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Context "nowhere" does not exist.
+
+  Advice:
+    • List your contexts with `unifi ctx get`.
+
+$ unifi logout --all --yes
+exit: 0
+--- stdout ---
+✓ Signed out of all 2 contexts.
+  → Removed the API key of the account "demo" from the credential store.
+  → Removed the API key of the account "local" from the credential store.
+  → No context is selected now: pick one with `unifi ctx use`, or sign in with `unifi login`.
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+No contexts yet. Sign in with `unifi login` to create the first one.
+--- stderr ---
+
+$ unifi logout --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No context is selected, so there is nothing to sign out of.
+
+  Advice:
+    • Name the context: `unifi logout <context>`; list them with `unifi ctx get`.
+    • Or sign out of everything with `unifi logout --all`.

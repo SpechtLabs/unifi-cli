@@ -1,0 +1,26 @@
+$ unifi ctx describe cloud
+exit: 0
+--- stdout ---
+cloud  ● reachable
+
+Context
+Name           cloud
+Default site   Default
+
+Account
+Name           demo
+Type           cloud (Site Manager API key, through unifi.ui.com)
+E-mail         demo@example.com
+API key        stored in the memory credential store
+
+Controller
+Name           udm-cloud
+Console ID     demo-console-home
+Cloud address  http://controller.test/cloud
+
+Connectivity
+Status         reachable
+UniFi Network  10.0.160
+Sites          Default (default)
+               Lake House
+--- stderr ---

@@ -1,0 +1,8 @@
+$ unifi traffic rules get
+exit: 0
+--- stdout ---
+DESCRIPTION                ACTION  MATCHING      ENABLED
+Block social media on IoT  BLOCK   APP_CATEGORY  yes
+Kids bedtime               BLOCK   INTERNET      no
+Limit guest bandwidth      ALLOW   INTERNET      yes
+--- stderr ---

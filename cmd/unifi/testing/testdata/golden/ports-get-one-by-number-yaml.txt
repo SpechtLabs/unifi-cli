@@ -1,0 +1,24 @@
+$ unifi ports get 'Core Switch' 17 -o yaml
+exit: 0
+--- stdout ---
+idx: 17
+name: AP Living Room
+up: true
+enabled: true
+connector: RJ45
+speedMbps: 2500
+maxSpeedMbps: 2500
+fullDuplex: true
+poeCapable: true
+poeMode: auto
+poeActive: true
+poeWatts: 14.22
+profile: Trunk
+nativeNetwork: Default
+uplink: false
+txBytes: 299910000000
+rxBytes: 24532000000
+txRateBps: 19149000
+rxRateBps: 1275000
+connectedTo: AP Living Room
+--- stderr ---

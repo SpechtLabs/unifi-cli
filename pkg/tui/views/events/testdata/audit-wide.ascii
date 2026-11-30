@@ -1,0 +1,3 @@
+      TIME  WHEN                 ACTOR  MESSAGE                                                        SUBJECT  KEY
+●  35m ago  2026-03-14 19:55:00  admin  admin signed in from 192.168.10.20.                            admin    EVT_AD_Login
+●   2d ago  2026-03-12 18:30:00  admin  admin updated firewall/policies "Reject Cameras to Internet".  -        EVT_AD_ConfigChanged

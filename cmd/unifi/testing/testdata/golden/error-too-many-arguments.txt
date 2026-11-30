@@ -1,0 +1,8 @@
+$ unifi version please
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi version` takes no arguments, so "please" is not understood.
+
+  Advice:
+    • Run `unifi version --help` to see its usage and examples.

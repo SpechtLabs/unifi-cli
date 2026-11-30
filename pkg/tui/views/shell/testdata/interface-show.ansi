@@ -1,0 +1,10 @@
+[1;38;2;71;151;255mCore Switch port 3 (NAS)[m
+[38;2;158;162;171mStatus        [m  [38;2;240;56;59mdisabled[m
+[38;2;158;162;171mAdmin state   [m  [38;2;240;56;59mshutdown[m
+[38;2;158;162;171mLink          [m  [38;2;244;245;246m1 GbE full-duplex, max 1 GbE, RJ45[m
+[38;2;158;162;171mProfile       [m  [38;2;244;245;246mTrusted[m
+[38;2;158;162;171mNative network[m  [38;2;244;245;246mTrusted[m
+[38;2;158;162;171mPoE           [m  [38;2;244;245;246moff[m
+[38;2;158;162;171mConnected to  [m  [38;2;244;245;246mnas[m
+[38;2;158;162;171mInput rate    [m  [38;2;244;245;246m48.6 Mbps, 301 GB total[m
+[38;2;158;162;171mOutput rate   [m  [38;2;244;245;246m2.3 Mbps, 96.2 GB total[m

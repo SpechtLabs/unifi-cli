@@ -1,0 +1,9 @@
+$ unifi clients gte
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "gte" is not a command of `unifi clients`.
+
+  Advice:
+    • Did you mean `unifi clients get`?
+    • Run `unifi clients --help` to list the available commands.

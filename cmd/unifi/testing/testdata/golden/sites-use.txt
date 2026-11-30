@@ -1,0 +1,38 @@
+$ unifi sites use lakehouse
+exit: 0
+--- stdout ---
+✓ The context "home" now uses the site "Lake House" by default.
+--- stderr ---
+
+$ unifi sites get
+exit: 0
+--- stdout ---
+   NAME        REFERENCE  ID
+   Default     default    e897c8c3-ca84-453e-a592-20616ab0e2c4
+→  Lake House  lakehouse  cf32427a-02f8-426a-a56c-8494938d0a08
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud  demo     cloud  udm-cloud   Default
+→  home   local    local  udm         Lake House
+   lake   local    local  udm         Lake House
+--- stderr ---
+
+$ unifi sites use default --context lake
+exit: 0
+--- stdout ---
+✓ The context "lake" now uses the site "Default" by default.
+--- stderr ---
+
+$ unifi sites use 'Mars Base'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The site "Mars Base" does not exist on this controller.
+
+  Advice:
+    • Available sites: Default, Lake House.
+    • List them with `unifi sites get`.

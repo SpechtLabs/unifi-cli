@@ -1,0 +1,4 @@
+NAME             TYPE      SECURITY       NETWORK   ENABLED
+Nordlicht        STANDARD  WPA3_PERSONAL  SPECIFIC  yes
+Nordlicht Guest  STANDARD  OPEN           SPECIFIC  yes
+2 WiFi networks

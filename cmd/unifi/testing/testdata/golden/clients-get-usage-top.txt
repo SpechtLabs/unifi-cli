@@ -1,0 +1,10 @@
+$ unifi clients get --sort usage --limit 5
+exit: 0
+--- stdout ---
+NAME            IP             CONNECTION  NETWORK  UPLINK            EXPERIENCE       DOWN        UP
+NAS             192.168.40.10  wired       Servers  Core Switch #26         100%  38.4 Mbps  4.2 Mbps
+Proxmox Node 1  192.168.40.11  wired       Servers  Core Switch #2          100%   5.2 Mbps  3.9 Mbps
+TV Living Room  192.168.20.21  wired       IoT      Core Switch #6          100%  24.6 Mbps  310 kbps
+Gaming PC       192.168.10.30  wired       Trusted  Core Switch #19         100%  61.5 Mbps  2.4 Mbps
+Workstation     192.168.10.20  wired       Trusted  Office Switch #1        100%   8.9 Mbps  1.7 Mbps
+--- stderr ---

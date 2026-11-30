@@ -1,0 +1,14 @@
+Office Switch  port 10 of Core Switch  * up
+
+Port                                        Link
+Number          10                          Status     up
+Connector       RJ45                        Enabled    yes
+Profile         Trunk                       Speed      2.5 GbE
+Native network  Default                     Max speed  2.5 GbE
+Connected to    Office Switch               Duplex     full
+
+Power over Ethernet                         Traffic
+Capable         yes                         Down       12 Mbps
+Mode            auto                        Up         3.1 Mbps
+Delivering      38.5 W                      Sent       451 GB
+                                            Received   75.2 GB

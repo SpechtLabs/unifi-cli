@@ -1,0 +1,63 @@
+name: Contract Tests
+
+# Runs the contract suite against a real UniFi Network controller, to catch
+# the day the controller's API stops matching what the mock controller and the
+# client assume. Nightly, because a new controller release is what breaks it,
+# not a commit here.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  # Where the `real` profile of docker-compose.yaml publishes the controller.
+  UNIFI_CONTRACT_URL: ${{ vars.UNIFI_CONTRACT_URL || 'https://localhost:8444' }}
+  # The suite skips itself when this is empty.
+  UNIFI_CONTRACT_API_KEY: ${{ secrets.UNIFI_CONTRACT_API_KEY }}
+
+jobs:
+  contract:
+    name: Contract Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+
+      - name: Start the controller
+        run: docker compose --profile real up -d
+
+      # A controller takes a few minutes to initialize its database on first
+      # start. Its certificate is self-signed, hence --insecure.
+      - name: Wait for the controller
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --insecure --max-time 5 "${UNIFI_CONTRACT_URL}/status" > /dev/null; then
+              echo "Controller is up after ${attempt} attempts."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Controller at ${UNIFI_CONTRACT_URL} did not answer /status within 5 minutes."
+          exit 1
+
+      - name: Run the contract suite
+        run: mise run test:contract
+
+      - name: Show controller logs
+        if: failure()
+        run: docker compose --profile real logs --no-color --tail 300
+
+      - name: Stop the controller
+        if: always()
+        run: docker compose --profile real down --volumes --remove-orphans

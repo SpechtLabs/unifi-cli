@@ -1,0 +1,8 @@
+$ unifi devices restart 'AP Office'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.

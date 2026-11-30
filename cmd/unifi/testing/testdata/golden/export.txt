@@ -1,0 +1,1620 @@
+$ unifi export
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+# Objects:    126
+#
+# Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
+# Secrets read <redacted>: apply keeps the values the controller has.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Default
+spec:
+  cellularBackupEnabled: true
+  default: true
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: home.arpa
+      ipAddressRange:
+        start: 192.168.1.100
+        stop: 192.168.1.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.1.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  vlanId: 1
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Guest
+spec:
+  cellularBackupEnabled: false
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: guest.home.arpa
+      ipAddressRange:
+        start: 192.168.30.100
+        stop: 192.168.30.254
+      leaseTimeSeconds: 7200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.30.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  vlanId: 30
+  zoneId: 9bdc5392-12b4-4a2f-a481-a991e8a1060e
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: iot.home.arpa
+      ipAddressRange:
+        start: 192.168.20.100
+        stop: 192.168.20.254
+      leaseTimeSeconds: 43200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.20.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  vlanId: 20
+  zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Management
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: mgmt.home.arpa
+      ipAddressRange:
+        start: 192.168.99.100
+        stop: 192.168.99.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.99.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  vlanId: 99
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Servers
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: srv.home.arpa
+      ipAddressRange:
+        start: 192.168.40.100
+        stop: 192.168.40.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.40.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  vlanId: 40
+  zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Trusted
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: home.arpa
+      ipAddressRange:
+        start: 192.168.10.100
+        stop: 192.168.10.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.10.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  vlanId: 10
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht
+spec:
+  bandSteeringEnabled: true
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+    - 5
+    - 6
+  clientIsolationEnabled: false
+  enabled: true
+  hideName: false
+  multicastToUnicastConversionEnabled: true
+  network:
+    networkId: 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: true
+    passphrase: <redacted>
+    pmfMode: REQUIRED
+    type: WPA3_PERSONAL
+  type: STANDARD
+  uapsdEnabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht Guest
+spec:
+  bandSteeringEnabled: true
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+    - 5
+  clientIsolationEnabled: true
+  enabled: true
+  hideName: false
+  hotspotConfiguration:
+    type: CAPTIVE_PORTAL
+  multicastToUnicastConversionEnabled: false
+  network:
+    networkId: 5478d39d-dcd5-4246-ace2-f64676612f2a
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: false
+    pmfMode: DISABLED
+    type: OPEN
+  type: STANDARD
+  uapsdEnabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht IoT
+spec:
+  bandSteeringEnabled: false
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+  clientIsolationEnabled: false
+  enabled: true
+  hideName: false
+  multicastToUnicastConversionEnabled: false
+  network:
+    networkId: 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: false
+    pmfMode: OPTIONAL
+    type: WPA2_PERSONAL
+  type: STANDARD
+  uapsdEnabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: DMZ
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: External
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Gateway
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Hotspot
+spec:
+  networkIds:
+    - 5478d39d-dcd5-4246-ace2-f64676612f2a
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Internal
+spec:
+  networkIds:
+    - 7738afc1-9fdd-40bd-a0c8-5e3421db3856
+    - 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+    - d45d3cce-c296-4efa-a489-6b2eb9905c33
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: IoT
+spec:
+  networkIds:
+    - 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Servers
+spec:
+  networkIds:
+    - ed3bd098-d4ff-472e-a3dd-7017e7f3df68
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: VPN
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Allow Home Assistant to IoT
+spec:
+  action:
+    allowReturnTraffic: true
+    type: ALLOW
+  description: Home Assistant controls smart home devices.
+  destination:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: false
+  reportFlowEnabled: false
+  source:
+    trafficFilter:
+      ipAddressFilter:
+        items:
+          - type: IP_ADDRESS
+            value: 192.168.40.20
+        matchOpposite: false
+        type: IP_ADDRESSES
+      type: IP_ADDRESS
+    zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Allow Trusted to IoT
+spec:
+  action:
+    allowReturnTraffic: true
+    type: ALLOW
+  description: Phones and laptops may reach smart home devices.
+  destination:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: false
+  reportFlowEnabled: false
+  source:
+    zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Allow Trusted to Servers
+spec:
+  action:
+    allowReturnTraffic: true
+    type: ALLOW
+  description: Full access to the NAS and the lab.
+  destination:
+    zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: false
+  reportFlowEnabled: false
+  source:
+    zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Allow VPN to Servers
+spec:
+  action:
+    allowReturnTraffic: true
+    type: ALLOW
+  description: Road warriors reach the NAS and Home Assistant.
+  destination:
+    zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: false
+  reportFlowEnabled: false
+  source:
+    zoneId: fde4a70a-c02e-44a3-aacc-e62b64f60488
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Block Guests to Internal
+spec:
+  action:
+    allowReturnTraffic: false
+    type: BLOCK
+  description: Guests only get internet access.
+  destination:
+    zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: true
+  reportFlowEnabled: false
+  source:
+    zoneId: 9bdc5392-12b4-4a2f-a481-a991e8a1060e
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Block IoT to Internal
+spec:
+  action:
+    allowReturnTraffic: false
+    type: BLOCK
+  description: IoT devices never start connections into the trusted networks.
+  destination:
+    zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: true
+  reportFlowEnabled: false
+  source:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Block IoT to Servers
+spec:
+  action:
+    allowReturnTraffic: false
+    type: BLOCK
+  description: IoT devices cannot reach the servers.
+  destination:
+    zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: true
+  reportFlowEnabled: false
+  source:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallPolicy
+metadata:
+  name: Reject Cameras to Internet
+spec:
+  action:
+    allowReturnTraffic: false
+    type: REJECT
+  description: Cameras stay local; recordings go to the NAS.
+  destination:
+    zoneId: 62344780-faff-4dba-a860-d27b272c67f0
+  enabled: true
+  ipProtocolScope:
+    ipVersion: IPV4_AND_IPV6
+  loggingEnabled: true
+  reportFlowEnabled: false
+  source:
+    zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: ACLRule
+metadata:
+  name: Block unknown lab MAC
+spec:
+  action: BLOCK
+  description: A test device that must not use the lab ports.
+  destinationFilter:
+    type: ANY
+  enabled: false
+  sourceFilter:
+    macAddresses:
+      - 02:de:ad:be:ef:01
+    type: MAC_ADDRESSES
+  type: MAC
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: ACLRule
+metadata:
+  name: Isolate cameras
+spec:
+  action: BLOCK
+  description: Cameras may only talk to the NAS.
+  destinationFilter:
+    networkIds:
+      - 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+    type: NETWORKS
+  enabled: true
+  protocolFilter:
+    - TCP
+    - UDP
+  sourceFilter:
+    ipAddressesOrSubnets:
+      - 192.168.20.31
+      - 192.168.20.32
+      - 192.168.20.33
+      - 192.168.20.35
+    type: IP_ADDRESSES_OR_SUBNETS
+  type: IPV4
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: ACLRule
+metadata:
+  name: Printer only from Trusted
+spec:
+  action: ALLOW
+  description: Keeps the printer out of reach of other VLANs at the switch.
+  destinationFilter:
+    ipAddressesOrSubnets:
+      - 192.168.10.40
+    portFilter:
+      - 631
+      - 9100
+    type: IP_ADDRESSES_OR_SUBNETS
+  enabled: true
+  protocolFilter:
+    - TCP
+  sourceFilter:
+    networkIds:
+      - 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+    type: NETWORKS
+  type: IPV4
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: home-assistant.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.40.20
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: lake.home.arpa
+spec:
+  enabled: true
+  ipAddress: 192.168.50.1
+  type: FORWARD_DOMAIN
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: nas.home.arpa
+spec:
+  enabled: true
+  ipv6Address: fd00:40::10
+  ttlSeconds: 3600
+  type: AAAA_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: nas.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.40.10
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: photos.home.arpa
+spec:
+  enabled: true
+  targetDomain: nas.home.arpa
+  ttlSeconds: 3600
+  type: CNAME_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: printer.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.10.40
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: pve1.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.40.11
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: pve2.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.40.12
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficMatchingList
+metadata:
+  name: Management Ports
+spec:
+  items:
+    - type: PORT_NUMBER
+      value: 22
+    - type: PORT_NUMBER
+      value: 8006
+    - type: PORT_NUMBER
+      value: 8443
+  type: PORTS
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficMatchingList
+metadata:
+  name: Media Servers
+spec:
+  items:
+    - type: IP_ADDRESS
+      value: 192.168.40.10
+    - type: IP_ADDRESS
+      value: 192.168.40.11
+  type: IPV4_ADDRESSES
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficMatchingList
+metadata:
+  name: Web Ports
+spec:
+  items:
+    - type: PORT_NUMBER
+      value: 80
+    - type: PORT_NUMBER
+      value: 443
+    - start: 8080
+      stop: 8090
+      type: PORT_NUMBER_RANGE
+  type: PORTS
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallGroup
+metadata:
+  name: Cameras
+spec:
+  group_members:
+    - 192.168.20.31
+    - 192.168.20.32
+    - 192.168.20.33
+    - 192.168.20.35
+  group_type: address-group
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallGroup
+metadata:
+  name: RFC1918
+spec:
+  group_members:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  group_type: address-group
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallGroup
+metadata:
+  name: Web Ports
+spec:
+  group_members:
+    - "80"
+    - "443"
+  group_type: port-group
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: All
+spec:
+  autoneg: true
+  forward: all
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 47f09706e3175ba54b0c7a2b
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Disabled
+spec:
+  autoneg: true
+  forward: disabled
+  isolation: false
+  lldpmed_enabled: true
+  op_mode: switch
+  poe_mode: "off"
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: IoT
+spec:
+  autoneg: true
+  forward: native
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: c95ad3589154acb95728d54d
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Trunk
+spec:
+  autoneg: true
+  forward: all
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 9597646e95f139aa994188a3
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Trusted
+spec:
+  autoneg: true
+  forward: native
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 3926ddf99f715360d4deb546
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortForward
+metadata:
+  name: HTTPS to reverse proxy
+spec:
+  dst_port: "443"
+  enabled: true
+  fwd: 192.168.40.11
+  fwd_port: "443"
+  log: false
+  pfwd_interface: wan
+  proto: tcp
+  src: any
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortForward
+metadata:
+  name: Minecraft
+spec:
+  dst_port: "25565"
+  enabled: false
+  fwd: 192.168.40.30
+  fwd_port: "25565"
+  log: false
+  pfwd_interface: wan
+  proto: tcp_udp
+  src: any
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortForward
+metadata:
+  name: WireGuard to Proxmox lab
+spec:
+  dst_port: "51821"
+  enabled: true
+  fwd: 192.168.40.12
+  fwd_port: "51820"
+  log: false
+  pfwd_interface: wan
+  proto: udp
+  src: any
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: StaticRoute
+metadata:
+  name: Lab behind Proxmox
+spec:
+  enabled: true
+  static-route_distance: 1
+  static-route_network: 10.99.0.0/24
+  static-route_nexthop: 192.168.40.11
+  static-route_type: nexthop-route
+  type: static-route
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Internet
+metadata:
+  name: LTE Backup
+spec:
+  enabled: true
+  purpose: wan
+  wan_dns1: 1.1.1.1
+  wan_load_balance_type: failover-only
+  wan_load_balance_weight: 1
+  wan_networkgroup: WAN2
+  wan_provider_capabilities:
+    download_kilobits_per_second: 50000
+    upload_kilobits_per_second: 10000
+  wan_smartq_enabled: false
+  wan_type: dhcp
+  wan_vlan_enabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Internet
+metadata:
+  name: Nordlicht Fiber
+spec:
+  enabled: true
+  purpose: wan
+  wan_dns1: 9.9.9.9
+  wan_dns2: 149.112.112.112
+  wan_load_balance_type: failover-only
+  wan_load_balance_weight: 99
+  wan_networkgroup: WAN
+  wan_provider_capabilities:
+    download_kilobits_per_second: 1000000
+    upload_kilobits_per_second: 500000
+  wan_smartq_enabled: false
+  wan_type: pppoe
+  wan_vlan: 7
+  wan_vlan_enabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: VPNServer
+metadata:
+  name: OpenVPN Legacy
+spec:
+  enabled: false
+  ip_subnet: 192.168.61.1/24
+  local_port: 1194
+  openvpn_encryption_cipher: AES_256_GCM
+  openvpn_mode: server
+  purpose: remote-user-vpn
+  vpn_type: openvpn-server
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: VPNServer
+metadata:
+  name: WireGuard
+spec:
+  dhcpd_dns_1: 192.168.1.1
+  dhcpd_dns_enabled: true
+  enabled: true
+  ip_subnet: 192.168.60.1/24
+  local_port: 51820
+  purpose: remote-user-vpn
+  vpn_type: wireguard-server
+  wireguard_interface: wan
+  x_wireguard_private_key: <redacted>
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: VPNClient
+metadata:
+  name: Privacy VPN
+spec:
+  enabled: true
+  ip_subnet: 10.14.0.2/32
+  purpose: vpn-client
+  vpn_type: wireguard-client
+  wireguard_client_mode: file
+  wireguard_client_peer_ip: 192.0.2.77
+  wireguard_client_peer_port: 51820
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: SiteToSiteVPN
+metadata:
+  name: Lake House
+spec:
+  enabled: true
+  ipsec_dh_group: 14
+  ipsec_dynamic_routing: false
+  ipsec_encryption: aes256
+  ipsec_hash: sha256
+  ipsec_key_exchange: ikev2
+  ipsec_local_ip: 203.0.113.42
+  ipsec_peer_ip: 198.51.100.23
+  ipsec_pfs: true
+  ipsec_profile: customized
+  purpose: site-vpn
+  remote_vpn_subnets:
+    - 192.168.50.0/24
+  vpn_type: ipsec-vpn
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: RadiusProfile
+metadata:
+  name: Default
+spec:
+  acct_servers: []
+  auth_servers:
+    - ip: 192.168.1.1
+      port: 1812
+      x_secret: <redacted>
+  interim_update_enabled: false
+  use_usg_auth_server: true
+  vlan_enabled: true
+  vlan_wlan_mode: optional
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DynamicDNS
+metadata:
+  name: home.example.net
+spec:
+  interface: wan
+  login: home.example.net
+  server: ""
+  service: cloudflare
+  x_password: <redacted>
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficRule
+metadata:
+  name: Block social media on IoT
+spec:
+  action: BLOCK
+  app_category_ids:
+    - 24
+  enabled: true
+  matching_target: APP_CATEGORY
+  schedule:
+    mode: ALWAYS
+  target_devices:
+    - network_id: c95ad3589154acb95728d54d
+      type: NETWORK
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficRule
+metadata:
+  name: Kids bedtime
+spec:
+  action: BLOCK
+  enabled: false
+  matching_target: INTERNET
+  schedule:
+    mode: EVERY_DAY
+    time_range_end: "06:30"
+    time_range_start: "21:00"
+  target_devices:
+    - client_mac: 02:ec:e3:a2:15:66
+      type: CLIENT
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficRule
+metadata:
+  name: Limit guest bandwidth
+spec:
+  action: ALLOW
+  bandwidth_limit:
+    download_limit_kbps: 50000
+    enabled: true
+    upload_limit_kbps: 10000
+  enabled: true
+  matching_target: INTERNET
+  schedule:
+    mode: ALWAYS
+  target_devices:
+    - network_id: 9a36e596ad646581136e9386
+      type: NETWORK
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficRoute
+metadata:
+  name: Backups over fiber only
+spec:
+  enabled: true
+  ip_addresses:
+    - ip_or_subnet: 192.0.2.0/24
+  kill_switch_enabled: false
+  matching_target: IP
+  network_id: a5bc378aa73fc30e6e3e78a1
+  target_devices:
+    - client_mac: 02:df:25:61:cc:b4
+      type: CLIENT
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: TrafficRoute
+metadata:
+  name: Streaming via Privacy VPN
+spec:
+  domains:
+    - domain: streaming.example.com
+    - domain: video.example.org
+  enabled: true
+  kill_switch_enabled: true
+  matching_target: DOMAIN
+  network_id: 3614f5b47ffd79096b0cde5c
+  target_devices:
+    - client_mac: 02:39:83:8e:d4:90
+      type: CLIENT
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:1e:5d:cc:03:57
+spec:
+  blocked: false
+  name: Hue Bridge
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:20:2c:20:0d:e5
+spec:
+  blocked: false
+  name: MacBook Pro (Dock)
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:21:08:01:40:66
+spec:
+  blocked: false
+  name: Sonos Kitchen
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:21:80:d8:f3:37
+spec:
+  blocked: false
+  name: Galaxy S25
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:28:4e:5d:69:d3
+spec:
+  blocked: false
+  name: Camera Garage
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:28:e8:b8:fd:40
+spec:
+  blocked: false
+  name: Thermostat
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:38:fc:ec:45:02
+spec:
+  blocked: false
+  name: Vacuum
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:39:83:8e:d4:90
+spec:
+  blocked: false
+  name: TV Living Room
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:3a:12:de:92:e7
+spec:
+  blocked: false
+  name: Apple TV
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:3d:c4:67:04:97
+spec:
+  blocked: false
+  name: MacBook Air
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:41:99:6e:7c:37
+spec:
+  blocked: false
+  name: Sonos Office
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:46:a6:51:ca:41
+spec:
+  blocked: false
+  name: Intercom
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:46:cc:8e:3b:38
+spec:
+  blocked: false
+  name: ThinkPad X1
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:5e:18:7c:3e:af
+spec:
+  blocked: false
+  name: Kindle
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:63:80:e6:db:ef
+spec:
+  blocked: false
+  name: Smart Meter Reader
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:67:23:7c:41:a9
+spec:
+  blocked: false
+  name: Apple Watch
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:6a:15:57:d1:bd
+spec:
+  blocked: false
+  fixed_ip: 192.168.40.11
+  name: Proxmox Node 1
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:7c:b4:87:80:d9
+spec:
+  blocked: false
+  name: Gaming PC
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:7f:fd:0a:3c:08
+spec:
+  blocked: false
+  name: Raspberry Pi Lab
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:82:f4:12:08:31
+spec:
+  blocked: false
+  name: Shelly Plug Washer
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:83:8c:76:f3:8b
+spec:
+  blocked: false
+  name: iPad Air
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:83:9b:f9:d0:7b
+spec:
+  blocked: false
+  name: Oven
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:83:e4:71:58:41
+spec:
+  blocked: false
+  fixed_ip: 192.168.40.12
+  name: Proxmox Node 2
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:89:8d:d8:30:05
+spec:
+  blocked: false
+  fixed_ip: 192.168.10.40
+  name: Printer
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:8a:3a:c8:66:18
+spec:
+  blocked: false
+  name: Solar Inverter
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:8a:3a:da:98:48
+spec:
+  blocked: false
+  name: Pixel 9 Pro
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:8d:cb:ea:b1:08
+spec:
+  blocked: false
+  name: Work Laptop
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:8d:fe:23:1d:44
+spec:
+  blocked: false
+  name: Camera Backyard
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:94:ff:d6:84:55
+spec:
+  blocked: false
+  name: Camera Front Door
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:9b:f9:77:6b:82
+spec:
+  blocked: false
+  name: Sonos Living Room
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ae:bb:d0:5e:42
+spec:
+  blocked: false
+  name: Shelly Plug Dryer
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:b5:55:49:4b:07
+spec:
+  blocked: false
+  fixed_ip: 192.168.10.20
+  name: Workstation
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:c8:1f:56:98:c3
+spec:
+  blocked: false
+  name: Desk Phone
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:cd:d5:67:32:47
+spec:
+  blocked: false
+  name: Dishwasher
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ce:ce:2f:cc:fe
+spec:
+  blocked: false
+  name: Camera Driveway
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:d8:b0:cf:65:76
+spec:
+  blocked: false
+  name: Wallbox
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:df:25:61:cc:b4
+spec:
+  blocked: false
+  fixed_ip: 192.168.40.10
+  name: NAS
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:e2:d0:16:87:b5
+spec:
+  blocked: false
+  name: Weather Station
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ea:e8:73:7e:35
+spec:
+  blocked: false
+  name: iPhone 16
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ec:78:c8:17:1a
+spec:
+  blocked: false
+  fixed_ip: 192.168.40.20
+  name: Home Assistant
+  use_fixedip: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ec:e3:a2:15:66
+spec:
+  blocked: false
+  name: Nintendo Switch
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:ee:cc:fe:c0:43
+spec:
+  blocked: false
+  name: Garage Door
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:f1:33:6a:55:a6
+spec:
+  blocked: false
+  name: Echo Dot Bedroom
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:f3:f5:25:df:2c
+spec:
+  blocked: true
+  name: Unknown ESP Device
+  note: Showed up unannounced; blocked until identified.
+  noted: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: auto_speedtest
+spec:
+  cron_expr: 0 13 * * *
+  enabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: connectivity
+spec:
+  enabled: true
+  uplink_host: 1.1.1.1
+  uplink_type: gateway
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: country
+spec:
+  code: DE
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: dpi
+spec:
+  enabled: true
+  fingerprintingEnabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: global_ap
+spec:
+  6e_channel_size: 160
+  ap_exclusions: []
+  na_channel_size: 80
+  na_tx_power_mode: auto
+  ng_channel_size: 20
+  ng_tx_power_mode: auto
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: guest_access
+spec:
+  auth: voucher
+  expire: 480
+  expire_number: 8
+  expire_unit: 60
+  portal_customized: true
+  portal_customized_title: Welcome to Nordlicht
+  portal_customized_tos_enabled: true
+  portal_enabled: true
+  redirect_enabled: false
+  restricted_subnet_1: 192.168.0.0/16
+  restricted_subnet_2: 172.16.0.0/12
+  restricted_subnet_3: 10.0.0.0/8
+  template_engine: angular
+  voucher_enabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: ips
+spec:
+  ad_blocking_configurations:
+    - network_id: 9a36e596ad646581136e9386
+  ad_blocking_enabled: true
+  dns_filtering: false
+  enabled_categories:
+    - emerging-malware
+    - emerging-exploit
+    - emerging-scan
+    - botcc
+    - tor
+    - ciarmy
+    - dshield
+  enabled_networks:
+    - 47f09706e3175ba54b0c7a2b
+    - c95ad3589154acb95728d54d
+    - 9a36e596ad646581136e9386
+  honeypot_enabled: false
+  ips_mode: ips
+  memory_optimized: false
+  suppression:
+    alerts: []
+    whitelist: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: locale
+spec:
+  timezone: Europe/Berlin
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: magic_site_to_site_vpn
+spec:
+  enabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: mgmt
+spec:
+  advanced_feature_enabled: true
+  alert_enabled: true
+  auto_upgrade: true
+  auto_upgrade_hour: 3
+  boot_sound: false
+  debug_tools_enabled: false
+  direct_connect_enabled: false
+  led_enabled: true
+  outdoor_mode_enabled: true
+  unifi_idp_enabled: true
+  wifiman_enabled: true
+  x_ssh_auth_password_enabled: false
+  x_ssh_enabled: true
+  x_ssh_username: ubnt
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: ntp
+spec:
+  ntp_server_1: ptbtime1.ptb.de
+  ntp_server_2: pool.ntp.org
+  ntp_server_3: ""
+  ntp_server_4: ""
+  setting_preference: manual
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: radius
+spec:
+  accounting_enabled: false
+  acct_port: 1813
+  auth_port: 1812
+  configure_whole_network: true
+  enabled: false
+  interim_update_interval: 3600
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: rsyslogd
+spec:
+  enabled: false
+  ip: ""
+  netconsole_enabled: false
+  port: 514
+  this_controller: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: shadow_mode
+spec:
+  enabled: false
+  failover_delay_seconds: 15
+  peer_mac: ""
+  role: primary
+  sync_interval_seconds: 30
+  vrrp_id: 1
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: snmp
+spec:
+  community: public
+  enabled: false
+  enabledV3: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: super_mgmt
+spec:
+  auto_upgrade: false
+  auto_upgrade_hour: 3
+  autobackup_cron_expr: 0 4 * * 1
+  autobackup_enabled: true
+  autobackup_max_files: 7
+  autobackup_timezone: Europe/Berlin
+  backup_to_cloud_enabled: true
+  data_retention_time_enabled: true
+  data_retention_time_in_hours_for_5minutes_scale: 24
+  data_retention_time_in_hours_for_daily_scale: 2160
+  data_retention_time_in_hours_for_hourly_scale: 720
+  discoverable: true
+  live_chat: super-only
+  store_enabled: super-only
+  update_channel: release
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: teleport
+spec:
+  enabled: true
+  subnet_cidr: 192.168.2.1/24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: usg
+spec:
+  dns_verification:
+    setting_preference: auto
+  geo_ip_filtering_block: block
+  geo_ip_filtering_countries: KP,RU
+  geo_ip_filtering_enabled: true
+  geo_ip_filtering_traffic_direction: both
+  mdns_enabled: true
+  offload_accounting: true
+  offload_sch: true
+  tcp_timeouts:
+    close: 10
+    established: 7440
+  upnp_enabled: false
+  upnp_nat_pmp_enabled: false
+--- stderr ---

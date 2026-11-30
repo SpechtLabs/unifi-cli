@@ -1,0 +1,12 @@
+Site Default
+  ✓ created    Network "Cameras"
+  ✓ updated    Network "IoT"
+  ○ unchanged  Network "Guest"
+  ○ unchanged  Network "Trusted"
+  ✓ updated    WifiBroadcast "Nordlicht Guest"
+  ✓ deleted    PortForward "Minecraft"
+
+Site Lake House
+  ○ unchanged  Network "Default"
+
+1 created, 2 updated, 1 deleted, 3 unchanged

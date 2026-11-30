@@ -1,0 +1,8 @@
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cloud  demo     cloud  udm-cloud   Default
+→  home   local    local  udm         Default
+   lake   local    local  udm         Lake House
+--- stderr ---

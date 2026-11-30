@@ -1,0 +1,7 @@
+$ unifi completion bash   # first 3 lines of standard output
+exit: 0
+--- stdout ---
+# bash completion V2 for unifi                                -*- shell-script -*-
+
+__unifi_debug()
+--- stderr ---

@@ -1,0 +1,7 @@
+NAME                IP             CONNECTION    EXPERIENCE       DOWN        UP
+NAS                 192.168.30.10  wired               100%  38.4 Mbps  4.2 Mbps
+Living Room Apple…  192.168.20.42  WiFi 5 GHz           97%  24.6 Mbps  310 kbps
+Weather Station     192.168.20.61  WiFi 2.4 GHz         46%     2 kbps    6 kbps
+Pixel 9 Pro (Wire…  192.168.90.2   VPN                    -   1.2 Mbps   90 kbps
+Unknown ESP Device  -              blocked                -          -         -
+Kindle              192.168.10.77  WiFi 5 GHz             -          -         -

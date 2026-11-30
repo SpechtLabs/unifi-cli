@@ -1,0 +1,8 @@
+$ unifi clients get --guests
+exit: 0
+--- stdout ---
+NAME             IP             CONNECTION  NETWORK  UPLINK           EXPERIENCE      DOWN        UP
+DESKTOP-7Q2K4LM  192.168.30.23  WiFi 5 GHz  Guest    AP Office               92%  3.1 Mbps  410 kbps
+Guest-iPhone     192.168.30.21  WiFi 5 GHz  Guest    AP Living Room          90%  1.4 Mbps   85 kbps
+Pixel-8a         192.168.30.22  WiFi 5 GHz  Guest    AP Hallway Mesh         83%  220 kbps   31 kbps
+--- stderr ---

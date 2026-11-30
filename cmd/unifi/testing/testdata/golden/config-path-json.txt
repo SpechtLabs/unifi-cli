@@ -1,0 +1,10 @@
+$ unifi config path -o json
+exit: 0
+--- stdout ---
+{
+  "configFile": "/config/config.yaml",
+  "themesDir": "/config/themes",
+  "logFile": "/state/unifi.log",
+  "credentialsFile": "/config/credentials.yaml"
+}
+--- stderr ---

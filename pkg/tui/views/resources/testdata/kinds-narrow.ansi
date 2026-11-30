@@ -1,0 +1,4 @@
+[1;38;2;158;162;171mKIND[m         [1;38;2;158;162;171mCOMMAND[m              [1;38;2;158;162;171mAPI[m       [1;38;2;158;162;171mVERBS[m          [1;38;2;158;162;171mDESCRIPTION[m
+[38;2;244;245;246mNetwork[m      [38;2;71;151;255munifi networks[m       [38;2;57;204;100mofficial[m  [38;2;158;162;171mget, describ…[m  [38;2;244;245;246mNetworks and…[m
+[38;2;244;245;246mPortProfile[m  [38;2;71;151;255munifi port-profiles[m  [38;2;245;165;36minternal[m  [38;2;158;162;171mget, describ…[m  [38;2;244;245;246mSwitch port …[m
+[38;2;244;245;246mSetting[m      [38;2;71;151;255munifi settings[m       [38;2;245;165;36minternal[m  [38;2;158;162;171mget, describ…[m  [38;2;244;245;246mController a…[m

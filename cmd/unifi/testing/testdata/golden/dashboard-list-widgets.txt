@@ -1,0 +1,22 @@
+$ unifi dashboard --list-widgets
+exit: 0
+--- stdout ---
+TYPE             DESCRIPTION                                                                                                 OPTIONS
+health           State of every subsystem (Internet, WAN, LAN, WiFi, VPN) with device and client counts                      
+internet         Active WAN: ISP, public IP, latency, packet loss, availability, last speed test and current throughput      
+isp              ISP connectivity over 24h: latency graph, uptime and packet loss (Site Manager metrics for cloud accounts)  
+traffic          Mirrored area graph of the site's throughput: download above, upload below the baseline                     range=24h
+clients          Connected clients over 24h with the wired, WiFi, guest and VPN breakdown                                    
+top-clients      Clients ranked by current throughput or by total usage                                                      limit=5, by=rate
+top-aps          Access points ranked by connected clients, with their WiFi experience                                       limit=5
+air-view         Channel utilization heatmap: one row per access point, one column per band, labeled with the channel        
+devices          Compact device table: state, name, model, uptime, clients, CPU and memory meters                            
+events           Recent events with severity marks, newest first                                                             limit=0, category
+wans             All internet connections with their failover state, latency, loss, availability and throughput              
+poe              Power over Ethernet delivered per switch, relative to the switch that delivers the most                     
+networks         Clients per network (VLAN)                                                                                  limit=0
+wifi-experience  Distribution of the wireless clients' experience scores: excellent, good, fair, poor                        
+top-apps         Applications ranked by traffic, as identified by the gateway's traffic inspection                           limit=5
+ports            Faceplate of a switch: every port colored by link speed, with PoE and uplink marks                          device
+text             Static text from the configuration, for notes and headings                                                  content, tone=text
+--- stderr ---

@@ -1,0 +1,10 @@
+Automatic updates
+
+Device auto-update      yes
+Device update hour      3
+Controller auto-update  no
+Release channel         release
+Categories              emerging-
+                        malware,
+                        botcc, tor
+Peer                    -

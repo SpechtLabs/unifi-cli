@@ -1,0 +1,12 @@
+AP Hallway Mesh  ● Online
+
+Identity                                            System
+Model   U6 Mesh                                     Firmware    6.6.77
+Type    Access point                                Uptime      6d 11h
+MAC     02:15:6d:00:01:13                           Clients     9
+IP      192.168.99.13                               Throughput  ↓ 0 bps  ↑ 0 bps
+Uplink  AP Living Room ≈ mesh                       Traffic     -
+
+Load
+CPU     ██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  17%
+Memory  ██████████████████░░░░░░░░░░░░░░░░░  53%

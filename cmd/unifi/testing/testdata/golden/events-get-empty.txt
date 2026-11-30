@@ -1,0 +1,5 @@
+$ unifi events get --since 1s
+exit: 0
+--- stdout ---
+No events match.
+--- stderr ---

@@ -1,0 +1,44 @@
+$ unifi export vouchers
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+# Objects:    4
+#
+# Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
+# Secrets read <redacted>: apply keeps the values the controller has.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Voucher
+metadata:
+  name: Babysitter
+spec:
+  authorizedGuestLimit: 1
+  timeLimitMinutes: 480
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Voucher
+metadata:
+  name: Craftsman
+spec:
+  authorizedGuestLimit: 1
+  timeLimitMinutes: 240
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Voucher
+metadata:
+  name: Weekend guests 1
+spec:
+  authorizedGuestLimit: 1
+  timeLimitMinutes: 2880
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Voucher
+metadata:
+  name: Weekend guests 2
+spec:
+  authorizedGuestLimit: 1
+  timeLimitMinutes: 2880
+--- stderr ---

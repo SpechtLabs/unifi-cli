@@ -1,0 +1,48 @@
+ UniFi Network  home · Default                                                updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline
+  1 Overview    2 Topology    3 Events
+────────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────
+╭─ Events ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 5 critical ─╮
+│ ●   3m ago  iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                                                   │
+│ ✗  11m ago  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.                                    │
+│ ●  18m ago  Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.                                                             │
+│ ●  26m ago  Pixel 9 Pro roamed from AP Hallway Mesh to AP Living Room.                                                                   │
+│ ●  35m ago  admin signed in from 192.168.10.20.                                                                                          │
+│ ●  47m ago  Pixel 9 Pro (WireGuard) connected to the WireGuard VPN server.                                                               │
+│ ✗  58m ago  AP Garden was disconnected.                                                                                                  │
+│ ▲  59m ago  Port 1 (AP Garden) of Garage Switch stopped supplying PoE.                                                                   │
+│ ●   1h ago  Nintendo Switch connected to Nordlicht IoT on AP Living Room.                                                                │
+│ ▲   1h ago  Detected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.168.20.55).                                     │
+│ ●   1h ago  Guest Guest-iPhone connected to Nordlicht Guest on AP Living Room.                                                           │
+│ ●   2h ago  Voucher "Weekend guests 1" authorized Guest-iPhone for 2 days.                                                               │
+│ ●   2h ago  admin updated firewall/policies "Reject Cameras to Internet".                                                                │
+│ ●   3h ago  TV Living Room connected to port 6 of Core Switch.                                                                           │
+│ ●   4h ago  Speed test on WAN completed: 942.6 Mbps down, 471.3 Mbps up, 4 ms.                                                           │
+│ ●   5h ago  Gaming PC connected to port 19 of Core Switch.                                                                               │
+│ ✗   5h ago  Blocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42:443.                                         │
+│ ▲   6h ago  Weather Station has a weak signal (-78 dBm) on AP Living Room.                                                               │
+│ ●   7h ago  Firmware 2.1.8 is available for Office Switch.                                                                               │
+│ ●   7h ago  Workstation connected to port 1 of Office Switch.                                                                            │
+│ ●   9h ago  USW Flex Mini is waiting for adoption.                                                                                       │
+│ ●  10h ago  The weekly configuration backup completed and was uploaded to the cloud.                                                     │
+│ ▲  11h ago  Ad blocking filtered 1,284 DNS queries on the Guest network in the last 24 hours.                                            │
+│ ▲  13h ago  Unknown ESP Device was blocked from the network.                                                                             │
+│ ●  13h ago  admin blocked Unknown ESP Device.                                                                                            │
+│ ▲  13h ago  A new device (Espressif, ESP-4F21C0) joined Nordlicht IoT.                                                                   │
+│ ▲  15h ago  AP Hallway Mesh changed its 2.4 GHz channel from 6 to 11 because of interference.                                            │
+│ ●  17h ago  NAS off-site backup window: upload peaked at 71 Mbps on WAN.                                                                 │
+│ ●  17h ago  AP Living Room was updated from 8.0.59 to 8.0.62.                                                                            │
+│ ●  17h ago  AP Office was updated from 8.0.59 to 8.0.62.                                                                                 │
+│ ●  17h ago  Automatic updates started for 2 devices.                                                                                     │
+│ ●  19h ago  Kindle disconnected from Nordlicht.                                                                                          │
+│ ✗  20h ago  Blocked ET TOR Known Tor exit node traffic from 192.0.2.14 to 203.0.113.42.                                                  │
+│ ●  21h ago  admin created hotspot/vouchers "Weekend guests 2".                                                                           │
+│ ●  21h ago  admin created hotspot/vouchers "Weekend guests 1".                                                                           │
+│ ●  22h ago  admin signed in from 192.168.10.101.                                                                                         │
+│ ●  23h ago  Core Switch uses 83.4 W of its 400 W PoE budget.                                                                             │
+│ ●   1d ago  Internet returned to WAN (Nordlicht Fiber) after 4 minutes on WAN2.                                                          │
+│ ▲   1d ago  Internet failed over from WAN (Nordlicht Fiber) to WAN2 (Polarnetz Mobile LTE).                                              │
+│ ●   1d ago  viewer signed in from 192.168.10.22.                                                                                         │
+│ ●   1d ago  Raspberry Pi Lab connected to port 6 of Office Switch.                                                                       │
+│ ▲   1d ago  Geo filtering blocked 312 connection attempts from 2 countries in the last 24 hours.                                         │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+q quit  1-3 tabs  r refresh  s site  t theme  c dark/light  ? help                                                     every 5s · unifi dark

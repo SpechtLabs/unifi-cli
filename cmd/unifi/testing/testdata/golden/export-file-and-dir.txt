@@ -1,0 +1,52 @@
+$ unifi export networks --file site.yaml
+exit: 0
+--- stdout ---
+✓ Exported 6 objects to site.yaml.
+  → Compare it with the site at any time: `unifi diff -f site.yaml`.
+--- stderr ---
+
+$ unifi diff -f site.yaml
+exit: 0
+--- stdout ---
+Site Default
+  in sync, 6 objects unchanged
+
+No differences: 6 objects in sync.
+--- stderr ---
+
+$ unifi export networks port-profiles --dir config
+exit: 0
+--- stdout ---
+✓ Exported 11 objects into 11 files below config.
+  → Compare them with the site at any time: `unifi diff -f config --recursive`.
+--- stderr ---
+
+$ unifi diff -f config -R -o wide
+exit: 0
+--- stdout ---
+Site Default
+  ○ unchanged  Network "Default"
+  ○ unchanged  Network "Guest"
+  ○ unchanged  Network "IoT"
+  ○ unchanged  Network "Management"
+  ○ unchanged  Network "Servers"
+  ○ unchanged  Network "Trusted"
+  ○ unchanged  PortProfile "All"
+  ○ unchanged  PortProfile "Disabled"
+  ○ unchanged  PortProfile "IoT"
+  ○ unchanged  PortProfile "Trunk"
+  ○ unchanged  PortProfile "Trusted"
+
+No differences: 11 objects in sync.
+--- stderr ---
+
+$ unifi diff -f config
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No manifests were found in config.
+
+  Advice:
+    • Check that the files hold documents with apiVersion, kind, metadata and spec.
+    • Pass `--recursive` to include the subdirectories of a directory.
+    • Create manifests from the current configuration with `unifi export`.

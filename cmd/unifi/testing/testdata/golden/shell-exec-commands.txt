@@ -1,0 +1,157 @@
+$ unifi shell -c 'show version'
+exit: 0
+--- stdout ---
+UniFi Network  10.0.160
+unifi-cli      0.0.0-test
+Context        home
+Site           Default
+--- stderr ---
+
+$ unifi shell -c 'show clients'
+exit: 0
+--- stdout ---
+NAME                     IP              MAC                LINK     NETWORK  UPLINK                 DOWN        UP
+Apple TV                 192.168.20.22   02:3a:12:de:92:e7  wired    IoT      Core Switch #7      12 kbps    8 kbps
+Apple Watch              192.168.10.107  02:67:23:7c:41:a9  2.4GHz   Trusted  AP Living Room       2 kbps    1 kbps
+Camera Backyard          192.168.20.33   02:8d:fe:23:1d:44  wired    IoT      Core Switch #11     36 kbps  2.6 Mbps
+Camera Driveway          192.168.20.32   02:ce:ce:2f:cc:fe  wired    IoT      Core Switch #10     41 kbps  3.1 Mbps
+Camera Front Door        192.168.20.31   02:94:ff:d6:84:55  wired    IoT      Core Switch #9      38 kbps  2.8 Mbps
+Camera Garage            192.168.20.35   02:28:4e:5d:69:d3  wired    IoT      Garage Switch #2    33 kbps  2.3 Mbps
+Desk Phone               192.168.10.45   02:c8:1f:56:98:c3  wired    Trusted  Office Switch #5     2 kbps    2 kbps
+DESKTOP-7Q2K4LM          192.168.30.23   02:30:d8:9b:cb:ab  5GHz     Guest    AP Office          3.1 Mbps  410 kbps
+Dishwasher               192.168.20.64   02:cd:d5:67:32:47  2.4GHz   IoT      AP Hallway Mesh       0 bps     0 bps
+Echo Dot Bedroom         192.168.20.54   02:f1:33:6a:55:a6  2.4GHz   IoT      AP Hallway Mesh      4 kbps    3 kbps
+Galaxy S25               192.168.10.106  02:21:80:d8:f3:37  5GHz     Trusted  AP Hallway Mesh    1.1 Mbps   96 kbps
+Gaming PC                192.168.10.30   02:7c:b4:87:80:d9  wired    Trusted  Core Switch #19   61.5 Mbps  2.4 Mbps
+Garage Door              192.168.20.42   02:ee:cc:fe:c0:43  wired    IoT      Garage Switch #6     1 kbps    1 kbps
+Guest-iPhone             192.168.30.21   02:9e:18:89:f4:6a  5GHz     Guest    AP Living Room     1.4 Mbps   85 kbps
+Home Assistant           192.168.40.20   02:ec:78:c8:17:1a  wired    Servers  Core Switch #1      96 kbps  140 kbps
+Hue Bridge               192.168.20.10   02:1e:5d:cc:03:57  wired    IoT      Core Switch #5       6 kbps    9 kbps
+Intercom                 192.168.20.34   02:46:a6:51:ca:41  wired    IoT      Core Switch #12      4 kbps   12 kbps
+iPad Air                 192.168.10.103  02:83:8c:76:f3:8b  5GHz     Trusted  AP Living Room     9.4 Mbps  180 kbps
+iPhone 16                192.168.10.102  02:ea:e8:73:7e:35  5GHz     Trusted  AP Living Room     1.9 Mbps  240 kbps
+Kindle                   192.168.10.108  02:5e:18:7c:3e:af  2.4GHz   Trusted  AP Hallway Mesh       0 bps     0 bps
+MacBook Air              192.168.10.104  02:3d:c4:67:04:97  6GHz     Trusted  AP Office          3.3 Mbps  870 kbps
+MacBook Pro (Dock)       192.168.10.21   02:20:2c:20:0d:e5  wired    Trusted  Office Switch #3   1.4 Mbps  380 kbps
+NAS                      192.168.40.10   02:df:25:61:cc:b4  wired    Servers  Core Switch #26   38.4 Mbps  4.2 Mbps
+Nintendo Switch          192.168.20.50   02:ec:e3:a2:15:66  2.4GHz   IoT      AP Living Room        0 bps     0 bps
+Oven                     192.168.20.66   02:83:9b:f9:d0:7b  2.4GHz   IoT      AP Hallway Mesh       0 bps     0 bps
+Pixel 9 Pro              192.168.10.101  02:8a:3a:da:98:48  6GHz     Trusted  AP Living Room     4.8 Mbps  620 kbps
+Pixel 9 Pro (WireGuard)  192.168.60.2                       VPN      -        -                     0 bps     0 bps
+Pixel-8a                 192.168.30.22   02:8c:5d:5d:d2:75  5GHz     Guest    AP Hallway Mesh    220 kbps   31 kbps
+Printer                  192.168.10.40   02:89:8d:d8:30:05  wired    Trusted  Core Switch #4       2 kbps    1 kbps
+Proxmox Node 1           192.168.40.11   02:6a:15:57:d1:bd  wired    Servers  Core Switch #2     5.2 Mbps  3.9 Mbps
+Proxmox Node 2           192.168.40.12   02:83:e4:71:58:41  wired    Servers  Core Switch #3     820 kbps  610 kbps
+Raspberry Pi Lab         192.168.40.30   02:7f:fd:0a:3c:08  wired    Servers  Office Switch #6    18 kbps   11 kbps
+Shelly Plug Dryer        192.168.20.61   02:ae:bb:d0:5e:42  2.4GHz   IoT      AP Hallway Mesh       0 bps    1 kbps
+Shelly Plug Washer       192.168.20.60   02:82:f4:12:08:31  2.4GHz   IoT      AP Hallway Mesh       0 bps    1 kbps
+Smart Meter Reader       192.168.20.65   02:63:80:e6:db:ef  2.4GHz   IoT      AP Living Room        0 bps    2 kbps
+Solar Inverter           192.168.20.40   02:8a:3a:c8:66:18  wired    IoT      Core Switch #21      3 kbps   14 kbps
+Sonos Kitchen            192.168.20.52   02:21:08:01:40:66  2.4GHz   IoT      AP Hallway Mesh       0 bps    2 kbps
+Sonos Living Room        192.168.20.51   02:9b:f9:77:6b:82  2.4GHz   IoT      AP Living Room     320 kbps    6 kbps
+Sonos Office             192.168.20.53   02:41:99:6e:7c:37  2.4GHz   IoT      AP Office          256 kbps    4 kbps
+Thermostat               192.168.20.63   02:28:e8:b8:fd:40  2.4GHz   IoT      AP Living Room       1 kbps    1 kbps
+ThinkPad X1              192.168.10.105  02:46:cc:8e:3b:38  5GHz     Trusted  AP Office          640 kbps  210 kbps
+TV Living Room           192.168.20.21   02:39:83:8e:d4:90  wired    IoT      Core Switch #6    24.6 Mbps  310 kbps
+Unknown ESP Device       -               02:f3:f5:25:df:2c  blocked  -        -                     0 bps     0 bps
+Vacuum                   192.168.20.55   02:38:fc:ec:45:02  2.4GHz   IoT      AP Living Room       2 kbps    5 kbps
+Wallbox                  192.168.20.41   02:d8:b0:cf:65:76  wired    IoT      Garage Switch #5     1 kbps    2 kbps
+Weather Station          192.168.20.62   02:e2:d0:16:87:b5  2.4GHz   IoT      AP Living Room        0 bps    1 kbps
+Work Laptop              192.168.10.22   02:8d:cb:ea:b1:08  wired    Trusted  Office Switch #4   2.2 Mbps  940 kbps
+Workstation              192.168.10.20   02:b5:55:49:4b:07  wired    Trusted  Office Switch #1   8.9 Mbps  1.7 Mbps
+48 clients
+--- stderr ---
+
+$ unifi shell -c 'sh dev'
+exit: 0
+--- stdout ---
+NAME                   MODEL                TYPE     IP             STATE    VERSION  UPTIME  CLIENTS
+Dream Machine Pro Max  UDM Pro Max          gateway  192.168.1.1    Online   4.1.13   41d 5h        0
+Core Switch            USW Pro Max 24 PoE   switch   192.168.99.2   Online   7.2.123  41d 4h       14
+Garage Switch          USW Lite 8 PoE       switch   192.168.99.4   Online   7.2.123  41d 4h        3
+Office Switch          USW Flex 2.5G 8 PoE  switch   192.168.99.3   Online   2.1.6 *  19d 7h        5
+USW Flex Mini          USW Flex Mini        switch   192.168.1.47   Pending  2.1.2        0s        0
+AP Garden              U7 Outdoor           ap       192.168.99.14  Offline  8.0.62       0s        0
+AP Hallway Mesh        U6 Mesh              ap       192.168.99.13  Online   6.6.77   6d 11h        9
+AP Living Room         U7 Pro               ap       192.168.99.11  Online   8.0.62   23d 2h       11
+AP Office              U7 Pro Max           ap       192.168.99.12  Online   8.0.62   19d 7h        4
+9 devices
+--- stderr ---
+
+$ unifi shell -c 'show networks'
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+6 networks
+--- stderr ---
+
+$ unifi shell -c 'show running-config'   # first 60 lines of standard output
+exit: 0
+--- stdout ---
+# running-config of site "Default": 126 objects
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Default
+  site: Default
+spec:
+  cellularBackupEnabled: true
+  default: true
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: home.arpa
+      ipAddressRange:
+        start: 192.168.1.100
+        stop: 192.168.1.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.1.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  vlanId: 1
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Guest
+  site: Default
+spec:
+  cellularBackupEnabled: false
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: guest.home.arpa
+      ipAddressRange:
+        start: 192.168.30.100
+        stop: 192.168.30.254
+      leaseTimeSeconds: 7200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.30.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  vlanId: 30
+  zoneId: 9bdc5392-12b4-4a2f-a481-a991e8a1060e
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+--- stderr ---

@@ -1,0 +1,9 @@
+       TIME  WHEN                 CATEGORY  MESSAGE                                                                                    SUBJECT                ACTOR  KEY
+●  just now  2026-03-14 20:29:57  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air               -      EVT_WU_Connected
+✗   11m ago  2026-03-14 20:19:00  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max  -      EVT_IPS_IpsAlert
+●   35m ago  2026-03-14 19:55:00  admin     admin signed in from 192.168.10.20.                                                        admin                  admin  EVT_AD_Login
+✗   58m ago  2026-03-14 19:32:00  device    AP Garden was disconnected.                                                                AP Garden              -      EVT_AP_Lost_Contact
+▲   59m ago  2026-03-14 19:31:00  device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.                                 Garage Switch          -      EVT_SW_PoeDisconnect
+●    7h ago  2026-03-14 13:30:00  update    Firmware 2.1.8 is available for Office Switch.                                             Office Switch          -      EVT_SW_UpgradeAvailable
+●   10h ago  2026-03-14 10:30:00  system    The weekly configuration backup completed and was uploaded to the cloud.                   -                      -      EVT_GW_BackupCompleted
+●    2d ago  2026-03-12 18:30:00  admin     admin updated firewall/policies "Reject Cameras to Internet".                              -                      admin  EVT_AD_ConfigChanged

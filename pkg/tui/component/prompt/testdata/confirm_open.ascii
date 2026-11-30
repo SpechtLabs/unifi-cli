@@ -1,0 +1,3 @@
+? Continue without verifying the certificate? [y/N]
+  The controller's TLS certificate is not trusted by this machine. That is
+  normal for a console with its factory self-signed certificate.

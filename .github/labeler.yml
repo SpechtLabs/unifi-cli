@@ -1,0 +1,89 @@
+# CLI commands and entrypoint
+cli:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "cmd/unifi/**"
+
+# API clients for the UniFi Network, Site Manager, and SSO APIs
+client:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "pkg/client/**"
+
+# Terminal UI: theme, component library, and views
+tui:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "pkg/tui/**"
+
+# API definitions: resource types, manifest kinds, and JSON schemas
+api:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "api/**"
+
+# Configuration, contexts, and credentials
+config:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "pkg/config/**"
+          - "pkg/credential/**"
+
+# Mock controller
+mock:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "cmd/unifi-mock/**"
+          - "pkg/mockcontroller/**"
+          - "Dockerfile.mock"
+          - "docker-compose.yaml"
+
+# Agent plugins and the bundled skill
+plugin:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "plugins/**"
+          - ".claude-plugin/**"
+          - ".agents/**"
+
+# Tests
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*_test.go"
+          - "**/testdata/**"
+          - "cmd/unifi/testing/**"
+
+# Documentation
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "**/*.md"
+
+# Build, release, and CI plumbing
+build:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - ".goreleaser.yaml"
+          - ".release-please-config.json"
+          - ".release-please-manifest.json"
+          - ".mise.toml"
+          - ".golangci.yaml"
+          - ".custom-gcl.yml"
+          - "hack/**"
+          - "go.mod"
+          - "go.sum"
+
+# Add 'enhancement' to any PR whose head branch starts with `feat` or `feature`
+enhancement:
+  - head-branch:
+      - "^feat"
+      - "^feature"
+
+# Add 'bug' to any PR whose head branch starts with `fix` or `bug`
+bug:
+  - head-branch:
+      - "^fix"
+      - "^bug"

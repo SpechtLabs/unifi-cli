@@ -1,0 +1,29 @@
+ UniFi Network  home                                                                       updated 20:30:00  ▲ Degraded
+╭─ Health ─────────────────────────────╮ ╭─ Internet ──────────────────────────╮ ╭─ ISP ───────────────────────────────╮
+│ ▲ The site statistics could not be   │ │ ▲ The site statistics could not be  │ │ ▲ The site statistics could not be  │
+│   loaded.                            │ │   loaded.                           │ │   loaded.                           │
+│   → The controller did not answer.   │ │   → The controller did not answer.  │ │   → The controller did not answer.  │
+│                                      │ │                                     │ │                                     │
+│                                      │ │                                     │ │                                     │
+│                                      │ │                                     │ │                                     │
+╰──────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
+╭─ Traffic ────────────────────────────────────────────────────────────╮ ╭─ Clients ──────────────────────── 0 online ─╮
+│ ▲ The site statistics could not be loaded.                           │ │ ▲ The clients could not be loaded.          │
+│   → The controller did not answer.                                   │ │   → The controller did not answer.          │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+│                                                                      │ │                                             │
+╰──────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────╯
+╭─ Top Clients ────────────── by rate ─╮ ╭─ Top Access Points ─────────────────╮ ╭─ Air View ──────────── utilization ─╮
+│ ▲ The clients could not be loaded.   │ │ ▲ The devices could not be loaded.  │ │ ▲ The devices could not be loaded.  │
+│   → The controller did not answer.   │ │   → The controller did not answer.  │ │   → The controller did not answer.  │
+│                                      │ │                                     │ │                                     │
+╰──────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
+╭─ Devices ──────────────────────────────────────────────── 0 devices ─╮ ╭─ Events ────────────────────────────────────╮
+│ ▲ The devices could not be loaded.                                   │ │ ▲ The events could not be loaded.           │
+╰──────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────╯

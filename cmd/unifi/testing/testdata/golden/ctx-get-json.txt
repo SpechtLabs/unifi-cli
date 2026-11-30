@@ -1,0 +1,30 @@
+$ unifi ctx get -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "name": "cloud",
+    "current": false,
+    "account": "demo",
+    "type": "cloud",
+    "controller": "udm-cloud",
+    "site": "Default"
+  },
+  {
+    "name": "home",
+    "current": true,
+    "account": "local",
+    "type": "local",
+    "controller": "udm",
+    "site": "Default"
+  },
+  {
+    "name": "lake",
+    "current": false,
+    "account": "local",
+    "type": "local",
+    "controller": "udm",
+    "site": "Lake House"
+  }
+]
+--- stderr ---

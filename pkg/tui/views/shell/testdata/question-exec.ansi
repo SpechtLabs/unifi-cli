@@ -1,0 +1,14 @@
+  [38;2;71;151;255mshow     [m  [38;2;158;162;171mShow running system information[m
+  [38;2;71;151;255mconfigure[m  [38;2;158;162;171mEnter configuration mode[m
+  [38;2;71;151;255msite     [m  [38;2;158;162;171mSwitch to another site[m
+  [38;2;71;151;255mreload   [m  [38;2;158;162;171mRestart a device[m
+  [38;2;71;151;255mlocate   [m  [38;2;158;162;171mBlink a device's LED[m
+  [38;2;71;151;255mupgrade  [m  [38;2;158;162;171mInstall the available firmware on a device[m
+  [38;2;71;151;255mblock    [m  [38;2;158;162;171mBlock a client from the network[m
+  [38;2;71;151;255munblock  [m  [38;2;158;162;171mLet a blocked client back on the network[m
+  [38;2;71;151;255mkick     [m  [38;2;158;162;171mDisconnect a client so that it reconnects[m
+  [38;2;71;151;255mexit     [m  [38;2;158;162;171mGo up one mode; leave the shell from exec mode[m
+  [38;2;71;151;255mend      [m  [38;2;158;162;171mReturn to exec mode[m
+  [38;2;71;151;255mquit     [m  [38;2;158;162;171mLeave the shell[m
+  [38;2;71;151;255mlogout   [m  [38;2;158;162;171mLeave the shell[m
+  [38;2;71;151;255mhelp     [m  [38;2;158;162;171mExplain how the shell works[m

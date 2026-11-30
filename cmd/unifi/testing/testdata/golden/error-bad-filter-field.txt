@@ -1,0 +1,15 @@
+$ unifi clients get --filter shape=round
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The filter refers to the unknown field "shape".
+
+  Advice:
+    • Filter on one of the available fields: band, blocked, channel, connectedAt, experience, guest,
+      hostname, id, ip, mac, name, network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes,
+      txRateBps, type, uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+    • Run the command with `--output json` to see the fields of each record.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → Unknown filter field "shape".

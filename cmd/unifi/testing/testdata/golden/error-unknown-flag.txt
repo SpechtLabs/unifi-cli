@@ -1,0 +1,9 @@
+$ unifi clients get --wirless
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The flag `--wirless` does not exist for `unifi clients get`.
+
+  Advice:
+    • Did you mean `--wireless`?
+    • Run `unifi clients get --help` to list its flags.

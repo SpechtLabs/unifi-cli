@@ -1,0 +1,10 @@
+Default   RadiusProfile    internal API
+
+Site          Default
+ID            65f0c1d2e3a4b5c6d7e8f902
+
+Spec
+acct_servers  -
+auth_servers  192.168.1.1:1812
+              192.168.1.2:1812
+vlan_enabled  true

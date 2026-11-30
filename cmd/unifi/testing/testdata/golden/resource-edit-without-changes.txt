@@ -1,0 +1,5 @@
+$ EDITOR=true unifi networks edit IoT
+exit: 0
+--- stdout ---
+● Edit canceled: the file was not changed.
+--- stderr ---

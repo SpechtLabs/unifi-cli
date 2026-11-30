@@ -1,0 +1,36 @@
+$ unifi theme use nord
+exit: 0
+--- stdout ---
+✓ Now using the theme "nord".
+  → See it with `unifi theme preview`.
+--- stderr ---
+
+$ unifi theme get
+exit: 0
+--- stdout ---
+   NAME         SOURCE    DESCRIPTION
+   catppuccin   built-in  Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals
+   dracula      built-in  Dracula's vivid night colors, with the Alucard palette on light terminals
+   gruvbox      built-in  Retro groove with warm, earthy contrast
+   mono         built-in  Greyscale for minimalists, state is told apart by lightness alone
+●  nord         built-in  Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals
+   solarized    built-in  Precision colors for machines and people, Solarized Dark and Light
+   tokyo-night  built-in  The lights of downtown Tokyo at night, Tokyo Night Day on light terminals
+   unifi        built-in  The default theme, modeled on the UniFi Network console
+--- stderr ---
+
+$ unifi theme use vaporwave
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Theme "vaporwave" does not exist.
+
+  Advice:
+    • List the available themes with `unifi theme get`.
+    • Create it as vaporwave.yaml in your themes directory.
+
+$ unifi config get theme
+exit: 0
+--- stdout ---
+nord
+--- stderr ---

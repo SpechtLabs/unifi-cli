@@ -1,0 +1,162 @@
+version: 2
+
+project_name: unifi-cli
+
+before:
+  hooks:
+    - go mod tidy
+    # Shell completions for the archives and the Homebrew cask.
+    - ./hack/completions.sh
+
+builds:
+  - id: unifi
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    binary: unifi
+    main: ./cmd/unifi
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
+    ldflags: &ldflags
+      - -s -w
+      - -X=main.Version={{ .Version }}
+      - -X=main.Commit={{ .Commit }}
+      - -X=main.Date={{ .CommitDate }}
+
+  # The mock controller behind `docker compose up unifi-mock`, for demos and
+  # for running the e2e suite without Docker.
+  - id: unifi-mock
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    binary: unifi-mock
+    main: ./cmd/unifi-mock
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
+    ldflags: *ldflags
+
+archives:
+  - id: unifi
+    ids:
+      - unifi
+    name_template: "unifi-cli_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - README.md
+      - LICENSE
+      - completions/*
+
+  - id: unifi-mock
+    ids:
+      - unifi-mock
+    name_template: "unifi-mock_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: "checksums.txt"
+
+# Publish a Homebrew cask to SpechtLabs/homebrew-tap on each release.
+# Needs a token with write access to that repo, passed as HOMEBREW_TAP_GITHUB_TOKEN
+# (the default GITHUB_TOKEN cannot push to another repository).
+homebrew_casks:
+  - name: unifi-cli
+    ids:
+      - unifi
+    binaries:
+      - unifi
+    completions:
+      bash: completions/unifi.bash
+      zsh: completions/unifi.zsh
+      fish: completions/unifi.fish
+    repository:
+      owner: SpechtLabs
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: "https://unifi-cli.specht-labs.de"
+    description: "Your whole UniFi network from the terminal"
+    skip_upload: auto
+    commit_author:
+      name: goreleaser-bot
+      email: bot@specht-labs.de
+    # unifi-cli is not Apple-notarized. Remove quarantine from the installed
+    # binary so Gatekeeper allows it to run, as with the other CLIs in the tap.
+    hooks:
+      post:
+        # install_steps needs GoReleaser 2.19 or later; the workflows run the
+        # version pinned in .mise.toml.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/unifi"]
+          end
+
+# release-please creates the GitHub release and writes its notes and
+# CHANGELOG.md, and `release.mode: keep-existing` below leaves those notes in
+# place. The grouping here shapes the changelog GoReleaser prints for snapshot
+# builds, and the notes of a release it has to create itself.
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^chore\\(main\\): release"
+      - "^Merge "
+  groups:
+    - title: Breaking changes
+      regexp: '^.*?\w+(\([[:word:]-]+\))??!:.+$'
+      order: 0
+    - title: Features
+      regexp: '^.*?feat(\([[:word:]-]+\))??:.+$'
+      order: 1
+    - title: Bug fixes
+      regexp: '^.*?fix(\([[:word:]-]+\))??:.+$'
+      order: 2
+    - title: Performance
+      regexp: '^.*?perf(\([[:word:]-]+\))??:.+$'
+      order: 3
+    - title: Documentation
+      regexp: '^.*?docs(\([[:word:]-]+\))??:.+$'
+      order: 4
+    - title: Dependencies
+      regexp: '^.*?(chore|fix)\(deps\):.+$'
+      order: 5
+    - title: Other changes
+      order: 999
+
+# A keyless cosign signature over checksums.txt, as a Sigstore bundle, covers
+# every archive through its checksum. `artifacts: binary` would sign nothing:
+# it only matches binaries released on their own, and ours ship in archives.
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - --yes
+    artifacts: checksum
+
+release:
+  github:
+    owner: spechtlabs
+    name: unifi-cli
+  mode: keep-existing

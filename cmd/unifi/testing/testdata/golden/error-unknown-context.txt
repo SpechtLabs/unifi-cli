@@ -1,0 +1,9 @@
+$ unifi clients get --context nowhere
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Context "nowhere" does not exist.
+
+  Advice:
+    • List your contexts with `unifi ctx get`.
+    • Known contexts: cloud, home, lake.

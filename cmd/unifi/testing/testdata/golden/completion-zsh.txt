@@ -1,0 +1,7 @@
+$ unifi completion zsh   # first 3 lines of standard output
+exit: 0
+--- stdout ---
+#compdef unifi
+compdef _unifi unifi
+
+--- stderr ---

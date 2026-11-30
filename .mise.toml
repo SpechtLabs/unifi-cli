@@ -1,0 +1,184 @@
+# .mise.toml: local tooling with exact pins, and the tasks that build and
+# check unifi-cli. CI runs these same tasks, so a green `mise run check`
+# locally means a green pipeline. Renovate keeps every pin current.
+
+[tools]
+# Keep in lockstep with the go directive in go.mod; Renovate bumps both.
+go = "1.27.4"
+
+# Linters. golangci-lint must match the version in .custom-gcl.yml; Renovate
+# groups the two into one PR.
+golangci-lint = "2.15.0"
+yamllint = "1.38.0"
+node = "24.21.0"
+markdownlint-cli2 = "0.23.3"
+
+# Pre-commit for Git hooks
+pre-commit = "4.6.2"
+
+# End-to-end suite runner. Keep in lockstep with github.com/onsi/ginkgo/v2 in
+# go.mod, or the CLI warns about a version mismatch.
+"go:github.com/onsi/ginkgo/v2/ginkgo" = "2.34.0"
+
+# Release tooling
+goreleaser = "2.20.3"
+
+# Documentation website (docs/): VuePress builds under bun.
+bun = "1.4.5"
+
+[vars]
+ldflags = "-X main.Version=$(git describe --tags --always --dirty 2>/dev/null || echo dev) -X main.Commit=$(git rev-parse --verify --quiet HEAD 2>/dev/null || echo none) -X main.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# --- build -------------------------------------------------------------------
+
+[tasks.build]
+description = "Build the unifi and unifi-mock binaries into bin/"
+run = [
+  'go build -ldflags "{{vars.ldflags}}" -o bin/unifi ./cmd/unifi',
+  'go build -ldflags "{{vars.ldflags}}" -o bin/unifi-mock ./cmd/unifi-mock',
+]
+
+# --- format and lint ---------------------------------------------------------
+
+[tasks.fmt]
+description = "Format Go sources with gofmt and goimports"
+run = "golangci-lint fmt"
+
+[tasks."fmt:check"]
+description = "Fail when any Go source is not formatted"
+run = "golangci-lint fmt --diff"
+
+# golint-sl runs as a golangci-lint module plugin, so it has to be compiled into
+# a custom binary (./custom-gcl). Rebuilds only when .custom-gcl.yml changes.
+[tasks.lint-build]
+description = "Build the custom-gcl binary with the golint-sl plugin baked in"
+# The build downloads golangci-lint's whole dependency tree, and the module
+# proxy sometimes resets the connection partway through. Modules already
+# downloaded stay in the cache, so a retry picks up where it failed.
+run = """
+for attempt in 1 2 3; do
+  golangci-lint custom && exit 0
+  echo "golangci-lint custom failed (attempt $attempt of 3)" >&2
+  sleep 10
+done
+exit 1
+"""
+sources = [".custom-gcl.yml"]
+outputs = ["custom-gcl"]
+
+[tasks.lint]
+description = "Lint the module with golangci-lint and the golint-sl plugin"
+depends = ["lint-build"]
+run = "./custom-gcl run ./..."
+
+[tasks."lint:md"]
+description = "Lint every Markdown file with markdownlint-cli2"
+run = "markdownlint-cli2"
+
+[tasks."lint:yaml"]
+description = "Lint every YAML file with yamllint"
+run = "yamllint --strict ."
+
+# --- tests -------------------------------------------------------------------
+
+# The e2e and contract suites are guarded by build tags, so ./... skips them.
+[tasks.test]
+description = "Run unit and golden tests with the race detector and coverage"
+run = "go test -race -shuffle=on -covermode=atomic -coverprofile=coverage.txt ./..."
+
+[tasks."test:update"]
+description = "Re-record golden files; review the diff before committing"
+run = "go test ./... -update"
+
+[tasks."test:contract"]
+description = "Run the contract suite against a real controller; skips when UNIFI_CONTRACT_API_KEY is unset"
+run = "go test -tags contract -count=1 ./cmd/unifi/testing/contract/..."
+
+[tasks."e2e:up"]
+description = "Start the mock controller with docker compose and wait until it is healthy"
+run = "docker compose up -d --build --wait unifi-mock"
+
+[tasks."e2e:down"]
+description = "Stop the mock controller and remove its volumes"
+run = "docker compose down --volumes --remove-orphans"
+
+[tasks.e2e]
+description = "Run the Ginkgo end-to-end suite against the mock controller"
+depends = ["build"]
+run = """
+#!/usr/bin/env bash
+set -uo pipefail
+
+# Always tear the stack down, and exit with the suite's status. On failure the
+# mock controller's log goes to stderr first, because the teardown removes it.
+cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    docker compose logs --no-color --tail 200 unifi-mock >&2 || true
+  fi
+  docker compose down --volumes --remove-orphans
+  exit "$status"
+}
+trap cleanup EXIT
+
+docker compose up -d --build --wait unifi-mock || exit 1
+
+# UNIFI_CREDENTIAL_STORE=file keeps the binary under test away from the OS
+# keychain; the suite sets it for every process it starts as well.
+
+UNIFI_E2E_URL="${UNIFI_E2E_URL:-https://localhost:8443}" \
+UNIFI_E2E_API_KEY="${UNIFI_E2E_API_KEY:-demo-api-key}" \
+UNIFI_E2E_READONLY_API_KEY="${UNIFI_E2E_READONLY_API_KEY:-demo-readonly-key}" \
+UNIFI_E2E_BINARY="${UNIFI_E2E_BINARY:-$PWD/bin/unifi}" \
+UNIFI_CREDENTIAL_STORE=file \
+  ginkgo run -tags e2e --race -r ./cmd/unifi/testing/e2e
+"""
+
+# --- generated files ---------------------------------------------------------
+
+[tasks.schema]
+description = "Regenerate the JSON schemas under api/schema/"
+run = [
+  "mkdir -p api/schema",
+  "go run ./cmd/unifi config schema config > api/schema/config.schema.json",
+  "go run ./cmd/unifi config schema theme > api/schema/theme.schema.json",
+]
+
+[tasks."docs:reference"]
+description = "Regenerate the CLI reference pages under docs/reference/cli/"
+run = "go run ./cmd/unifi docs generate --dir docs/reference/cli"
+
+# --- documentation website ---------------------------------------------------
+
+[tasks."docs:install"]
+description = "Install the documentation website's dependencies"
+dir = "docs"
+run = "bun install --frozen-lockfile"
+
+[tasks."docs:dev"]
+description = "Serve the documentation website locally with live reload"
+depends = ["docs:install"]
+dir = "docs"
+run = "bun run dev"
+
+[tasks."docs:build"]
+description = "Build the documentation website into docs/.vuepress/dist"
+depends = ["docs:install"]
+dir = "docs"
+run = "bun run build"
+
+# --- release -----------------------------------------------------------------
+
+[tasks."release:check"]
+description = "Validate .goreleaser.yaml"
+run = "goreleaser check"
+
+[tasks."release:snapshot"]
+description = "Build a local snapshot release into dist/ without signing or publishing"
+run = "goreleaser release --snapshot --clean --skip=sign,publish"
+
+# --- everything --------------------------------------------------------------
+
+[tasks.check]
+description = "Run everything CI runs on a pull request, except the e2e suite"
+depends = ["fmt:check", "lint", "lint:md", "lint:yaml", "test", "build"]

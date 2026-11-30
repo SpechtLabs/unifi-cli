@@ -1,0 +1,9 @@
+$ unifi completion tcsh
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no completion script for the shell "tcsh".
+
+  Advice:
+    • Use one of: bash, zsh, fish, powershell.
+    • Run `unifi completion --help` for the installation steps of each shell.

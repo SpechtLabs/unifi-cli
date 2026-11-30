@@ -1,0 +1,8 @@
+$ unifi devices get --sort cpu --limit 3
+exit: 0
+--- stdout ---
+   NAME                   TYPE     MODEL        IP             STATE   CLIENTS  UPTIME  VERSION  UPLINK
+●  AP Hallway Mesh        AP       U6 Mesh      192.168.99.13  Online        9  6d 11h  6.6.77   AP Living Room ≈
+●  Dream Machine Pro Max  Gateway  UDM Pro Max  192.168.1.1    Online        0  41d 5h  4.1.13   -
+●  AP Living Room         AP       U7 Pro       192.168.99.11  Online       11  23d 2h  8.0.62   Core Switch #17
+--- stderr ---

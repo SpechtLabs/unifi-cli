@@ -1,0 +1,4 @@
+[38;2;240;56;59m✗[m  [38;2;158;162;171m11m ago[m  [38;2;240;56;59mBlocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203…[m
+[38;2;245;165;36m▲[m   [38;2;158;162;171m1h ago[m  [38;2;244;245;246mDetected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.16…[m
+[38;2;240;56;59m✗[m   [38;2;158;162;171m5h ago[m  [38;2;240;56;59mBlocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42…[m
+[38;2;245;165;36m▲[m  [38;2;158;162;171m11h ago[m  [38;2;244;245;246mAd blocking filtered 1,284 DNS queries on the Guest network in the last 24 hour…[m

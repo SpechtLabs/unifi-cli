@@ -1,0 +1,21 @@
+$ unifi dns disable nas.home.arpa
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ 2 DNS policies on site "Default" are named "nas.home.arpa".
+
+  Advice:
+    • Candidate: type=A_RECORD, id=57d157f2-4794-4b36-ab46-1f5275e503fe.
+    • Candidate: type=AAAA_RECORD, id=44c2d8a7-5bc4-4b0d-adf1-5826f1084217.
+    • Pass `--id <id>` to pick one, for example `--id 57d157f2-4794-4b36-ab46-1f5275e503fe`.
+
+$ unifi dns delete nas.home.arpa --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ 2 DNS policies on site "Default" are named "nas.home.arpa".
+
+  Advice:
+    • Candidate: type=A_RECORD, id=57d157f2-4794-4b36-ab46-1f5275e503fe.
+    • Candidate: type=AAAA_RECORD, id=44c2d8a7-5bc4-4b0d-adf1-5826f1084217.
+    • Pass `--id <id>` to pick one, for example `--id 57d157f2-4794-4b36-ab46-1f5275e503fe`.

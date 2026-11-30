@@ -1,0 +1,55 @@
+$ unifi clients block 'Apple TV' --yes
+exit: 0
+--- stdout ---
+✓ Blocked Apple TV.
+--- stderr ---
+
+$ unifi clients get --blocked
+exit: 0
+--- stdout ---
+NAME                IP  CONNECTION  NETWORK  UPLINK  EXPERIENCE  DOWN  UP
+Apple TV            -   blocked     -        -                -     -   -
+Unknown ESP Device  -   blocked     -        -                -     -   -
+--- stderr ---
+
+$ unifi clients describe 'Apple TV'
+exit: 0
+--- stdout ---
+Apple TV  ✗ Blocked
+
+Identity
+Hostname    apple-tv
+MAC         02:3a:12:de:92:e7
+Vendor      Apple
+Guest       no
+
+Network
+IP          -
+Network     -
+VLAN        -
+Connected   -
+
+Connection
+Type        blocked
+Switch      -
+Port        -
+
+Traffic
+Download    0 bps
+Upload      0 bps
+Downloaded  0 B
+Uploaded    0 B
+--- stderr ---
+
+$ unifi clients unblock 'Apple TV'
+exit: 0
+--- stdout ---
+✓ Unblocked Apple TV.
+--- stderr ---
+
+$ unifi clients get --blocked
+exit: 0
+--- stdout ---
+NAME                IP  CONNECTION  NETWORK  UPLINK  EXPERIENCE  DOWN  UP
+Unknown ESP Device  -   blocked     -        -                -     -   -
+--- stderr ---

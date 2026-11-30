@@ -1,0 +1,57 @@
+$ unifi shell -c '?'
+exit: 0
+--- stdout ---
+  show       Show running system information
+  configure  Enter configuration mode
+  site       Switch to another site
+  reload     Restart a device
+  locate     Blink a device's LED
+  upgrade    Install the available firmware on a device
+  block      Block a client from the network
+  unblock    Let a blocked client back on the network
+  kick       Disconnect a client so that it reconnects
+  exit       Go up one mode; leave the shell from exec mode
+  end        Return to exec mode
+  quit       Leave the shell
+  logout     Leave the shell
+  help       Explain how the shell works
+--- stderr ---
+
+$ unifi shell -c 'show ?'
+exit: 0
+--- stdout ---
+  clients         Connected clients
+  devices         Adopted devices
+  interfaces      Switch ports
+  poe             Power over Ethernet budget and draw
+  networks        Networks and VLANs
+  vlans           Networks and VLANs
+  wifi            WiFi networks (SSIDs)
+  port-profiles   Switch port profiles
+  firewall        Zone-based firewall
+  events          System log, newest first
+  topology        Devices and clients as a tree
+  sites           Sites of the controller
+  version         Controller and CLI versions
+  running-config  The site's configuration as manifests
+  history         Commands entered in this shell
+--- stderr ---
+
+$ unifi shell -c 'conf t' -c '?'
+exit: 0
+--- stdout ---
+  interface  Configure a port, or a range of ports
+  device     Act on a device
+  client     Act on a client
+  network    Edit or create a network
+  wifi       Edit or create a WiFi network
+  resource   Edit or create an object of any kind
+  no         Delete a configuration object
+  show       Show running system information
+  exit       Go up one mode; leave the shell from exec mode
+  end        Return to exec mode
+  quit       Leave the shell
+  logout     Leave the shell
+  help       Explain how the shell works
+  do         Run an exec-mode command without leaving this mode
+--- stderr ---

@@ -1,0 +1,41 @@
+$ unifi networks set Guest --set isolationEnabled=false --set internetAccessEnabled=false
+exit: 0
+--- stdout ---
+✓ Updated the network "Guest".
+  ~ internetAccessEnabled: true → false
+  ~ isolationEnabled: true → false
+--- stderr ---
+
+$ unifi networks set Guest --unset isolationEnabled
+exit: 0
+--- stdout ---
+✓ Updated the network "Guest".
+  - isolationEnabled: false
+--- stderr ---
+
+$ unifi networks get Guest -o wide
+exit: 0
+--- stdout ---
+NAME   VLAN  MANAGEMENT  SUBNET           ENABLED  DHCP    DHCP RANGE                       ISOLATION  INTERNET  ZONE     ID
+Guest    30  GATEWAY     192.168.30.1/24  yes      SERVER  192.168.30.100 - 192.168.30.254  -          no        Hotspot  5478d39d-dcd5-4246-ace2-f64676612f2a
+--- stderr ---
+
+$ unifi networks set Guest --set missing-equals
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "missing-equals" is not a field assignment.
+
+  Advice:
+    • Write assignments as `--set path=value`, for example `--set vlanId=20`.
+    • Address nested fields with dots, for example `--set ipv4Configuration.subnet=192.168.20.0/24`.
+
+$ unifi networks set Guest
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi networks set` was given nothing to change.
+
+  Advice:
+    • Pass at least one `--set path=value` or `--unset path`.
+    • Find the field paths with `unifi networks describe <name>`.

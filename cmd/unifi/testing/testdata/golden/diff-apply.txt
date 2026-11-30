@@ -1,0 +1,166 @@
+$ unifi diff -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 2
+--- stdout ---
+Site Default
+  + create  Network "Lab"
+      + enabled: true
+      + ipv4Configuration.hostIpAddress: 192.168.50.1
+      + ipv4Configuration.prefixLength: 24
+      + management: GATEWAY
+      + vlanId: 50
+  ~ update  Network "IoT"
+      ~ vlanId: 20 → 21
+
+1 to create, 1 to update
+--- stderr ---
+
+$ unifi apply -f - --dry-run << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  + create  Network "Lab"
+  ~ update  Network "IoT"
+      ~ vlanId: 20 → 21
+
+1 to create, 1 to update
+
+● Dry run: nothing was changed.
+  → Run the command again without `--dry-run` to apply.
+--- stderr ---
+
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  ✓ created  Network "Lab"
+  ✓ updated  Network "IoT"
+
+1 created, 1 updated
+--- stderr ---
+
+$ unifi diff -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  in sync, 2 objects unchanged
+
+No differences: 2 objects in sync.
+--- stderr ---
+
+$ unifi apply -f - -o wide << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+Site Default
+  ○ unchanged  Network "Lab"
+  ○ unchanged  Network "IoT"
+
+Nothing to change: 2 objects unchanged.
+--- stderr ---
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+IoT           21  GATEWAY     192.168.20.1/24  yes
+Lab           50  GATEWAY     192.168.50.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---

@@ -1,0 +1,7 @@
+$ unifi traffic routes get -o wide
+exit: 0
+--- stdout ---
+DESCRIPTION                MATCHING  INTERFACE        ENABLED  ID
+Backups over fiber only    IP        Nordlicht Fiber  yes      57f22ce8703494d6872e2b1f
+Streaming via Privacy VPN  DOMAIN    Privacy VPN      yes      7ce01fffd96db461c94af4b7
+--- stderr ---

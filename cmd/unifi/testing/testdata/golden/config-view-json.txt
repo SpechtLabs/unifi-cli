@@ -1,0 +1,131 @@
+$ unifi config view -o json
+exit: 0
+--- stdout ---
+{
+  "apiVersion": "unifi.specht-labs.de/v1alpha1",
+  "kind": "Config",
+  "currentContext": "home",
+  "accounts": [
+    {
+      "name": "local",
+      "type": "local"
+    },
+    {
+      "name": "demo",
+      "type": "cloud",
+      "email": "demo@example.com"
+    }
+  ],
+  "controllers": [
+    {
+      "name": "udm",
+      "address": "http://controller.test"
+    },
+    {
+      "name": "udm-cloud",
+      "consoleId": "demo-console-home",
+      "cloudAddress": "http://controller.test/cloud"
+    }
+  ],
+  "contexts": [
+    {
+      "name": "home",
+      "account": "local",
+      "controller": "udm",
+      "site": "Default"
+    },
+    {
+      "name": "lake",
+      "account": "local",
+      "controller": "udm",
+      "site": "Lake House"
+    },
+    {
+      "name": "cloud",
+      "account": "demo",
+      "controller": "udm-cloud",
+      "site": "Default"
+    }
+  ],
+  "preferences": {
+    "theme": "unifi",
+    "colorScheme": "auto",
+    "output": "text",
+    "dashboard": {
+      "refresh": "5s",
+      "rows": [
+        {
+          "widgets": [
+            {
+              "type": "health",
+              "span": 1
+            },
+            {
+              "type": "internet",
+              "span": 1
+            },
+            {
+              "type": "isp",
+              "span": 1
+            }
+          ]
+        },
+        {
+          "height": 12,
+          "widgets": [
+            {
+              "type": "traffic",
+              "span": 3
+            },
+            {
+              "type": "clients",
+              "span": 2
+            }
+          ]
+        },
+        {
+          "widgets": [
+            {
+              "type": "top-clients",
+              "span": 1,
+              "options": {
+                "limit": 6
+              }
+            },
+            {
+              "type": "top-aps",
+              "span": 1,
+              "options": {
+                "limit": 6
+              }
+            },
+            {
+              "type": "air-view",
+              "span": 1
+            }
+          ]
+        },
+        {
+          "widgets": [
+            {
+              "type": "devices",
+              "span": 3
+            },
+            {
+              "type": "events",
+              "span": 2
+            }
+          ]
+        }
+      ]
+    },
+    "log": {
+      "level": "info"
+    },
+    "telemetry": {},
+    "prompt": {
+      "format": "{context}"
+    }
+  }
+}
+--- stderr ---

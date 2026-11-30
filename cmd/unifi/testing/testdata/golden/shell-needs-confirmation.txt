@@ -1,0 +1,20 @@
+$ unifi shell -c 'reload '\''AP Office'\'''
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Line 1 of --command failed (`reload 'AP Office'`): The command needs confirmation (Proceed with
+  reload of "AP Office"? Its clients lose their connection.), and a script cannot answer.
+
+  Advice:
+    • Pass `--yes` to confirm every question of the script.
+    • The script stopped at this line. Nothing was changed.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → line 1: reload 'AP Office'
+
+$ unifi shell --yes -c 'reload '\''AP Office'\'''
+exit: 0
+--- stdout ---
+✓ AP Office is restarting.
+--- stderr ---

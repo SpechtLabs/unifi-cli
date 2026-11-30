@@ -1,0 +1,14 @@
+$ unifi events get --category security --limit 10
+exit: 0
+--- stdout ---
+      TIME  CATEGORY  MESSAGE                                                                                    SUBJECT
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+▲   1h ago  security  Detected ET INFO Observed DNS query to a dynamic DNS domain from Vacuum (192.168.20.55).   Vacuum
+✗   5h ago  security  Blocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42:443.       Dream Machine Pro Max
+▲  11h ago  security  Ad blocking filtered 1,284 DNS queries on the Guest network in the last 24 hours.          -
+▲  13h ago  security  A new device (Espressif, ESP-4F21C0) joined Nordlicht IoT.                                 Unknown ESP Device
+✗  20h ago  security  Blocked ET TOR Known Tor exit node traffic from 192.0.2.14 to 203.0.113.42.                Dream Machine Pro Max
+▲   1d ago  security  Geo filtering blocked 312 connection attempts from 2 countries in the last 24 hours.       -
+✗   3d ago  security  Blocked ET MALWARE Known command-and-control domain lookup from Vacuum (192.168.20.55).    Vacuum
+▲  44d ago  security  Port scan from Camera Backyard (192.168.20.33) toward 192.168.20.1 was detected.           Camera Backyard
+--- stderr ---

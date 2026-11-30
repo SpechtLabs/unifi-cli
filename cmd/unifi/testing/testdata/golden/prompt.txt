@@ -1,0 +1,46 @@
+$ unifi prompt
+exit: 0
+--- stdout ---
+home
+--- stderr ---
+
+$ unifi prompt show
+exit: 0
+--- stdout ---
+home
+--- stderr ---
+
+$ unifi prompt --format '{context} · {site} @ {controller} as {account}'
+exit: 0
+--- stdout ---
+home · Default @ udm as local
+--- stderr ---
+
+$ unifi prompt show --context lake --format '{context}/{site}'
+exit: 0
+--- stdout ---
+lake/Lake House
+--- stderr ---
+
+$ unifi prompt show -o json
+exit: 0
+--- stdout ---
+{
+  "context": "home",
+  "site": "Default",
+  "controller": "udm",
+  "account": "local",
+  "segment": "home"
+}
+--- stderr ---
+
+$ unifi prompt --check
+exit: 0
+--- stdout ---
+--- stderr ---
+
+$ unifi prompt --format '{nonsense}'
+exit: 0
+--- stdout ---
+{nonsense}
+--- stderr ---

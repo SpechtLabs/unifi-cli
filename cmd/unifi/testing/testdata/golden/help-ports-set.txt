@@ -1,0 +1,38 @@
+$ unifi ports set --help
+exit: 0
+--- stdout ---
+Change the configuration of one port. Name the port by its name or its
+number and pass a flag for everything that should change; whatever you
+leave out stays as it is.
+
+PoE modes: auto, off, passthrough, 24v. Disabling a port asks for confirmation, and
+disabling a device's uplink is refused unless you pass --force.
+
+Usage:
+  unifi ports set <device> <port> [flags]
+
+Examples:
+  unifi ports set "Core Switch" 5 --name Printer
+  unifi ports set "Core Switch" NAS --poe off
+  unifi ports set "Core Switch" 8 --name "Camera Porch" --profile IoT --poe auto
+  unifi ports set "Office Switch" 7 --network Trusted
+  unifi ports set "Garage Switch" "Old Printer" --enable
+
+Flags:
+      --disable          disable the port
+      --enable           enable the port
+      --force            allow disabling the device's uplink port
+  -h, --help             help for set
+      --name string      new name of the port
+      --network string   native network of the port
+      --poe string       PoE mode: auto, off, passthrough, 24v
+      --profile string   port profile to assign
+  -y, --yes              do not ask for confirmation
+
+Global Flags:
+      --color-scheme string   color scheme: auto, dark or light
+      --context string        context to use instead of the current one
+  -o, --output string         output format: text, wide, json, yaml
+  -s, --site string           site to act on instead of the context's default site
+      --theme string          theme to render with instead of the configured one
+--- stderr ---

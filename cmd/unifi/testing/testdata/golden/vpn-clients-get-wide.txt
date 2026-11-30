@@ -1,0 +1,6 @@
+$ unifi vpn clients get -o wide
+exit: 0
+--- stdout ---
+NAME         TYPE              ENABLED  ID
+Privacy VPN  wireguard-client  yes      3614f5b47ffd79096b0cde5c
+--- stderr ---

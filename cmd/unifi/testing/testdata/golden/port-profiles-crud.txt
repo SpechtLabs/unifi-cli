@@ -1,0 +1,31 @@
+$ unifi port-profiles create Cameras --set forward=native --set poe_mode=auto
+exit: 0
+--- stdout ---
+✓ Created the port profile "Cameras".
+  → Inspect it with `unifi port-profiles describe Cameras`.
+--- stderr ---
+
+$ unifi port-profiles set Cameras --set poe_mode=off
+exit: 0
+--- stdout ---
+✓ Updated the port profile "Cameras".
+  ~ poe_mode: auto → off
+--- stderr ---
+
+$ unifi port-profiles get
+exit: 0
+--- stdout ---
+NAME      FORWARD   POE
+All       all       auto
+Cameras   native    off
+Disabled  disabled  off
+IoT       native    auto
+Trunk     all       auto
+Trusted   native    auto
+--- stderr ---
+
+$ unifi port-profiles delete Cameras --yes
+exit: 0
+--- stdout ---
+✓ Deleted the port profile "Cameras".
+--- stderr ---

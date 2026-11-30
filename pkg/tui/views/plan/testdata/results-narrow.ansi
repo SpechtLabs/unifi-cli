@@ -1,0 +1,19 @@
+[38;2;158;162;171mSite [m[1;38;2;158;162;171mDefault[m
+  [1;38;2;57;204;100m✓ created  [m[38;2;158;162;171mNetwork [m[1;38;2;244;245;246m"Cameras"[m
+  [1;38;2;240;56;59m✗ failed   [m[38;2;158;162;171mNetwork [m[1;38;2;244;245;246m"IoT"[m[38;2;158;162;171m  (update)[m
+[38;2;240;56;59m      The network "IoT" cannot be updated.[m
+[38;2;158;162;171m      Caused by: The controller rejected the[m
+[38;2;158;162;171m        request (400 Bad Request): VLAN 21 is[m
+[38;2;158;162;171m        already in use.[m
+[38;2;158;162;171m      • Compare the manifest with the current[m
+[38;2;158;162;171m        object from `unifi export networks`.[m
+[38;2;158;162;171m      • Check that the API key belongs to an[m
+[38;2;158;162;171m        administrator with write access.[m
+  [1;38;2;57;204;100m✓ updated  [m[38;2;158;162;171mWifiBroadcast [m[1;38;2;244;245;246m"Nordlicht Guest"[m
+  [1;38;2;57;204;100m✓ deleted  [m[38;2;158;162;171mPortForward [m[1;38;2;244;245;246m"Minecraft"[m
+
+[38;2;158;162;171mSite [m[1;38;2;158;162;171mLake House[m
+  [38;2;158;162;171mnothing to change[m
+
+[38;2;240;56;59m1 created, 1 updated, 1 deleted, 3 unchanged, 1[m
+[38;2;240;56;59mfailed[m

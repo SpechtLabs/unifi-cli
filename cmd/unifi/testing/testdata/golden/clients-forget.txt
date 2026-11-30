@@ -1,0 +1,15 @@
+$ unifi clients forget Dishwasher --yes
+exit: 0
+--- stdout ---
+✓ Forgot Dishwasher.
+--- stderr ---
+
+$ unifi clients get Dishwasher
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No client matches "Dishwasher".
+
+  Advice:
+    • List them with `unifi clients get`.
+    • Refer to it by name, MAC address, IP address or ID.

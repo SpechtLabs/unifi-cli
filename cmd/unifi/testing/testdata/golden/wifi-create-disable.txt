@@ -1,0 +1,23 @@
+$ unifi wifi create 'Nordlicht Lab' --set type=STANDARD --set network.type=NATIVE
+exit: 0
+--- stdout ---
+✓ Created the WiFi network "Nordlicht Lab".
+  → Inspect it with `unifi wifi describe "Nordlicht Lab"`.
+--- stderr ---
+
+$ unifi wifi disable 'Nordlicht Guest'
+exit: 0
+--- stdout ---
+✓ Disabled the WiFi network "Nordlicht Guest".
+  ~ enabled: true → false
+--- stderr ---
+
+$ unifi wifi get
+exit: 0
+--- stdout ---
+NAME             TYPE      SECURITY       NETWORK  ENABLED
+Nordlicht        STANDARD  WPA3_PERSONAL  Trusted  yes
+Nordlicht Guest  STANDARD  OPEN           Guest    no
+Nordlicht IoT    STANDARD  WPA2_PERSONAL  IoT      yes
+Nordlicht Lab    STANDARD  -              NATIVE   yes
+--- stderr ---

@@ -1,0 +1,92 @@
+# Local controllers for unifi-cli.
+#
+#   docker compose up -d --build unifi-mock     the mock controller (default)
+#   docker compose --profile real up -d         a real self-hosted controller
+#
+# The mock is what the end-to-end suite, the documentation and demos run
+# against. The real controller is for contract checks; see
+# hack/real-controller/README.md.
+
+name: unifi-cli
+
+services:
+  # A stateful fake of a UniFi OS console with a hand-crafted home-lab data
+  # set. Like a real console it serves HTTPS with a self-signed certificate:
+  #
+  #   curl -k -H 'X-API-KEY: demo-api-key' \
+  #     https://localhost:8443/proxy/network/integration/v1/sites
+  unifi-mock:
+    build:
+      context: .
+      dockerfile: Dockerfile.mock
+    image: unifi-cli/unifi-mock:dev
+    command:
+      - --listen=:8443
+      - --deterministic
+    environment:
+      UNIFI_MOCK_API_KEY: demo-api-key
+      UNIFI_MOCK_READONLY_API_KEY: demo-readonly-key
+    ports:
+      - "8443:8443"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/unifi-mock", "--healthcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 1s
+    restart: unless-stopped
+
+  # A real UniFi Network Server and its database, behind the "real" profile so
+  # a plain `docker compose up` never starts them. It needs a one-time manual
+  # setup in the browser before it can hand out an API key.
+  real-controller-db:
+    profiles: ["real"]
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${UNIFI_REAL_MONGO_ROOT_PASSWORD:-local-root-only}
+      MONGO_USER: unifi
+      MONGO_PASS: ${UNIFI_REAL_MONGO_PASSWORD:-local-unifi-only}
+      MONGO_DBNAME: unifi
+      MONGO_AUTHSOURCE: admin
+    volumes:
+      - real-controller-db:/data/db
+      - ./hack/real-controller/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  real-controller:
+    profiles: ["real"]
+    image: lscr.io/linuxserver/unifi-network-application:10.0.162
+    depends_on:
+      real-controller-db:
+        condition: service_healthy
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Etc/UTC
+      MONGO_USER: unifi
+      MONGO_PASS: ${UNIFI_REAL_MONGO_PASSWORD:-local-unifi-only}
+      MONGO_HOST: real-controller-db
+      MONGO_PORT: "27017"
+      MONGO_DBNAME: unifi
+      MONGO_AUTHSOURCE: admin
+    volumes:
+      - real-controller-config:/config
+    ports:
+      # 8444 on the host, so the mock can keep 8443.
+      - "8444:8443"
+    restart: unless-stopped
+
+volumes:
+  real-controller-db:
+  real-controller-config:

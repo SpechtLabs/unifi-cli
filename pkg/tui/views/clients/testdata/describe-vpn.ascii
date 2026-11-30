@@ -1,0 +1,22 @@
+Pixel 9 Pro (WireGuard)  ● Online
+
+Identity
+Hostname    -
+MAC         02:aa:00:00:00:04
+Vendor      -
+Guest       no
+
+Network
+IP          192.168.90.2
+Network     WireGuard
+VLAN        -
+Connected   47m ago
+
+Connection
+Type        VPN
+
+Traffic
+Download    1.2 Mbps
+Upload      90 kbps
+Downloaded  310 MB
+Uploaded    42 MB

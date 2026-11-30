@@ -1,0 +1,25 @@
+$ unifi clients get NAS -o yaml
+exit: 0
+--- stdout ---
+id: 6ffafc25-69f4-485c-a0b0-96a45998b292
+name: NAS
+hostname: nas
+mac: 02:df:25:61:cc:b4
+ip: 192.168.40.10
+type: WIRED
+vendor: Synology
+network: Servers
+vlan: 40
+connectedAt: 2026-02-01T20:30:00Z
+uplinkDeviceMac: 02:15:6d:00:01:02
+uplinkDeviceName: Core Switch
+uplinkPortIdx: 26
+experience: 100
+txBytes: 1840000000000
+rxBytes: 912000000000
+txRateBps: 38400000
+rxRateBps: 4200000
+guest: false
+blocked: false
+online: true
+--- stderr ---

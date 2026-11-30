@@ -1,0 +1,65 @@
+$ unifi shell << 'EOF'
+show clock
+frobnicate the widgets
+show version
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Line 1 of standard input failed (`show clock`): The word "clock" at column 6 is not understood
+  here.
+
+  Advice:
+    • Type `?` to list what can be entered here.
+    • The script stopped at this line. Nothing was changed.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → line 1: show clock
+
+$ unifi shell -c 'conf t' -c 'interface '\''Core Switch'\'' Jacuzzi' -c 'poe off'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Line 2 of --command failed (`interface 'Core Switch' Jacuzzi`): The device "Core Switch" has no
+  port matching "Jacuzzi".
+
+  Advice:
+    • List its ports with `show interfaces "Core Switch"`.
+    • The script stopped at this line. Nothing was changed.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → line 2: interface 'Core Switch' Jacuzzi
+
+$ unifi shell -c sh
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Line 1 of --command failed (`sh`): The command "sh" is incomplete.
+
+  Advice:
+    • Continue with one of: clients, devices, interfaces, poe, networks, vlans, wifi, port-profiles,
+      firewall, events, topology, sites, version, running-config, history.
+    • Type `?` at the end of the line to list what can follow.
+    • The script stopped at this line. Nothing was changed.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → line 1: sh
+
+$ unifi shell -c s
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Line 1 of --command failed (`s`): The command "s" is incomplete.
+
+  Advice:
+    • Continue with one of: clients, devices, interfaces, poe, networks, vlans, wifi, port-profiles,
+      firewall, events, topology, sites, version, running-config, history.
+    • Type `?` at the end of the line to list what can follow.
+    • The script stopped at this line. Nothing was changed.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → line 1: s

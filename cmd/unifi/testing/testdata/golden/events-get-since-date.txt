@@ -1,0 +1,10 @@
+$ unifi events get --since 2026-03-10 --limit 5
+exit: 0
+--- stdout ---
+      TIME  CATEGORY  MESSAGE                                                                                    SUBJECT
+●   3m ago  client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).                                 iPad Air
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+●  18m ago  client    Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.                           DESKTOP-7Q2K4LM
+●  26m ago  client    Pixel 9 Pro roamed from AP Hallway Mesh to AP Living Room.                                 Pixel 9 Pro
+●  35m ago  admin     admin signed in from 192.168.10.20.                                                        admin
+--- stderr ---

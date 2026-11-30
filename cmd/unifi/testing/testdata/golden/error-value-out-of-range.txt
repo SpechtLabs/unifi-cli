@@ -1,0 +1,38 @@
+$ unifi networks create 'Too Big' --vlan 5000 --subnet 192.168.77.1/24
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `--vlan 5000` is out of range.
+
+  Advice:
+    • Pass a value from 1 to 4094.
+
+$ unifi settings updates set --hour 25
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `--hour 25` is out of range.
+
+  Advice:
+    • Pass a value from 0 to 23.
+
+$ unifi settings cybersecure set --mode paranoid
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `--mode` does not accept "paranoid".
+
+  Advice:
+    • Use one of: disabled, ids, ips, ipsInline.
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---

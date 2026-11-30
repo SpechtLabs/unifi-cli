@@ -1,0 +1,6 @@
+$ unifi routes get
+exit: 0
+--- stdout ---
+NAME                DESTINATION   NEXT HOP       DISTANCE  ENABLED
+Lab behind Proxmox  10.99.0.0/24  192.168.40.11         1  yes
+--- stderr ---

@@ -1,0 +1,5 @@
+  auto         PoE setting auto
+  off          PoE setting off
+→ passthrough  PoE setting passthrough
+  24v          PoE setting 24v
+  cycle        PoE setting cycle

@@ -1,0 +1,84 @@
+$ unifi dashboard -o json   # first 80 lines of standard output
+exit: 0
+--- stdout ---
+{
+  "context": "home",
+  "site": {
+    "id": "e897c8c3-ca84-453e-a592-20616ab0e2c4",
+    "name": "Default",
+    "internalReference": "default"
+  },
+  "controller": {
+    "applicationVersion": "10.0.160"
+  },
+  "stats": {
+    "health": [
+      {
+        "subsystem": "wlan",
+        "status": "warning",
+        "devices": 4,
+        "offline": 1,
+        "clients": 24
+      },
+      {
+        "subsystem": "wan",
+        "status": "ok",
+        "devices": 1,
+        "offline": 0,
+        "clients": 46
+      },
+      {
+        "subsystem": "www",
+        "status": "ok",
+        "devices": 0,
+        "offline": 0,
+        "clients": 0
+      },
+      {
+        "subsystem": "lan",
+        "status": "ok",
+        "devices": 3,
+        "offline": 0,
+        "clients": 22
+      },
+      {
+        "subsystem": "vpn",
+        "status": "ok",
+        "devices": 0,
+        "offline": 0,
+        "clients": 0
+      }
+    ],
+    "wans": [
+      {
+        "name": "WAN",
+        "isp": "Nordlicht Fiber",
+        "ip": "203.0.113.42",
+        "up": true,
+        "active": true,
+        "latencyMs": 4,
+        "packetLossPercent": 0,
+        "uptimePercent": 99.98,
+        "downloadMbps": 942.6,
+        "uploadMbps": 471.3,
+        "txRateBps": 28209000,
+        "rxRateBps": 169808000
+      },
+      {
+        "name": "WAN2",
+        "isp": "Polarnetz Mobile LTE",
+        "ip": "100.64.18.7",
+        "up": true,
+        "active": false,
+        "latencyMs": 38,
+        "packetLossPercent": 0,
+        "uptimePercent": 99.41,
+        "downloadMbps": 0,
+        "uploadMbps": 0,
+        "txRateBps": 0,
+        "rxRateBps": 0
+      }
+    ],
+    "download": [
+      {
+--- stderr ---

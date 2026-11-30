@@ -1,0 +1,73 @@
+$ unifi
+exit: 0
+--- stdout ---
+unifi controls a UniFi network from the terminal.
+
+Commands follow the grammar `unifi <subject> <verb>`, for example
+`unifi clients get` or `unifi ports set "Core Switch" NAS --poe off`.
+Contexts (`unifi ctx`) select the account, controller and site, the way
+kubectl contexts select a cluster.
+
+Usage:
+  unifi <command> [flags]
+
+Network:
+  clients       List, inspect and manage connected clients
+  consoles      List and inspect the consoles of your UI account
+  devices       List, inspect and operate gateways, switches and access points
+  ports         See and change switch ports by name: PoE, profiles, names
+  sites         List the controller's sites and choose the default one
+
+Monitoring:
+  dashboard     Show the live dashboard of the site
+  events        Read and follow the system log and the audit log
+  topology      Draw the network topology of the site
+
+Settings:
+  acls          Manage switch ACL rules
+  ddns          Manage dynamic DNS entries
+  dns           Manage local DNS records and DNS policies
+  firewall      Manage the zone-based firewall
+  internet      Manage internet (WAN) connections
+  known-clients Manage client records: aliases, fixed IPs and notes
+  networks      Manage networks and VLANs
+  port-forwards Manage port forwarding rules
+  port-profiles Manage switch port profiles
+  radius        Manage RADIUS profiles
+  routes        Manage static routes
+  settings      Manage controller and site settings
+  traffic       Manage traffic rules, traffic routes and matching lists
+  users         List and inspect the controller's administrators
+  vouchers      Manage hotspot vouchers
+  vpn           Manage VPN servers, clients and site-to-site tunnels
+  wifi          Manage WiFi networks (SSIDs)
+
+Configuration as code:
+  apply         Make the site match a set of manifests
+  diff          Show what apply would change
+  export        Dump the site's configuration as manifests
+  resources     List the configuration kinds unifi can manage
+
+Contexts and CLI:
+  completion    Print the shell completion script
+  config        View and edit the configuration of unifi-cli
+  ctx           List, switch and edit contexts
+  help          Help about any command
+  login         Sign in to a UniFi console and create a context for it
+  logout        Sign out: remove a context and its stored API key
+  prompt        Show the current context in your shell prompt
+  shell         Open an interactive configuration shell
+  theme         List, preview and select themes
+  version       Show the version of unifi-cli
+
+Flags:
+      --color-scheme string   color scheme: auto, dark or light
+      --context string        context to use instead of the current one
+  -h, --help                  help for unifi
+  -o, --output string         output format: text, wide, json, yaml
+  -s, --site string           site to act on instead of the context's default site
+      --theme string          theme to render with instead of the configured one
+  -v, --version               version for unifi
+
+Use "unifi [command] --help" for more information about a command.
+--- stderr ---

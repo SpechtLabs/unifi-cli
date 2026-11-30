@@ -1,0 +1,5 @@
+  include <pattern>  Keep the lines that match a pattern
+  exclude <pattern>  Drop the lines that match a pattern
+  begin <pattern>    Start at the first line that matches a pattern
+  count              Count the lines
+  json               Print the data as JSON instead of a table

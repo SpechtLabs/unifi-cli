@@ -1,0 +1,25 @@
+# Without explicit targets both checks default to the base branch's own
+# coverage, so a well-tested change is flagged whenever main happens to sit
+# higher. A small threshold keeps unrelated fluctuations from failing a PR.
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        target: 80%
+
+# Code that is exercised by the e2e suite or is a test fixture itself, which
+# the unit-test coverage profile cannot see.
+ignore:
+  - "cmd/unifi-mock/**"
+  - "cmd/unifi/testing/**"
+  - "pkg/**/mocks/**"
+  - "pkg/tui/tuitest/**"
+  - "**/testdata/**"
+
+comment:
+  layout: "condensed_header, diff, flags, files"
+  require_changes: true

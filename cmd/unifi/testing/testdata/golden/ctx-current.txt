@@ -1,0 +1,24 @@
+$ unifi ctx current
+exit: 0
+--- stdout ---
+home
+--- stderr ---
+
+$ unifi ctx current -o json
+exit: 0
+--- stdout ---
+{
+  "name": "home",
+  "current": true,
+  "account": "local",
+  "type": "local",
+  "controller": "udm",
+  "site": "Default"
+}
+--- stderr ---
+
+$ unifi ctx current --context lake
+exit: 0
+--- stdout ---
+home
+--- stderr ---

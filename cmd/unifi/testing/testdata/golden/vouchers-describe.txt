@@ -1,0 +1,18 @@
+$ unifi vouchers describe Babysitter
+exit: 0
+--- stdout ---
+Babysitter   Voucher 
+
+Site                  Default
+ID                    c7ce0a08-082b-4b40-a87a-d0abe333d738
+
+Spec
+authorizedGuestLimit  1
+timeLimitMinutes      480
+
+Status
+authorizedGuestCount  0
+code                  7720316495
+createdAt             2026-03-09T20:30:00Z
+expired               false
+--- stderr ---

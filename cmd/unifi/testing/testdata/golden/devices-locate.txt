@@ -1,0 +1,12 @@
+$ unifi devices locate 'Office Switch'
+exit: 0
+--- stdout ---
+✓ The LED of Office Switch is blinking.
+  → Stop it with `unifi devices locate "Office Switch" --off`.
+--- stderr ---
+
+$ unifi devices locate 'Office Switch' --off
+exit: 0
+--- stdout ---
+✓ The LED of Office Switch stopped blinking.
+--- stderr ---

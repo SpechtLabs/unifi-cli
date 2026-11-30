@@ -1,0 +1,12 @@
+✓ Signed in. The context "home" is ready.
+
+Console          Dream Machine Pro Max
+Site             Default
+Account          home (cloud)
+API key          stored in the keyring credential store
+Current context  home
+
+● Next steps
+  → unifi clients get list the clients on the network
+  → unifi dashboard watch the network live
+  → unifi ctx get list and switch contexts

@@ -1,0 +1,7 @@
+$ unifi dns get --filter name=nas.home.arpa -o wide
+exit: 0
+--- stdout ---
+DOMAIN         TYPE         VALUE           TTL  ENABLED  ID
+nas.home.arpa  A_RECORD     192.168.40.10  3600  yes      57d157f2-4794-4b36-ab46-1f5275e503fe
+nas.home.arpa  AAAA_RECORD  fd00:40::10    3600  yes      44c2d8a7-5bc4-4b0d-adf1-5826f1084217
+--- stderr ---

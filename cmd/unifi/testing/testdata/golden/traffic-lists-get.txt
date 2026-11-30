@@ -1,0 +1,8 @@
+$ unifi traffic lists get
+exit: 0
+--- stdout ---
+NAME              TYPE            ITEMS
+Management Ports  PORTS           22, 8006, 8443
+Media Servers     IPV4_ADDRESSES  192.168.40.10, 192.168.40.11
+Web Ports         PORTS           80, 443, 8080-8090
+--- stderr ---

@@ -1,0 +1,70 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: catppuccin
+description: Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals
+border: rounded
+glyphs: unicode
+palette:
+  mocha-base: "#1E1E2E"
+  mocha-surface0: "#313244"
+  mocha-surface1: "#45475A"
+  mocha-surface2: "#585B70"
+  mocha-overlay0: "#6C7086"
+  mocha-subtext0: "#A6ADC8"
+  mocha-text: "#CDD6F4"
+  mocha-blue: "#89B4FA"
+  mocha-lavender: "#B4BEFE"
+  mocha-sapphire: "#74C7EC"
+  mocha-teal: "#94E2D5"
+  mocha-green: "#A6E3A1"
+  mocha-yellow: "#F9E2AF"
+  mocha-peach: "#FAB387"
+  mocha-red: "#F38BA8"
+  mocha-mauve: "#CBA6F7"
+  mocha-pink: "#F5C2E7"
+  # Latte sapphire, green, yellow, peach and pink are darkened from upstream
+  # so they keep a 3:1 contrast on the Latte base.
+  latte-base: "#EFF1F5"
+  latte-surface0: "#CCD0DA"
+  latte-surface2: "#ACB0BE"
+  latte-overlay0: "#9CA0B0"
+  latte-subtext1: "#5C5F77"
+  latte-text: "#4C4F69"
+  latte-blue: "#1E66F5"
+  latte-lavender: "#7287FD"
+  latte-sapphire: "#17788A"
+  latte-teal: "#179299"
+  latte-green: "#2F8A1F"
+  latte-yellow: "#A8690F"
+  latte-peach: "#D94F00"
+  latte-red: "#D20F39"
+  latte-mauve: "#8839EF"
+  latte-pink: "#C74FA6"
+dark:
+  background: p:mocha-base
+  surface: p:mocha-surface0
+  border: p:mocha-surface2
+  text: p:mocha-text
+  muted: p:mocha-subtext0
+  subtle: p:mocha-overlay0
+  primary: p:mocha-mauve
+  secondary: p:mocha-teal
+  success: p:mocha-green
+  warning: p:mocha-yellow
+  danger: p:mocha-red
+  info: p:mocha-blue
+  series: ["p:mocha-mauve", "p:mocha-teal", "p:mocha-blue", "p:mocha-peach", "p:mocha-green", "p:mocha-pink", "p:mocha-sapphire", "p:mocha-yellow"]
+light:
+  background: p:latte-base
+  surface: p:latte-surface0
+  border: p:latte-surface2
+  text: p:latte-text
+  muted: p:latte-subtext1
+  subtle: p:latte-overlay0
+  primary: p:latte-mauve
+  secondary: p:latte-teal
+  success: p:latte-green
+  warning: p:latte-yellow
+  danger: p:latte-red
+  info: p:latte-blue
+  series: ["p:latte-mauve", "p:latte-teal", "p:latte-blue", "p:latte-peach", "p:latte-green", "p:latte-pink", "p:latte-sapphire", "p:latte-yellow"]

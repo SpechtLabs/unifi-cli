@@ -1,0 +1,11 @@
+$ unifi version
+exit: 0
+--- stdout ---
+╻ ╻ ┏┓╻ ╻ ┏━╸ ╻
+┃ ┃ ┃┗┫ ┃ ┣╸  ┃   Your UniFi network from the terminal
+┗━┛ ╹ ╹ ╹ ╹   ╹   0.0.0-test
+
+Version  0.0.0-test
+Commit   abcdef0
+Built    2026-01-01T00:00:00Z
+--- stderr ---

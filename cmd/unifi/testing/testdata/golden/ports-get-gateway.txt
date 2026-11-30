@@ -1,0 +1,25 @@
+$ unifi ports get 'Dream Machine Pro Max'
+exit: 0
+--- stdout ---
+╭─ Dream Machine Pro Max ─ 3/11 up ─╮
+│  1   3   5   7   9      10        │
+│  □   □   □   □   ▄       █        │
+│  □   □   □   □           █        │
+│  2   4   6   8          11        │
+│                                   │
+│ █ 10G  ▄ 1G  □ down               │
+╰───────────────────────────────────╯
+
+ #  NAME            STATUS   SPEED  POE  PROFILE  NETWORK  CONNECTED TO      DOWN         UP
+ 1  Port 1          down         -  -    All      Default  -                    -          -
+ 2  Port 2          down         -  -    All      Default  -                    -          -
+ 3  Port 3          down         -  -    All      Default  -                    -          -
+ 4  Port 4          down         -  -    All      Default  -                    -          -
+ 5  Port 5          down         -  -    All      Default  -                    -          -
+ 6  Port 6          down         -  -    All      Default  -                    -          -
+ 7  Port 7          down         -  -    All      Default  -                    -          -
+ 8  Port 8          down         -  -    All      Default  -                    -          -
+ 9  WAN2 LTE Modem  up       1 GbE  -    All      Default  -                    -          -
+10  WAN Fiber       up      10 GbE  -    All      Default  -                    -          -
+11  Core Switch     up      10 GbE  -    Trunk    Default  Core Switch   170 Mbps  28.2 Mbps
+--- stderr ---

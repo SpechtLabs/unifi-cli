@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://unifi-cli.specht-labs.de/schema/config.schema.json
+#
+# An example unifi-cli configuration with two contexts and a customized
+# dashboard. Copy the parts you want into ~/.config/unifi-cli/config.yaml, or
+# try the file as it is against the demo controller:
+#
+#   UNIFI_CONFIG=examples/config.yaml UNIFI_API_KEY=demo-api-key unifi dashboard --once
+#
+# API keys are never stored in this file. `unifi login` puts them in the OS
+# keychain; UNIFI_API_KEY overrides the keychain for one command.
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Config
+
+currentContext: demo
+
+accounts:
+  # An API key created on one controller (Settings → Control Plane → Integrations).
+  - name: demo
+    type: local
+
+controllers:
+  # The demo controller of `docker compose up -d unifi-mock`.
+  - name: demo
+    address: https://localhost:8443
+    # The mock serves a self-signed certificate, like a console out of the box.
+    insecureSkipTlsVerify: true
+
+contexts:
+  - name: demo
+    account: demo
+    controller: demo
+    site: Default
+  # The same controller and key, pinned to the second site.
+  - name: demo-lake
+    account: demo
+    controller: demo
+    site: Lake House
+
+preferences:
+  theme: nord
+  colorScheme: auto
+  output: text
+
+  log:
+    level: info
+
+  # Leave the endpoint out to keep tracing off.
+  # telemetry:
+  #   otlpEndpoint: http://localhost:4318
+
+  prompt:
+    format: "{context} · {site}"
+
+  dashboard:
+    refresh: 10s
+    rows:
+      # Row 1: is the internet up, and on which uplink.
+      - widgets:
+          - type: health
+          - type: wans
+            span: 2
+      # Row 2: throughput since the dashboard opened, next to who causes it.
+      - height: 12
+        widgets:
+          - type: traffic
+            span: 3
+            options:
+              range: live
+          - type: top-clients
+            title: Heaviest clients
+            span: 2
+            options:
+              limit: 8
+              by: usage
+      # Row 3: the switch everything hangs off, its PoE budget, and the VLANs.
+      - widgets:
+          - type: ports
+            span: 2
+            options:
+              device: Core Switch
+          - type: poe
+          - type: networks
+            options:
+              limit: 6
+      # Row 4: only what needs attention, and a note for whoever is on call.
+      - widgets:
+          - type: events
+            title: Security events
+            span: 3
+            options:
+              limit: 8
+              category: security
+          - type: text
+            title: On call
+            options:
+              content: |
+                Fiber outage: call the ISP first,
+                then check `unifi events get --category system`.
+              tone: muted

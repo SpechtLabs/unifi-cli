@@ -1,0 +1,11 @@
+$ unifi export toasters
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "toasters" is not a known kind.
+
+  Advice:
+    • Use one of: Network, WifiBroadcast, FirewallZone, FirewallPolicy, ACLRule, DNSPolicy,
+      TrafficMatchingList, Voucher, FirewallGroup, PortProfile, PortForward, StaticRoute, Internet,
+      VPNServer, VPNClient, SiteToSiteVPN, RadiusProfile, DynamicDNS, TrafficRule, TrafficRoute,
+      KnownClient, Setting.

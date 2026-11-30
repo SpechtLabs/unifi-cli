@@ -1,0 +1,12 @@
+$ unifi devices adopt 'USW Flex Mini'
+exit: 0
+--- stdout ---
+✓ Adopting USW Flex Mini.
+  → Adoption takes a minute or two; follow it with `unifi devices get`.
+--- stderr ---
+
+$ unifi devices get --pending
+exit: 0
+--- stdout ---
+No devices match.
+--- stderr ---

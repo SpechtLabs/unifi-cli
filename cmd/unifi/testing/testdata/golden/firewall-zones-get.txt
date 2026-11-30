@@ -1,0 +1,13 @@
+$ unifi firewall zones get
+exit: 0
+--- stdout ---
+NAME      NETWORKS
+DMZ       -
+External  -
+Gateway   -
+Hotspot   Guest
+Internal  Default, Trusted, Management
+IoT       IoT
+Servers   Servers
+VPN       -
+--- stderr ---

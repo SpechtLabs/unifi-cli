@@ -1,0 +1,7 @@
+  ~ vlanId: 20 → 21
+  ~ ipv4Configuration.subnet: 192.168.20.0/24 → 192.168.21.0/24
+  + description: Smart home devices
+  - mdnsForwardingEnabled: false
+  ~ note: temporary → ""
+  ~ group_members: [80, 443] → [80, 443, 8443]
+  ~ x_passphrase: <redacted> → <redacted> (changed)

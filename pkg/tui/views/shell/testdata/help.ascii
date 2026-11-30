@@ -1,0 +1,26 @@
+Modes
+exec  >    Look and act: show, reload, locate, upgrade, block, unblock, kick, site.
+config  #  `configure terminal` enters it. From there: interface, device, client, network, wifi,
+           resource.
+leaving    `exit` goes up one mode, `end` or ctrl+z returns to exec mode, `quit` or ctrl+d leaves
+           the shell.
+do         Runs an exec command from any configuration mode, as in `do show clients`.
+
+When changes apply
+interface                Immediately, like a running-config: every command changes the port and
+                         confirms in one line.
+network, wifi, resource  Staged. `diff` shows what is staged, `commit` applies it, `abort` discards
+                         it. Leaving the mode applies it too, after printing the changes. The prompt
+                         shows `*` while changes are staged.
+reload, upgrade, no ...  Ask first. Enter or `y` proceeds, anything else cancels.
+
+Typing
+abbreviations  Every keyword can be shortened while it stays unambiguous: `sh int`, `conf t`. `sh`
+               always means show; shorten shutdown to `shut`.
+names          Names with blanks work quoted ("Core Switch") or as typed, when they match a known
+               name.
+?              Lists what can follow, at any point of a line. Inside quotes it is a plain character.
+tab            Completes keywords and names; press it again to cycle through several candidates.
+filters        Append | include, | exclude, | begin, | count, | json to any command.
+keys           up/down history, ctrl+r search, ctrl+a/e line ends, alt+b/f words, ctrl+w/u/k delete,
+               ctrl+l clear, ctrl+c cancel.

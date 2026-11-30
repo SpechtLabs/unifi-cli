@@ -1,0 +1,84 @@
+$ unifi topology -o yaml   # first 80 lines of standard output
+exit: 0
+--- stdout ---
+roots:
+  - device:
+      id: 90db1c35-b3ad-41b5-a2a1-885be079a9fb
+      legacyId: 90db1c35b3ad01b5e2a1885b
+      name: Dream Machine Pro Max
+      model: UDM Pro Max
+      type: gateway
+      mac: 02:15:6d:00:01:01
+      ip: 192.168.1.1
+      state: ONLINE
+      version: 4.1.13
+      upgradable: false
+      uptimeSeconds: 3560400
+      cpuPercent: 14.2
+      memoryPercent: 61.8
+      clients: 0
+      txBytes: 4630864000000
+      rxBytes: 2173305000000
+      txRateBps: 169808000
+      rxRateBps: 28209000
+      ports:
+        - idx: 1
+          name: Port 1
+          up: false
+          enabled: true
+          connector: RJ45
+          speedMbps: 0
+          maxSpeedMbps: 1000
+          fullDuplex: false
+          poeCapable: false
+          poeActive: false
+          poeWatts: 0
+          profile: All
+          nativeNetwork: Default
+          uplink: false
+          txBytes: 0
+          rxBytes: 0
+          txRateBps: 0
+          rxRateBps: 0
+        - idx: 2
+          name: Port 2
+          up: false
+          enabled: true
+          connector: RJ45
+          speedMbps: 0
+          maxSpeedMbps: 1000
+          fullDuplex: false
+          poeCapable: false
+          poeActive: false
+          poeWatts: 0
+          profile: All
+          nativeNetwork: Default
+          uplink: false
+          txBytes: 0
+          rxBytes: 0
+          txRateBps: 0
+          rxRateBps: 0
+        - idx: 3
+          name: Port 3
+          up: false
+          enabled: true
+          connector: RJ45
+          speedMbps: 0
+          maxSpeedMbps: 1000
+          fullDuplex: false
+          poeCapable: false
+          poeActive: false
+          poeWatts: 0
+          profile: All
+          nativeNetwork: Default
+          uplink: false
+          txBytes: 0
+          rxBytes: 0
+          txRateBps: 0
+          rxRateBps: 0
+        - idx: 4
+          name: Port 4
+          up: false
+          enabled: true
+          connector: RJ45
+--- stderr ---

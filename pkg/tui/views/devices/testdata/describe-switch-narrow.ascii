@@ -1,0 +1,33 @@
+Office Switch  ● Online · update available
+
+Identity
+Model       USW Flex 2.5G 8 PoE
+Type        Switch
+MAC         02:15:6d:00:01:03
+IP          192.168.99.3
+Uplink      Core Switch #18, 2.5 GbE
+
+System
+Firmware    2.1.6 → 2.1.8
+Uptime      19d 7h
+Clients     5
+Throughput  ↓ 19.9 Mbps  ↑ 4.5 Mbps
+Traffic     ↓ 509 GB  ↑ 146 GB
+
+Load
+CPU     ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   6%
+Memory  ███████████████░░░░░░░░░░░░░░░░░░░░  44%
+
+╭─ Ports ────────────────── 7/10 up · PoE 21.3 W ─╮
+│  1   3   5   7   9      10                      │
+│  ▆   ▄   ▂ϟ  □   ▆↑      □                      │
+│  ▆ϟ  ▄   ▄   ×                                  │
+│  2   4   6   8                                  │
+│                                                 │
+│ ▆ 2.5G  ▄ 1G  ▂ 100M  □ down  × disabled  ϟ PoE │
+│ ↑ uplink                                        │
+╰─────────────────────────────────────────────────╯
+
+Ports     7 of 10 up, 1 disabled
+PoE       21.3 W in use across 2 ports
+Top draw  17.8 W on port 2 AP Office

@@ -1,0 +1,7 @@
+$ unifi sites get
+exit: 0
+--- stdout ---
+   NAME        REFERENCE  ID
+→  Default     default    e897c8c3-ca84-453e-a592-20616ab0e2c4
+   Lake House  lakehouse  cf32427a-02f8-426a-a56c-8494938d0a08
+--- stderr ---

@@ -1,0 +1,37 @@
+$ unifi ctx describe unreachable
+exit: 1
+--- stdout ---
+unreachable  ✗ unreachable
+
+Context
+Name          unreachable
+Default site  Default
+
+Account
+Name          unreachable
+Type          local (API key of the controller, direct connection)
+API key       stored in the memory credential store
+
+Controller
+Name          unreachable
+Address       http://127.0.0.1:1
+TLS           verified with the system's certificate authorities
+
+✗ The controller's application information cannot be read.
+
+  Advice:
+    • Run `unifi ctx get` to check the controller's address.
+    • Check that the UniFi Network application is version 9.0 or newer and that the API key is
+      valid.
+    • Check the address and port with `unifi ctx get`; UniFi OS consoles listen on 443, self-hosted
+      controllers on 8443.
+    • Check that the Network application is running.
+
+  Caused by:
+    → The controller at "http://127.0.0.1:1/proxy/network" refused the connection.
+    → Get "http://127.0.0.1:1/proxy/network/integration/v1/info": dial tcp 127.0.0.1:1: connect:
+      connection refused
+    → dial tcp 127.0.0.1:1: connect: connection refused
+    → connect: connection refused
+    → connection refused
+--- stderr ---

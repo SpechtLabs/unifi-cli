@@ -1,0 +1,65 @@
+$ unifi settings set mgmt --set led_enabled=false --dry-run
+exit: 0
+--- stdout ---
+● Would update the setting "mgmt" (dry run):
+  ~ led_enabled: true → false
+--- stderr ---
+
+$ unifi settings set mgmt --set led_enabled=false
+exit: 0
+--- stdout ---
+✓ Updated the setting "mgmt".
+  ~ led_enabled: true → false
+--- stderr ---
+
+$ unifi settings set mgmt --set led_enabled=false
+exit: 0
+--- stdout ---
+● Nothing to change: the setting "mgmt" already has these values.
+--- stderr ---
+
+$ unifi settings management get
+exit: 0
+--- stdout ---
+Device management
+
+Status LEDs            no
+Alerts                 yes
+Device SSH             yes
+SSH user               ubnt
+SSH password login     no
+Device auto-update     yes
+Advanced features      yes
+Direct remote connect  no
+WiFiman                yes
+Outdoor mode           yes
+Boot sound             no
+Debug tools            no
+--- stderr ---
+
+$ unifi settings set ntp --set ntp_server_1=pool.ntp.org --set ntp_server_3=time.cloudflare.com
+exit: 0
+--- stdout ---
+✓ Updated the setting "ntp".
+  ~ ntp_server_1: ptbtime1.ptb.de → pool.ntp.org
+  ~ ntp_server_3: "" → time.cloudflare.com
+--- stderr ---
+
+$ unifi settings describe ntp
+exit: 0
+--- stdout ---
+ntp   Setting    internal API 
+
+Site                Default
+ID                  eea2bf1dfecbb5d5c8c3a839
+
+Spec
+ntp_server_1        pool.ntp.org
+ntp_server_2        pool.ntp.org
+ntp_server_3        time.cloudflare.com
+ntp_server_4        -
+setting_preference  manual
+
+Status
+site_id             e897c8c3ca84453e65922061
+--- stderr ---

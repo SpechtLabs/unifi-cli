@@ -1,0 +1,46 @@
+$ COLUMNS=120 unifi dashboard --once
+exit: 0
+--- stdout ---
+ UniFi Network  home · Default                            updated 20:30:00  v10.0.160  1 pending  1 update  ✗ 1 offline 
+╭─ Health ──────────────── 1 degraded ─╮ ╭─ Internet ─────────────── ● online ─╮ ╭─ ISP ─────────────── gateway · 24h ─╮
+│ ● Internet  Nordlicht Fiber          │ │ ISP         Nordlicht Fiber         │ │ 42 ms                               │
+│ ● WAN       1 gateway · 46 clients   │ │ Public IP   203.0.113.42            │ │                                     │
+│ ● LAN       3 switches · 22 clients  │ │ Latency     4 ms · 0% loss          │ │                                     │
+│ ▲ WiFi      3 of 4 APs · 24 clients  │ │ Speed test  ↓ 943 Mbps  ↑ 471 Mbps  │ │                  ⢠    ⡄     ⡄    ⢠  │
+│ ● VPN       1 client                 │ │ Throughput  ↓ 170 Mbps  ↑ 28.2 Mbps │ │  0 ms ⣶⣶⣦⣶⣶⣶⣶⣶⣶⣶⣴⣾⣦⣶⣴⣶⣧⣶⣦⣶⣤⣶⣧⣶⣦⣴⣶⣾⣦ │
+│                                      │ │ Avail.      ████████████████ 99.98% │ │ avg 6 ms  max 42 ms  loss 0%        │
+╰──────────────────────────────────────╯ ╰──────────── WAN · 1 failover ready ─╯ ╰─ local account: gateway probe only ─╯
+╭─ Traffic ───────────────────────────────────────────────── last 24h ─╮ ╭─ Clients ─────────────────────── 48 online ─╮
+│ ↓ Download 170 Mbps   ↑ Upload 28.2 Mbps                             │ │ 45 ⣀                             ⢀⡄⣴⣆⣦⣴⣧⣶⣦⣄ │
+│  591 Mbps                                                            │ │    ⣿⣶⣧⣄⡀                     ⢀⣴⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│                                                                 ⢀    │ │    ⣿⣿⣿⣿⣿⣦⣄⡀        ⢀⢠⣤⣠⣦⣦⣦⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⡀                                                  ⢀⣀⣤⢸⣤⣰⣄ │ │    ⣿⣿⣿⣿⣿⣿⣿⣷⣿⣠⣤⣤⣄⣄⣼⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│     0 bps ⣿⣿⣶⣶⣤⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣄⣀⣀⣀⣀⣀⣀⣄⣀⣀⣰⣀⣀⣀⣀⣠⣄⣠⣤⣴⣶⣾⣿⣿⣿⣿⣿⣿ │ │ 31 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⠟⠛⠛⠙⠉⠉⠉⠉⠉⠉⠻⣿⣿⣿⣿⣿⠋⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⠹⡿⢿⢿⡿⠻⠻ │ │                                             │
+│                      ⢻⣿⣿⣿⠁                                      ⠈    │ │ Wired   ██████████████░░░░░░░░░░░░░░░░░  22 │
+│                      ⠈⣿⣿⠇                                            │ │ WiFi    ██████████████░░░░░░░░░░░░░░░░░  22 │
+│ 81.7 Mbps             ⠈⡇                                             │ │ Guests  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
+│           24h ago                   12h ago                      now │ │ VPN     █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
+╰─────────── peak ↓ 591 Mbps  ↑ 81.7 Mbps · avg ↓ 64 Mbps  ↑ 9.5 Mbps ─╯ ╰────────────────────── 24h peak 45 · avg 40 ─╯
+╭─ Top Clients ────────────── by rate ─╮ ╭─ Top Access Points ─────────────────╮ ╭─ Air View ──────────── utilization ─╮
+│ Gaming PC     ███████████  63.9 Mbps │ │ AP Living R…  ███████████  11 · 91% │ │                2.4G     5G     6G   │
+│ NAS           ███████░░░░  42.6 Mbps │ │ AP Hallway …  █████████░░   9 · 88% │ │ AP Hallway…  ▒▒▒ 11 ▒▒▒ 44          │
+│ TV Living R…  ████░░░░░░░  24.9 Mbps │ │ AP Office     ████░░░░░░░   4 · 96% │ │ AP Living …  ▒▒▒▒ 6 ░░░ 44 ░░░ 37   │
+│ Workstation   ██░░░░░░░░░  10.6 Mbps │ │ AP Garden     ░░░░░░░░░░░   offline │ │ AP Office    ░░░░ 1 ░░ 149 ░░ 101   │
+│ iPad Air      ██░░░░░░░░░   9.6 Mbps │ │                                     │ │ AP Garden         1    100          │
+│ Proxmox Nod…  ██░░░░░░░░░   9.1 Mbps │ │                                     │ │                                     │
+│                                      │ │                                     │ │              0% ░░▒▒▓▓██ 100%       │
+╰──────────────────────────────────────╯ ╰─────────────────── 4 access points ─╯ ╰──────── busiest: channel 11 at 41% ─╯
+╭─ Devices ──────────────────────────────────────────────── 1 offline ─╮ ╭─ Events ─────────────────────── 5 critical ─╮
+│ DEVICE                    UPTIME  CLIENTS  CPU         MEMORY        │ │ ●   3m ago  iPad Air connected to Nordlich… │
+│ ● Dream Machine Pro Max   41d 5h        0  █░░░░  14%  ███░░  62%    │ │ ✗  11m ago  Blocked ET SCAN Suspicious inb… │
+│ ● Core Switch             41d 4h       14  ░░░░░ 9.6%  ██░░░  38%    │ │ ●  18m ago  Guest DESKTOP-7Q2K4LM connecte… │
+│ ● Garage Switch           41d 4h        3  ░░░░░ 4.3%  █░░░░  30%    │ │ ●  26m ago  Pixel 9 Pro roamed from AP Hal… │
+│ ● Office Switch           19d 7h        5  ░░░░░ 6.1%  ██░░░  44%    │ │ ●  35m ago  admin signed in from 192.168.1… │
+│ ● USW Flex Mini          pending        -  -           -             │ │ ●  47m ago  Pixel 9 Pro (WireGuard) connec… │
+│ ✗ AP Garden              offline        -  -           -             │ │ ✗  58m ago  AP Garden was disconnected.     │
+│ ● AP Hallway Mesh         6d 11h        9  █░░░░  17%  ███░░  53%    │ │ ▲  59m ago  Port 1 (AP Garden) of Garage S… │
+│ ● AP Living Room          23d 2h       11  █░░░░  12%  ██░░░  47%    │ │ ●   1h ago  Nintendo Switch connected to N… │
+│ ● AP Office               19d 7h        4  ░░░░░ 8.4%  ██░░░  45%    │ │ ▲   1h ago  Detected ET INFO Observed DNS … │
+╰───────────────────────────────────────────────── 1 update available ─╯ ╰─────────────────────────────────────────────╯
+--- stderr ---

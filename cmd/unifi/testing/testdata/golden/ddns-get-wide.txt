@@ -1,0 +1,6 @@
+$ unifi ddns get -o wide
+exit: 0
+--- stdout ---
+HOSTNAME          SERVICE     INTERFACE  ID
+home.example.net  cloudflare  wan        9bdb56bf991e795b64056c6b
+--- stderr ---

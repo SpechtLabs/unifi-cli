@@ -1,0 +1,7 @@
+$ unifi internet get -o wide
+exit: 0
+--- stdout ---
+NAME             TYPE   GROUP  DNS      LOAD BALANCE   ID
+LTE Backup       dhcp   WAN2   1.1.1.1  failover-only  fc89208ebe83edd0324524c3
+Nordlicht Fiber  pppoe  WAN    9.9.9.9  failover-only  a5bc378aa73fc30e6e3e78a1
+--- stderr ---

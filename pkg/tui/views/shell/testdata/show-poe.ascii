@@ -1,0 +1,6 @@
+DEVICE       PORT  NAME             MODE  OPER       POWER
+Core Switch     2  AP Living Room   auto  on         9.8 W
+Core Switch     3  NAS              off   off        0.0 W
+Core Switch     4  Office Desk      off   off        0.0 W
+Core Switch     5  Camera Driveway  auto  searching  0.0 W
+9.8 W delivered on 1 of 4 PoE ports

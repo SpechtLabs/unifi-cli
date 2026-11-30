@@ -1,0 +1,17 @@
+demo  ○ not checked
+
+Context
+Name           demo
+Default site   Default
+
+Account
+Name           ui
+Type           cloud (Site Manager API key, through unifi.ui.com)
+E-mail         me@example.com
+API key        stored in the keyring credential store
+
+Controller
+Name           demo
+Console ID     demo-console-home
+Cloud address  https://localhost:8443/cloud
+TLS            certificate is not verified

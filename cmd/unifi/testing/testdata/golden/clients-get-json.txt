@@ -1,0 +1,55 @@
+$ unifi clients get --limit 2 -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "id": "7700f315-7ddc-41f4-a661-8e52dcdec555",
+    "name": "Apple TV",
+    "hostname": "apple-tv",
+    "mac": "02:3a:12:de:92:e7",
+    "ip": "192.168.20.22",
+    "type": "WIRED",
+    "vendor": "Apple",
+    "network": "IoT",
+    "vlan": 20,
+    "connectedAt": "2026-03-06T00:30:00Z",
+    "uplinkDeviceMac": "02:15:6d:00:01:02",
+    "uplinkDeviceName": "Core Switch",
+    "uplinkPortIdx": 7,
+    "experience": 100,
+    "txBytes": 238000000000,
+    "rxBytes": 4100000000,
+    "txRateBps": 12000,
+    "rxRateBps": 8000,
+    "guest": false,
+    "blocked": false,
+    "online": true
+  },
+  {
+    "id": "00877f4d-19f1-4b46-ab83-1bfda6f77958",
+    "name": "Apple Watch",
+    "hostname": "Apple-Watch",
+    "mac": "02:67:23:7c:41:a9",
+    "ip": "192.168.10.107",
+    "type": "WIRELESS",
+    "vendor": "Apple",
+    "network": "Trusted",
+    "vlan": 10,
+    "connectedAt": "2026-03-14T06:36:00Z",
+    "uplinkDeviceMac": "02:15:6d:00:01:11",
+    "uplinkDeviceName": "AP Living Room",
+    "ssid": "Nordlicht",
+    "band": "2.4GHz",
+    "channel": 6,
+    "signalDbm": -59,
+    "experience": 94,
+    "txBytes": 410000000,
+    "rxBytes": 130000000,
+    "txRateBps": 2000,
+    "rxRateBps": 1000,
+    "guest": false,
+    "blocked": false,
+    "online": true
+  }
+]
+--- stderr ---

@@ -1,0 +1,46 @@
+$ unifi config get -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "key": "theme",
+    "value": "unifi",
+    "description": "Theme to render with"
+  },
+  {
+    "key": "colorScheme",
+    "value": "auto",
+    "description": "Theme variant: auto detects the terminal background"
+  },
+  {
+    "key": "output",
+    "value": "text",
+    "description": "Default output format"
+  },
+  {
+    "key": "glyphs",
+    "value": "",
+    "description": "Glyph set overriding the theme's; empty lets the theme decide"
+  },
+  {
+    "key": "log.level",
+    "value": "info",
+    "description": "Minimum level written to the log file"
+  },
+  {
+    "key": "telemetry.otlpEndpoint",
+    "value": "",
+    "description": "OTLP/HTTP endpoint for traces; empty turns tracing off"
+  },
+  {
+    "key": "prompt.format",
+    "value": "{context}",
+    "description": "Prompt segment template: {context}, {site}, {controller}, {account}"
+  },
+  {
+    "key": "dashboard.refresh",
+    "value": "5s",
+    "description": "Interval between dashboard refreshes, such as 5s"
+  }
+]
+--- stderr ---

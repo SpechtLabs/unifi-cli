@@ -1,0 +1,26 @@
+$ unifi settings set ntp --unset ntp_server_2
+exit: 0
+--- stdout ---
+✓ Updated the setting "ntp".
+  ~ ntp_server_2: pool.ntp.org → ""
+--- stderr ---
+
+$ unifi settings get ntp -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: ntp
+  site: Default
+  id: eea2bf1dfecbb5d5c8c3a839
+spec:
+  key: ntp
+  ntp_server_1: ptbtime1.ptb.de
+  ntp_server_2: ""
+  ntp_server_3: ""
+  ntp_server_4: ""
+  setting_preference: manual
+status:
+  site_id: e897c8c3ca84453e65922061
+--- stderr ---

@@ -1,0 +1,75 @@
+name: Bug report
+description: Something unifi-cli does wrong or fails to do
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug.
+        Remove API keys, public IP addresses, and MAC addresses you consider private from everything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what happened instead?
+      placeholder: |
+        I ran `unifi clients get --site default` and expected a list of clients.
+        Instead the command printed ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands, in order. Add `--output json` output where it helps.
+      render: console
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: unifi-cli version
+      description: Output of `unifi version`
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Homebrew
+        - Release archive
+        - go install
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and terminal
+      placeholder: macOS 26.1, Ghostty, zsh
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      description: Hardware or hosting, and the UniFi Network application version
+      placeholder: UDM Pro, Network 10.0.160
+  - type: dropdown
+    id: account
+    attributes:
+      label: How does the context authenticate?
+      options:
+        - Local API key on the console
+        - UI account through the Site Manager API
+        - The demo controller (unifi-mock)
+        - Not sure
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Relevant lines from the application log under `~/.local/state/unifi-cli/`. Secrets are never logged, but check before pasting.
+      render: text

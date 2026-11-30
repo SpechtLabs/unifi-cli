@@ -1,0 +1,4 @@
+NAME        EMAIL                                        ROLE           SUPER ADMIN  LAST LOGIN
+admin       admin@example.net                            Administrator  yes             35m ago
+viewer      viewer@example.net                           View only      no               3d ago
+contractor  a.very.long.address@contractors.example.net  site-admin     no                never

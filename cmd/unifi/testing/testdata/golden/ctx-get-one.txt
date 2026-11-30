@@ -1,0 +1,6 @@
+$ unifi ctx get lake
+exit: 0
+--- stdout ---
+  NAME  ACCOUNT  TYPE   CONTROLLER  SITE
+  lake  local    local  udm         Lake House
+--- stderr ---

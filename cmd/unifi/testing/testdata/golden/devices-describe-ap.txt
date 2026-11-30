@@ -1,0 +1,22 @@
+$ unifi devices describe 'AP Living Room'
+exit: 0
+--- stdout ---
+AP Living Room  ● Online
+
+Identity                                            System
+Model   U7 Pro                                      Firmware    8.0.62
+Type    Access point                                Uptime      23d 2h
+MAC     02:15:6d:00:01:11                           Clients     11
+IP      192.168.99.11                               Throughput  ↓ 19.1 Mbps  ↑ 1.3 Mbps
+Uplink  Core Switch #17, 2.5 GbE                    Traffic     ↓ 300 GB  ↑ 24.5 GB
+
+Load
+CPU     ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  12%
+Memory  █████████████████░░░░░░░░░░░░░░░░░░  47%
+
+Radios
+BAND     CHANNEL    WIDTH  TX POWER  CLIENTS  UTILIZATION      INTERFERENCE  SATISFACTION
+2.4 GHz        6   20 MHz    17 dBm        7  ███░░░░░░░  34%           21%           93%
+5 GHz         44   80 MHz    23 dBm        3  ██░░░░░░░░  18%            6%           97%
+6 GHz         37  160 MHz    24 dBm        1  █░░░░░░░░░   4%            1%           99%
+--- stderr ---

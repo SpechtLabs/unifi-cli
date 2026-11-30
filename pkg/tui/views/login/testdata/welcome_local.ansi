@@ -1,0 +1,6 @@
+[1;38;2;71;151;255munifi[m  [38;2;244;245;246mSign in to your UniFi network[m
+
+[38;2;71;151;255m●[m [1;38;2;71;151;255mYou need an API key created on the console.[m
+  [38;2;244;245;246m1. Open the UniFi Network application of your console in the browser.[m
+  [38;2;244;245;246m2. Go to Settings → Control Plane → Integrations.[m
+  [38;2;244;245;246m3. Create an API key and copy it. It is shown only once.[m

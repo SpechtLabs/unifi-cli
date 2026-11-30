@@ -1,0 +1,6 @@
+$ unifi devices get --offline
+exit: 0
+--- stdout ---
+   NAME       TYPE  MODEL       IP             STATE    CLIENTS  UPTIME  VERSION  UPLINK
+✗  AP Garden  AP    U7 Outdoor  192.168.99.14  Offline        -       -  8.0.62   Garage Switch #1
+--- stderr ---

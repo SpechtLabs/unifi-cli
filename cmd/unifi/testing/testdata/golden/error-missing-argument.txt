@@ -1,0 +1,8 @@
+$ unifi clients describe
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi clients describe` takes one argument: <client>.
+
+  Advice:
+    • Run `unifi clients describe --help` for examples.

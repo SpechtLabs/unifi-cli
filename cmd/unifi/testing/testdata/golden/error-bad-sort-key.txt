@@ -1,0 +1,8 @@
+$ unifi clients get --sort shoe-size
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Clients cannot be sorted by "shoe-size".
+
+  Advice:
+    • Use one of: name, ip, network, type, experience, signal, down, up, usage, connected.

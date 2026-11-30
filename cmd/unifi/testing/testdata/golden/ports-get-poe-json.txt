@@ -1,0 +1,28 @@
+$ unifi ports get 'Garage Switch' --poe -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "idx": 2,
+    "name": "Camera Garage",
+    "up": true,
+    "enabled": true,
+    "connector": "RJ45",
+    "speedMbps": 100,
+    "maxSpeedMbps": 1000,
+    "fullDuplex": true,
+    "poeCapable": true,
+    "poeMode": "auto",
+    "poeActive": true,
+    "poeWatts": 4.41,
+    "profile": "IoT",
+    "nativeNetwork": "IoT",
+    "uplink": false,
+    "txBytes": 1700000000,
+    "rxBytes": 96400000000,
+    "txRateBps": 33000,
+    "rxRateBps": 2300000,
+    "connectedTo": "Camera Garage"
+  }
+]
+--- stderr ---

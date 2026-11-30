@@ -1,0 +1,9 @@
+$ unifi sites get --color-scheme sepia
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "sepia" is not a color scheme.
+
+  Advice:
+    • Pass one of: auto, dark, light.
+    • `auto` follows the background of your terminal.

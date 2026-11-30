@@ -1,0 +1,4 @@
+KEY       FIELDS  DESCRIPTION
+ips            2  CyberSecure: intrusion detection and prevention
+mgmt           1  Device management, SSH, auto-updates
+x_custom       0

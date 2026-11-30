@@ -1,0 +1,25 @@
+NAS  * Online
+
+Identity
+Hostname    nas
+MAC         02:aa:00:00:00:01
+Vendor      Synology
+Guest       no
+
+Network
+IP          192.168.30.10
+Network     Servers
+VLAN        30
+Connected   41d ago
+
+Connection
+Type        wired
+Switch      Core Switch
+Port        NAS (#26)
+Experience  100%
+
+Traffic
+Download    38.4 Mbps
+Upload      4.2 Mbps
+Downloaded  1.8 TB
+Uploaded    912 GB

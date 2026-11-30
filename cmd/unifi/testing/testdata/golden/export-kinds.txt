@@ -1,0 +1,394 @@
+$ unifi export wifi-broadcasts PortProfile Setting
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+# Objects:    26
+#
+# Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
+# Secrets read <redacted>: apply keeps the values the controller has.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht
+spec:
+  bandSteeringEnabled: true
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+    - 5
+    - 6
+  clientIsolationEnabled: false
+  enabled: true
+  hideName: false
+  multicastToUnicastConversionEnabled: true
+  network:
+    networkId: 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: true
+    passphrase: <redacted>
+    pmfMode: REQUIRED
+    type: WPA3_PERSONAL
+  type: STANDARD
+  uapsdEnabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht Guest
+spec:
+  bandSteeringEnabled: true
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+    - 5
+  clientIsolationEnabled: true
+  enabled: true
+  hideName: false
+  hotspotConfiguration:
+    type: CAPTIVE_PORTAL
+  multicastToUnicastConversionEnabled: false
+  network:
+    networkId: 5478d39d-dcd5-4246-ace2-f64676612f2a
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: false
+    pmfMode: DISABLED
+    type: OPEN
+  type: STANDARD
+  uapsdEnabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: WifiBroadcast
+metadata:
+  name: Nordlicht IoT
+spec:
+  bandSteeringEnabled: false
+  broadcastingDeviceFilter:
+    type: ALL
+  broadcastingFrequenciesGHz:
+    - 2.4
+  clientIsolationEnabled: false
+  enabled: true
+  hideName: false
+  multicastToUnicastConversionEnabled: false
+  network:
+    networkId: 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+    type: SPECIFIC
+  securityConfiguration:
+    fastRoamingEnabled: false
+    pmfMode: OPTIONAL
+    type: WPA2_PERSONAL
+  type: STANDARD
+  uapsdEnabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: All
+spec:
+  autoneg: true
+  forward: all
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 47f09706e3175ba54b0c7a2b
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Disabled
+spec:
+  autoneg: true
+  forward: disabled
+  isolation: false
+  lldpmed_enabled: true
+  op_mode: switch
+  poe_mode: "off"
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: IoT
+spec:
+  autoneg: true
+  forward: native
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: c95ad3589154acb95728d54d
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Trunk
+spec:
+  autoneg: true
+  forward: all
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 9597646e95f139aa994188a3
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: Trusted
+spec:
+  autoneg: true
+  forward: native
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: 3926ddf99f715360d4deb546
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: auto_speedtest
+spec:
+  cron_expr: 0 13 * * *
+  enabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: connectivity
+spec:
+  enabled: true
+  uplink_host: 1.1.1.1
+  uplink_type: gateway
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: country
+spec:
+  code: DE
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: dpi
+spec:
+  enabled: true
+  fingerprintingEnabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: global_ap
+spec:
+  6e_channel_size: 160
+  ap_exclusions: []
+  na_channel_size: 80
+  na_tx_power_mode: auto
+  ng_channel_size: 20
+  ng_tx_power_mode: auto
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: guest_access
+spec:
+  auth: voucher
+  expire: 480
+  expire_number: 8
+  expire_unit: 60
+  portal_customized: true
+  portal_customized_title: Welcome to Nordlicht
+  portal_customized_tos_enabled: true
+  portal_enabled: true
+  redirect_enabled: false
+  restricted_subnet_1: 192.168.0.0/16
+  restricted_subnet_2: 172.16.0.0/12
+  restricted_subnet_3: 10.0.0.0/8
+  template_engine: angular
+  voucher_enabled: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: ips
+spec:
+  ad_blocking_configurations:
+    - network_id: 9a36e596ad646581136e9386
+  ad_blocking_enabled: true
+  dns_filtering: false
+  enabled_categories:
+    - emerging-malware
+    - emerging-exploit
+    - emerging-scan
+    - botcc
+    - tor
+    - ciarmy
+    - dshield
+  enabled_networks:
+    - 47f09706e3175ba54b0c7a2b
+    - c95ad3589154acb95728d54d
+    - 9a36e596ad646581136e9386
+  honeypot_enabled: false
+  ips_mode: ips
+  memory_optimized: false
+  suppression:
+    alerts: []
+    whitelist: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: locale
+spec:
+  timezone: Europe/Berlin
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: magic_site_to_site_vpn
+spec:
+  enabled: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: mgmt
+spec:
+  advanced_feature_enabled: true
+  alert_enabled: true
+  auto_upgrade: true
+  auto_upgrade_hour: 3
+  boot_sound: false
+  debug_tools_enabled: false
+  direct_connect_enabled: false
+  led_enabled: true
+  outdoor_mode_enabled: true
+  unifi_idp_enabled: true
+  wifiman_enabled: true
+  x_ssh_auth_password_enabled: false
+  x_ssh_enabled: true
+  x_ssh_username: ubnt
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: ntp
+spec:
+  ntp_server_1: ptbtime1.ptb.de
+  ntp_server_2: pool.ntp.org
+  ntp_server_3: ""
+  ntp_server_4: ""
+  setting_preference: manual
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: radius
+spec:
+  accounting_enabled: false
+  acct_port: 1813
+  auth_port: 1812
+  configure_whole_network: true
+  enabled: false
+  interim_update_interval: 3600
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: rsyslogd
+spec:
+  enabled: false
+  ip: ""
+  netconsole_enabled: false
+  port: 514
+  this_controller: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: shadow_mode
+spec:
+  enabled: false
+  failover_delay_seconds: 15
+  peer_mac: ""
+  role: primary
+  sync_interval_seconds: 30
+  vrrp_id: 1
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: snmp
+spec:
+  community: public
+  enabled: false
+  enabledV3: false
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: super_mgmt
+spec:
+  auto_upgrade: false
+  auto_upgrade_hour: 3
+  autobackup_cron_expr: 0 4 * * 1
+  autobackup_enabled: true
+  autobackup_max_files: 7
+  autobackup_timezone: Europe/Berlin
+  backup_to_cloud_enabled: true
+  data_retention_time_enabled: true
+  data_retention_time_in_hours_for_5minutes_scale: 24
+  data_retention_time_in_hours_for_daily_scale: 2160
+  data_retention_time_in_hours_for_hourly_scale: 720
+  discoverable: true
+  live_chat: super-only
+  store_enabled: super-only
+  update_channel: release
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: teleport
+spec:
+  enabled: true
+  subnet_cidr: 192.168.2.1/24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: usg
+spec:
+  dns_verification:
+    setting_preference: auto
+  geo_ip_filtering_block: block
+  geo_ip_filtering_countries: KP,RU
+  geo_ip_filtering_enabled: true
+  geo_ip_filtering_traffic_direction: both
+  mdns_enabled: true
+  offload_accounting: true
+  offload_sch: true
+  tcp_timeouts:
+    close: 10
+    established: 7440
+  upnp_enabled: false
+  upnp_nat_pmp_enabled: false
+--- stderr ---

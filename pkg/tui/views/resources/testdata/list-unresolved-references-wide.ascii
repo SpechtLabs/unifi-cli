@@ -1,0 +1,6 @@
+NAME      NETWORKS                                     ORIGIN  ID
+Internal  LAN, IoT                                     -       z1
+External  6f3ae397-wan1, 0b4d2d0c-wan2, 9c8b7a65-wan3  -       z2
+Mixed     LAN, 6f3ae397-wan1, 0b4d2d0c-wan2            -       z3
+Lonely    6f3ae397-wan1                                -       z4
+Empty     -                                            -       z5

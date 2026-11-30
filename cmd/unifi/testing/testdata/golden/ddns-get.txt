@@ -1,0 +1,6 @@
+$ unifi ddns get
+exit: 0
+--- stdout ---
+HOSTNAME          SERVICE     INTERFACE
+home.example.net  cloudflare  wan
+--- stderr ---

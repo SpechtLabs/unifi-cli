@@ -1,0 +1,10 @@
+$ unifi users get admin -o yaml
+exit: 0
+--- stdout ---
+id: 67b311ea-53c1-4139-a488-9b02a593a162
+name: admin
+email: admin@example.net
+role: owner
+superAdmin: true
+lastLogin: 2026-03-14T19:55:00Z
+--- stderr ---

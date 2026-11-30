@@ -1,0 +1,18 @@
+$ unifi --context lake settings management get
+exit: 0
+--- stdout ---
+Device management
+
+Status LEDs            yes
+Alerts                 yes
+Device SSH             yes
+SSH user               ubnt
+SSH password login     no
+Device auto-update     yes
+Advanced features      yes
+Direct remote connect  no
+WiFiman                yes
+Outdoor mode           yes
+Boot sound             no
+Debug tools            no
+--- stderr ---

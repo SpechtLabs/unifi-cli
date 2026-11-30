@@ -1,0 +1,20 @@
+{
+  "name": "unifi-cli",
+  "interface": {
+    "displayName": "unifi-cli"
+  },
+  "plugins": [
+    {
+      "name": "unifi",
+      "source": {
+        "source": "local",
+        "path": "./plugins/unifi"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+$ unifi known-clients get -o wide
+exit: 0
+--- stdout ---
+MAC                ALIAS               FIXED IP       BLOCKED  NOTE                                              ID
+02:1e:5d:cc:03:57  Hue Bridge          -              no       -                                                 19601d4f4739c1fda1316a0d
+02:20:2c:20:0d:e5  MacBook Pro (Dock)  -              no       -                                                 8a639e2134a9d4433f2c1e36
+02:21:08:01:40:66  Sonos Kitchen       -              no       -                                                 213f769b1b8df0dcd4fd113a
+02:21:80:d8:f3:37  Galaxy S25          -              no       -                                                 27b98c8deb93d4dbe376ed66
+02:28:4e:5d:69:d3  Camera Garage       -              no       -                                                 daf911774304cec909cf0aee
+02:28:e8:b8:fd:40  Thermostat          -              no       -                                                 5f86230949bf2557c282177a
+02:38:fc:ec:45:02  Vacuum              -              no       -                                                 3c27b5293a2db0035d32b956
+02:39:83:8e:d4:90  TV Living Room      -              no       -                                                 85a30b6f8a4714f0619eb0a8
+02:3a:12:de:92:e7  Apple TV            -              no       -                                                 7700f3157ddca1f4f6618e52
+02:3d:c4:67:04:97  MacBook Air         -              no       -                                                 d59d11b773de7b84fce0775f
+02:41:99:6e:7c:37  Sonos Office        -              no       -                                                 cf045c2e41eb530193d62fda
+02:46:a6:51:ca:41  Intercom            -              no       -                                                 794059b92d53d25022cf7f80
+02:46:cc:8e:3b:38  ThinkPad X1         -              no       -                                                 3a736537b7cd8e7a64e1b917
+02:5e:18:7c:3e:af  Kindle              -              no       -                                                 d31a7bc40dbe1d0f6966ab44
+02:63:80:e6:db:ef  Smart Meter Reader  -              no       -                                                 698b70a8be61cbb6cc22c1ae
+02:67:23:7c:41:a9  Apple Watch         -              no       -                                                 00877f4d19f1cb464b831bfd
+02:6a:15:57:d1:bd  Proxmox Node 1      192.168.40.11  no       -                                                 ea4001ad39af6bf2f7b0575e
+02:7c:b4:87:80:d9  Gaming PC           -              no       -                                                 ddbe03b027094344b0029049
+02:7f:fd:0a:3c:08  Raspberry Pi Lab    -              no       -                                                 048ee2a4e135e57c304f7c1c
+02:82:f4:12:08:31  Shelly Plug Washer  -              no       -                                                 4658e65d332a3adca140b58d
+02:83:8c:76:f3:8b  iPad Air            -              no       -                                                 453e033c8c5e2929fe7d7497
+02:83:9b:f9:d0:7b  Oven                -              no       -                                                 55b6d53c8c800372016af05a
+02:83:e4:71:58:41  Proxmox Node 2      192.168.40.12  no       -                                                 abfa25233df67322cd603c08
+02:89:8d:d8:30:05  Printer             192.168.10.40  no       -                                                 c07110b4c70f44f1d238f7ae
+02:8a:3a:c8:66:18  Solar Inverter      -              no       -                                                 c3d0ac07f6d2435196102733
+02:8a:3a:da:98:48  Pixel 9 Pro         -              no       -                                                 1b2866ff39a095957cef7e2d
+02:8d:cb:ea:b1:08  Work Laptop         -              no       -                                                 981eadf3c0269b4de13f3781
+02:8d:fe:23:1d:44  Camera Backyard     -              no       -                                                 e8c31ac0278423b215687a6d
+02:94:ff:d6:84:55  Camera Front Door   -              no       -                                                 3240b381497b76fa8fbd2da3
+02:9b:f9:77:6b:82  Sonos Living Room   -              no       -                                                 ce6c046f39f1e0948cd4cc3f
+02:ae:bb:d0:5e:42  Shelly Plug Dryer   -              no       -                                                 0b08791c3962889373fd0a39
+02:b5:55:49:4b:07  Workstation         192.168.10.20  no       -                                                 854a191e9cdab024a18c1fd9
+02:c8:1f:56:98:c3  Desk Phone          -              no       -                                                 eacaeca5ed12cf0c2761518e
+02:cd:d5:67:32:47  Dishwasher          -              no       -                                                 0f83d615389ae38443eb97a3
+02:ce:ce:2f:cc:fe  Camera Driveway     -              no       -                                                 ae6874d7473950412e64062b
+02:d8:b0:cf:65:76  Wallbox             -              no       -                                                 762b4e396885c053a6278110
+02:df:25:61:cc:b4  NAS                 192.168.40.10  no       -                                                 6ffafc2569f4285c80b096a4
+02:e2:d0:16:87:b5  Weather Station     -              no       -                                                 de271acb57de27ea9c968e03
+02:ea:e8:73:7e:35  iPhone 16           -              no       -                                                 c509e6b9d67cc7e5a4b099a3
+02:ec:78:c8:17:1a  Home Assistant      192.168.40.20  no       -                                                 6350846b1b7740e978d497f3
+02:ec:e3:a2:15:66  Nintendo Switch     -              no       -                                                 c84714c9273fc7b635cefee7
+02:ee:cc:fe:c0:43  Garage Door         -              no       -                                                 c7fc3dbd057aed5e65963c56
+02:f1:33:6a:55:a6  Echo Dot Bedroom    -              no       -                                                 b37c90e518893020a6f4d966
+02:f3:f5:25:df:2c  Unknown ESP Device  -              yes      Showed up unannounced; blocked until identified.  b4bc9e763c0edf56a124a25f
+--- stderr ---

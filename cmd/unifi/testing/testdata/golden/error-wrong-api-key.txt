@@ -1,0 +1,17 @@
+$ unifi --context stale clients get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The sites of the controller "stale" could not be listed.
+
+  Advice:
+    • Check that the controller is reachable and the API key is valid.
+    • Inspect the context with `unifi ctx describe`.
+    • Details are in the log: /state/unifi.log
+    • Run `unifi login` to store a valid API key for this controller.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The controller's sites cannot be listed.
+    → The controller rejected the API key.
+    → GET /integration/v1/sites returned HTTP 401: Unauthorized

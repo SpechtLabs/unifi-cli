@@ -1,0 +1,14 @@
+$ unifi ctx describe lake --offline -o yaml
+exit: 0
+--- stdout ---
+name: lake
+current: false
+site: Lake House
+account:
+  name: local
+  type: local
+controller:
+  name: udm
+  address: http://controller.test
+credentialStore: memory
+--- stderr ---

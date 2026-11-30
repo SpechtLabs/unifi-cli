@@ -1,0 +1,55 @@
+$ unifi ctx delete lake
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ unifi ctx delete lake --yes
+exit: 0
+--- stdout ---
+✓ Deleted the context "lake".
+--- stderr ---
+
+$ unifi ctx delete cloud --yes
+exit: 0
+--- stdout ---
+✓ Deleted the context "cloud".
+  → Removed the API key of the account "demo" from the credential store.
+--- stderr ---
+
+$ unifi ctx delete home --yes
+exit: 0
+--- stdout ---
+✓ Deleted the context "home".
+  → Removed the API key of the account "local" from the credential store.
+  → No context is selected now: pick one with `unifi ctx use`, or sign in with `unifi login`.
+--- stderr ---
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+No contexts yet. Sign in with `unifi login` to create the first one.
+--- stderr ---
+
+$ unifi clients get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No context is selected.
+
+  Advice:
+    • Sign in with `unifi login` to create your first context.
+    • Select an existing context with `unifi ctx use <name>`.
+
+$ unifi prompt
+exit: 0
+--- stdout ---
+--- stderr ---
+
+$ unifi prompt --check
+exit: 1
+--- stdout ---
+--- stderr ---

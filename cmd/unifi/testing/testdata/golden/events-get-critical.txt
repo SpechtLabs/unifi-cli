@@ -1,0 +1,10 @@
+$ unifi events get --severity critical
+exit: 0
+--- stdout ---
+      TIME  CATEGORY  MESSAGE                                                                                    SUBJECT
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine Pro Max
+✗  58m ago  device    AP Garden was disconnected.                                                                AP Garden
+✗   5h ago  security  Blocked ET EXPLOIT Possible router RCE attempt from 192.0.2.201 to 203.0.113.42:443.       Dream Machine Pro Max
+✗  20h ago  security  Blocked ET TOR Known Tor exit node traffic from 192.0.2.14 to 203.0.113.42.                Dream Machine Pro Max
+✗   3d ago  security  Blocked ET MALWARE Known command-and-control domain lookup from Vacuum (192.168.20.55).    Vacuum
+--- stderr ---

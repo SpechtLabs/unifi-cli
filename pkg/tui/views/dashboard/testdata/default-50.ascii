@@ -1,0 +1,93 @@
+ UniFi Network  home · Default        ✗ 1 offline
+╭─ Health ────────────────────────── 1 degraded ─╮
+│ ● Internet  Nordlicht Fiber                    │
+│ ● WAN       1 gateway · 46 clients             │
+│ ● LAN       3 switches · 22 clients            │
+│ ▲ WiFi      3 of 4 APs · 24 clients            │
+│ ● VPN       1 client                           │
+╰────────────────────────────────────────────────╯
+╭─ Internet ────────────────────────── ● online ─╮
+│ ISP           Nordlicht Fiber                  │
+│ Public IP     203.0.113.42                     │
+│ Latency       4 ms · 0% loss                   │
+│ Speed test    ↓ 943 Mbps  ↑ 471 Mbps           │
+│ Throughput    ↓ 170 Mbps  ↑ 28.2 Mbps          │
+│ Availability  █████████████████████████ 99.98% │
+╰─────────────────────── WAN · 1 failover ready ─╯
+╭─ ISP ───────────────────── Site Manager · 24h ─╮
+│ 12 ms          ⣠⣤⣤⣾⣿⣿⣿⣿⣿⣿⣧⣤⣤⡄                  │
+│            ⣀⣀⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣶⣦⣀⡀              │
+│         ⢠⣤⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣤⣤⡀           │
+│       ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣄⣀⣀⣀⣀⣀⣀⣸ │
+│  4 ms ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│ avg 9 ms  max 12 ms  loss 0%  uptime 100%      │
+╰────────────────────────────────────────────────╯
+╭─ Traffic ─────────────────────────── last 24h ─╮
+│ ↓ Download 170 Mbps   ↑ Upload 28.2 Mbps       │
+│  591 Mbps                                      │
+│                                                │
+│                                           ⣀⣼⣤⣆ │
+│     0 bps ⣿⣶⣤⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣠⣀⣀⣀⣀⣄⣀⣄⣀⣀⣤⣠⣤⣾⣿⣿⣿⣿ │
+│           ⠟⠛⠉⠉⠉⠉⢻⣿⣿⡿⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⠿⣿⡟⠿ │
+│                  ⣿⣿⠇                           │
+│                  ⢹⡿                            │
+│ 81.7 Mbps        ⠈⠇                            │
+│           24h ago        12h ago           now │
+╰───────────────── peak ↓ 591 Mbps  ↑ 81.7 Mbps ─╯
+╭─ Clients ────────────────────────── 48 online ─╮
+│ 45 ⣀                                ⣠⢠⣶⣰⣤⣶⣶⣶⣧⣄ │
+│    ⣿⣷⣶⣤⡄                       ⢀⣴⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│    ⣿⣿⣿⣿⣿⣶⣤⣠         ⢀⣀⣤⣀⣴⣴⣤⣴⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│    ⣿⣿⣿⣿⣿⣿⣿⣿⣶⣇⣤⣤⣠⣄⣄⣼⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│ 31 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│                                                │
+│ Wired   ████████████████░░░░░░░░░░░░░░░░░░  22 │
+│ WiFi    ████████████████░░░░░░░░░░░░░░░░░░  22 │
+│ Guests  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   3 │
+│ VPN     █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   1 │
+╰───────────────────────── 24h peak 45 · avg 40 ─╯
+╭─ Top Clients ──────────────────────── by rate ─╮
+│ Gaming PC       ███████████████████  63.9 Mbps │
+│ NAS             █████████████░░░░░░  42.6 Mbps │
+│ TV Living Room  ███████░░░░░░░░░░░░  24.9 Mbps │
+│ Workstation     ███░░░░░░░░░░░░░░░░  10.6 Mbps │
+│ iPad Air        ███░░░░░░░░░░░░░░░░   9.6 Mbps │
+│ Proxmox Node 1  ███░░░░░░░░░░░░░░░░   9.1 Mbps │
+╰────────────────────────────────────────────────╯
+╭─ Top Access Points ───── clients · experience ─╮
+│ AP Living Room   ███████████████████  11 · 91% │
+│ AP Hallway Mesh  ████████████████░░░   9 · 88% │
+│ AP Office        ███████░░░░░░░░░░░░   4 · 96% │
+│ AP Garden        ░░░░░░░░░░░░░░░░░░░   offline │
+╰────────────────────────────── 4 access points ─╯
+╭─ Air View ─────────────────────── utilization ─╮
+│                    2.4 GHz     5 GHz     6 GHz │
+│ AP Hallway Mesh  ▒▒▒▒▒▒ 11 ▒▒▒▒▒▒ 44           │
+│ AP Living Room   ▒▒▒▒▒▒▒ 6 ░░░░░░ 44 ░░░░░░ 37 │
+│ AP Office        ░░░░░░░ 1 ░░░░░ 149 ░░░░░ 101 │
+│ AP Garden                1       100           │
+│                                                │
+│                  0% ░░▒▒▓▓██ 100%              │
+╰─────────────────── busiest: channel 11 at 41% ─╯
+╭─ Devices ────────────────────────── 1 offline ─╮
+│ DEVICE                    UPTIME  CLIENTS      │
+│ ● Dream Machine Pro Max   41d 5h        0      │
+│ ● Core Switch             41d 4h       14      │
+│ ● Garage Switch           41d 4h        3      │
+│ ● Office Switch           19d 7h        5      │
+│ ● USW Flex Mini          pending        -      │
+│ ✗ AP Garden              offline        -      │
+│ ● AP Hallway Mesh         6d 11h        9      │
+│ ● AP Living Room          23d 2h       11      │
+│ ● AP Office               19d 7h        4      │
+╰─────────────────────────── 1 update available ─╯
+╭─ Events ────────────────────────── 5 critical ─╮
+│ ●   3m ago  iPad Air connected to Nordlicht o… │
+│ ✗  11m ago  Blocked ET SCAN Suspicious inboun… │
+│ ●  18m ago  Guest DESKTOP-7Q2K4LM connected t… │
+│ ●  26m ago  Pixel 9 Pro roamed from AP Hallwa… │
+│ ●  35m ago  admin signed in from 192.168.10.2… │
+│ ●  47m ago  Pixel 9 Pro (WireGuard) connected… │
+│ ✗  58m ago  AP Garden was disconnected.        │
+│ ▲  59m ago  Port 1 (AP Garden) of Garage Swit… │
+╰────────────────────────────────────────────────╯

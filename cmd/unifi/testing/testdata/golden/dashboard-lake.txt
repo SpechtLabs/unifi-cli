@@ -1,0 +1,40 @@
+$ COLUMNS=120 unifi --context lake dashboard --once
+exit: 0
+--- stdout ---
+ UniFi Network  lake · Lake House                                             updated 20:30:00  v10.0.160  ● All online 
+╭─ Health ─────────────── all healthy ─╮ ╭─ Internet ─────────────── ● online ─╮ ╭─ ISP ─────────────── gateway · 24h ─╮
+│ ● Internet  Seeblick DSL             │ │ ISP         Seeblick DSL            │ │ 55 ms                               │
+│ ● WAN       1 gateway · 6 clients    │ │ Public IP   198.51.100.23           │ │                                     │
+│ ● LAN       1 switch · 3 clients     │ │ Latency     17 ms · 0% loss         │ │                                     │
+│ ● WiFi      1 AP · 3 clients         │ │ Speed test  ↓ 96.4 Mbps  ↑ 37.8 Mb… │ │       ⣀⣀⣀⣀⣀⣀⣸⣸⣀⣇⣸⣸⡀⣸⣀⣀⣀⢀⣀⣀⣸⣀⣀⣇⣀⣸⢀⣀⣀ │
+│ ● VPN       healthy                  │ │ Throughput  ↓ 32 kbps  ↑ 2.1 Mbps   │ │  7 ms ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│                                      │ │ Avail.      ████████████████ 99.72% │ │ avg 20 ms  max 55 ms  loss 0%       │
+╰──────────────────────────────────────╯ ╰─────────────────────────────── WAN ─╯ ╰─ local account: gateway probe only ─╯
+╭─ Traffic ───────────────────────────────────────────────── last 24h ─╮ ╭─ Clients ──────────────────────── 6 online ─╮
+│ ↓ Download 32 kbps   ↑ Upload 2.1 Mbps                               │ │ 6                               ⡀      ⡀    │
+│ 63.7 Mbps                                                            │ │   ⣿⡇⢸            ⢀             ⣧⣿ ⡀⡄⣧⣸⣿⡇⡄⢸⢸ │
+│                                                                ⢀     │ │   ⣿⣷⣼⢰⢠  ⢰⡄⢠⣴⡄ ⣤⢰⣼⢰ ⡇    ⢠⢸⢠⡄⢠⢠⣿⣿⣾⣿⣿⣿⣿⣿⣧⣿⣾⣾ │
+│           ⣶⡀                                                 ⣀⣤⢸⣴⣾⣦⣰ │ │   ⣿⣿⣿⢸⣼⣼⣿⣼⣿⣿⣿⣷⣇⣿⢸⣿⣼⣿⣿⣄⣦⣧⣾⣿⣾⣸⡇⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│     0 bps ⣿⣿⣶⣦⣄⣄⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣠⣄⣄⣄⣀⣀⣀⣀⣀⣤⣤⣄⣄⣤⣤⣠⣤⣤⣀⣠⣠⣄⣦⣴⣴⣷⣿⣿⣿⣿⣿⣿⣿ │ │   ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⣿⣿⠿⠟⠋⠉⠉⠉⠉⠉⢻⣿⣿⣿⣿⣿⠋⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⠉⠉⠉⠉⠙⠉⠉⠙⠋⠙⠋⠙⠉⠉⠉⠋⠛⠛⠻⠿⣿⢿⣿⣿⣿⣿⢿ │ │ 2 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿ │
+│           ⠹          ⢻⣿⣿⣿⠃                                   ⠁⠈⠹⠛⠸⠇⠸ │ │                                             │
+│                       ⢿⣿⠏                                            │ │ Wired   ████████████████░░░░░░░░░░░░░░░░  3 │
+│    6 Mbps             ⠘⡟                                             │ │ WiFi    ████████████████░░░░░░░░░░░░░░░░  3 │
+│           24h ago                   12h ago                      now │ │ Guests  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  0 │
+╰────────────── peak ↓ 63.7 Mbps  ↑ 6 Mbps · avg ↓ 8 Mbps  ↑ 983 kbps ─╯ ╰──────────────────────── 24h peak 6 · avg 4 ─╯
+╭─ Top Clients ────────────── by rate ─╮ ╭─ Top Access Points ─────────────────╮ ╭─ Air View ──────────── utilization ─╮
+│ Camera Jetty   ███████████  2.1 Mbps │ │ AP Lake House  ███████████  3 · 93% │ │                 2.4 GHz      5 GHz  │
+│ Heat Pump      █░░░░░░░░░░    3 kbps │ │                                     │ │ AP Lake Ho…  ░░░░░░░░ 1 ░░░░░░░ 36  │
+│ Sonos Lake H…  █░░░░░░░░░░    2 kbps │ │                                     │ │                                     │
+│ Thermostat     █░░░░░░░░░░    2 kbps │ │                                     │ │              0% ░░▒▒▓▓██ 100%       │
+│ TV             █░░░░░░░░░░    1 kbps │ │                                     │ │                                     │
+╰──────────────────────────────────────╯ ╰──────────────────── 1 access point ─╯ ╰────────── busiest: channel 1 at 9% ─╯
+╭─ Devices ──────────────────────────────────────────────── 3 devices ─╮ ╭─ Events ─────────────────────── 2 warnings ─╮
+│ DEVICE                UPTIME  CLIENTS  CPU         MEMORY            │ │ ●   4h ago  Speed test on WAN completed: 9… │
+│ ● Lake House Gateway     87d        0  ░░░░░ 7.3%  ███░░  54%        │ │ ●   1d ago  TV connected to port 5 of Lake… │
+│ ● Lake House Switch      87d        3  ░░░░░ 3.8%  █░░░░  27%        │ │ ▲   3d ago  Detected ET SCAN Potential SSH… │
+│ ● AP Lake House          87d        3  ░░░░░ 5.2%  ██░░░  42%        │ │ ▲   6d ago  Internet on WAN (Seeblick DSL)… │
+│                                                                      │ │ ●  19d ago  AP Lake House was updated from… │
+│                                                                      │ │ ●  40d ago  admin updated rest/networkconf… │
+╰──────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────╯
+--- stderr ---

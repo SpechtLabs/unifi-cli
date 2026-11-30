@@ -1,0 +1,56 @@
+$ unifi ctx set --site 'Lake House'
+exit: 0
+--- stdout ---
+✓ Updated the context "home".
+--- stderr ---
+
+$ unifi ctx set --site 'Mars Base'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The site "Mars Base" does not exist on this controller.
+
+  Advice:
+    • Available sites: Default, Lake House.
+    • List them with `unifi sites get`.
+
+$ unifi ctx set lake --name cabin
+exit: 0
+--- stdout ---
+✓ Updated the context "cabin".
+--- stderr ---
+
+$ unifi ctx set cabin --controller udm-cloud --account demo --offline
+exit: 0
+--- stdout ---
+✓ Updated the context "cabin".
+--- stderr ---
+
+$ unifi ctx set cabin --controller nonexistent
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The controller "nonexistent" does not exist.
+
+  Advice:
+    • Known controllers: udm, udm-cloud.
+    • Add a controller by signing in with `unifi login`.
+
+$ unifi ctx set
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ At least one of the flags `--site`, `--account`, `--controller` or `--name` is required.
+
+  Advice:
+    • Pass the flag for what you want to change.
+    • Run the command with `--help` to see its usage and examples.
+
+$ unifi ctx get
+exit: 0
+--- stdout ---
+   NAME   ACCOUNT  TYPE   CONTROLLER  SITE
+   cabin  demo     cloud  udm-cloud   Lake House
+   cloud  demo     cloud  udm-cloud   Default
+→  home   local    local  udm         Lake House
+--- stderr ---

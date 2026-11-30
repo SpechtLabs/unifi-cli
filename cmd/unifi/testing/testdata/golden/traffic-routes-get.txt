@@ -1,0 +1,7 @@
+$ unifi traffic routes get
+exit: 0
+--- stdout ---
+DESCRIPTION                MATCHING  INTERFACE        ENABLED
+Backups over fiber only    IP        Nordlicht Fiber  yes
+Streaming via Privacy VPN  DOMAIN    Privacy VPN      yes
+--- stderr ---

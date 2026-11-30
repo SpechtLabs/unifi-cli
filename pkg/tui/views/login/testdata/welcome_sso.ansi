@@ -1,0 +1,8 @@
+[1;38;2;71;151;255munifi[m  [38;2;244;245;246mSign in to your UniFi network[m
+
+[38;2;245;165;36m▲[m [1;38;2;245;165;36mSigning in with e-mail and password is experimental.[m
+  [38;2;244;245;246munifi-cli signs in to your UI account once, creates a Site Manager API key[m
+  [38;2;244;245;246mnamed after this machine and uses only that key afterwards.[m
+  [38;2;244;245;246mSign-in and key creation both use undocumented endpoints of the UI account[m
+  [38;2;244;245;246mservice and may stop working.[m
+  [38;2;244;245;246mYour password is sent to Ubiquiti and never stored.[m

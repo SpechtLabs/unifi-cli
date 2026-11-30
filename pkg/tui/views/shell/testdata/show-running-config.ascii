@@ -1,0 +1,42 @@
+# running-config of site "Default": 3 objects
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Default
+  site: Default
+spec:
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    subnet: 192.168.1.0/24
+  isolationEnabled: false
+  management: GATEWAY
+  vlanId: 1
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+  site: Default
+spec:
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    subnet: 192.168.20.0/24
+  isolationEnabled: true
+  management: GATEWAY
+  vlanId: 20
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Trusted
+  site: Default
+spec:
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    subnet: 192.168.10.0/24
+  isolationEnabled: false
+  management: GATEWAY
+  vlanId: 10

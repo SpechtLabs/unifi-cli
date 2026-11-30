@@ -1,0 +1,8 @@
+unifi  Sign in to your UniFi network
+
+▲ Signing in with e-mail and password is experimental.
+  unifi-cli signs in to your UI account once, creates a Site Manager API key
+  named after this machine and uses only that key afterwards.
+  Sign-in and key creation both use undocumented endpoints of the UI account
+  service and may stop working.
+  Your password is sent to Ubiquiti and never stored.

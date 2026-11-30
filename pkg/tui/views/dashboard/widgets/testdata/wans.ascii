@@ -1,0 +1,3 @@
+WAN     STATE    ISP                PUBLIC IP     LATENCY  LOSS   AVAIL      DOWN         UP
+● WAN   Active   Nordlicht Fiber    203.0.113.42     4 ms    0%  99.98%  170 Mbps  28.2 Mbps
+● WAN2  Standby  Polarnetz Mobile…  100.64.18.7     38 ms    0%  99.41%     0 bps      0 bps

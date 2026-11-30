@@ -1,0 +1,13 @@
+$ unifi firewall zones get -o wide
+exit: 0
+--- stdout ---
+NAME      NETWORKS                      ORIGIN          ID
+DMZ       -                             SYSTEM_DEFINED  7d1c82e8-9abd-4a88-a7a8-fc5537e74f87
+External  -                             SYSTEM_DEFINED  62344780-faff-4dba-a860-d27b272c67f0
+Gateway   -                             SYSTEM_DEFINED  26362a26-f134-45f8-abd6-20b0e9b3903b
+Hotspot   Guest                         SYSTEM_DEFINED  9bdc5392-12b4-4a2f-a481-a991e8a1060e
+Internal  Default, Trusted, Management  SYSTEM_DEFINED  83fb8986-b5e5-4354-a8c7-745af28fc1b8
+IoT       IoT                           USER_DEFINED    9f659c37-d8d2-4170-adf5-113ff3cc0e10
+Servers   Servers                       USER_DEFINED    5ad728ad-00bb-47c8-a10f-50ab9a314705
+VPN       -                             SYSTEM_DEFINED  fde4a70a-c02e-44a3-aacc-e62b64f60488
+--- stderr ---

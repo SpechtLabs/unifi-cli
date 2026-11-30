@@ -1,0 +1,6 @@
+  [1;38;2;158;162;171mWHEN[m  [1;38;2;158;162;171mSEVERITY[m  [1;38;2;158;162;171mCATEGORY[m  [1;38;2;158;162;171mSUBJECT[m         [1;38;2;158;162;171mMESSAGE[m
+[38;2;158;162;171m1h ago[m  [38;2;56;204;204minfo[m      [38;2;158;162;171mclient[m    [38;2;244;245;246mGuest Laptop[m    [38;2;244;245;246mGuest Laptop connected to Nordlicht Guest on AP Living …[m
+[38;2;158;162;171m2h ago[m  [38;2;56;204;204minfo[m      [38;2;158;162;171madmin[m     [38;2;244;245;246mUnknown Tablet[m  [38;2;244;245;246madmin blocked Unknown Tablet.[m
+[38;2;158;162;171m3h ago[m  [38;2;240;56;59mcritical[m  [38;2;158;162;171msecurity[m  [38;2;244;245;246mnas[m             [38;2;244;245;246mBlocked a threat from 203.0.113.44 targeting nas (ET SC…[m
+[38;2;158;162;171m6h ago[m  [38;2;245;165;36mwarning[m   [38;2;158;162;171mdevice[m    [38;2;244;245;246mCore Switch[m     [38;2;244;245;246mCore Switch was disconnected for 42 seconds.[m
+[38;2;158;162;171m1d ago[m  [38;2;56;204;204minfo[m      [38;2;158;162;171mupdate[m    [38;2;244;245;246mCore Switch[m     [38;2;244;245;246mFirmware 7.3.83 is available for Core Switch.[m

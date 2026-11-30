@@ -1,0 +1,15 @@
+  vlan     Set the VLAN ID
+  set      Stage a field
+  unset    Stage the removal of a field
+  enable   Stage enabling the object
+  disable  Stage disabling the object
+  diff     Show the staged changes
+  commit   Apply the staged changes
+  abort    Discard the staged changes and leave the mode
+  show     Show the staged object; or any exec-mode show command
+  exit     Go up one mode; leave the shell from exec mode
+  end      Return to exec mode
+  quit     Leave the shell
+  logout   Leave the shell
+  help     Explain how the shell works
+  do       Run an exec-mode command without leaving this mode

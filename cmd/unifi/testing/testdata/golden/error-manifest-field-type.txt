@@ -1,0 +1,26 @@
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: seventy
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The field "vlanId" of the new network "Lab" is text, but the controller keeps a number there.
+
+  Advice:
+    • Change "vlanId" to a number.
+    • Compare the field with an existing object: `describe` shows every field with its value.
+
+$ unifi networks get Lab
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no network "Lab" on site "Default".
+
+  Advice:
+    • List the networks with `unifi networks get`.
+    • Create it with `unifi networks create Lab`.

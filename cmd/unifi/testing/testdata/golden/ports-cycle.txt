@@ -1,0 +1,6 @@
+$ unifi ports cycle 'Core Switch' 9-11 --yes
+exit: 0
+--- stdout ---
+✓ Power-cycled ports 9-11 of Core Switch.
+  → The powered device needs a minute to boot.
+--- stderr ---

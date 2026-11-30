@@ -1,0 +1,10 @@
+$ unifi sites get 'Lake House' -o json
+exit: 0
+--- stdout ---
+{
+  "name": "Lake House",
+  "id": "cf32427a-02f8-426a-a56c-8494938d0a08",
+  "internalReference": "lakehouse",
+  "current": false
+}
+--- stderr ---

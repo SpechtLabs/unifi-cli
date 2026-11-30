@@ -1,0 +1,9 @@
+$ unifi devices describe AP
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "AP" matches 4 devices.
+
+  Advice:
+    • Use the full name or the MAC address to pick one.
+    • Matches: AP Living Room, AP Office, AP Hallway Mesh, AP Garden.

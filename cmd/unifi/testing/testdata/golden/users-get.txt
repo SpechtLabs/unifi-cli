@@ -1,0 +1,7 @@
+$ unifi users get
+exit: 0
+--- stdout ---
+NAME    EMAIL               ROLE       SUPER ADMIN  LAST LOGIN
+admin   admin@example.net   Owner      yes             35m ago
+viewer  viewer@example.net  View only  no               3d ago
+--- stderr ---

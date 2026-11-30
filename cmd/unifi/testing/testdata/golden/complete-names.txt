@@ -1,0 +1,242 @@
+$ unifi __complete clients describe Ca
+exit: 0
+--- stdout ---
+NAS	192.168.40.10
+Home Assistant	192.168.40.20
+Proxmox Node 1	192.168.40.11
+Proxmox Node 2	192.168.40.12
+Printer	192.168.10.40
+Hue Bridge	192.168.20.10
+TV Living Room	192.168.20.21
+Apple TV	192.168.20.22
+Camera Front Door	192.168.20.31
+Camera Driveway	192.168.20.32
+Camera Backyard	192.168.20.33
+Intercom	192.168.20.34
+Gaming PC	192.168.10.30
+Solar Inverter	192.168.20.40
+Workstation	192.168.10.20
+MacBook Pro (Dock)	192.168.10.21
+Work Laptop	192.168.10.22
+Desk Phone	192.168.10.45
+Raspberry Pi Lab	192.168.40.30
+Camera Garage	192.168.20.35
+Wallbox	192.168.20.41
+Garage Door	192.168.20.42
+Pixel 9 Pro	192.168.10.101
+iPhone 16	192.168.10.102
+iPad Air	192.168.10.103
+MacBook Air	192.168.10.104
+ThinkPad X1	192.168.10.105
+Galaxy S25	192.168.10.106
+Apple Watch	192.168.10.107
+Kindle	192.168.10.108
+Nintendo Switch	192.168.20.50
+Sonos Living Room	192.168.20.51
+Sonos Kitchen	192.168.20.52
+Sonos Office	192.168.20.53
+Echo Dot Bedroom	192.168.20.54
+Vacuum	192.168.20.55
+Shelly Plug Washer	192.168.20.60
+Shelly Plug Dryer	192.168.20.61
+Weather Station	192.168.20.62
+Thermostat	192.168.20.63
+Dishwasher	192.168.20.64
+Smart Meter Reader	192.168.20.65
+Oven	192.168.20.66
+Guest-iPhone	192.168.30.21
+Pixel-8a	192.168.30.22
+DESKTOP-7Q2K4LM	192.168.30.23
+Pixel 9 Pro (WireGuard)	192.168.60.2
+Unknown ESP Device
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete devices describe ''
+exit: 0
+--- stdout ---
+Dream Machine Pro Max	UDM Pro Max
+Core Switch	USW Pro Max 24 PoE
+Office Switch	USW Flex 2.5G 8 PoE
+Garage Switch	USW Lite 8 PoE
+AP Living Room	U7 Pro
+AP Office	U7 Pro Max
+AP Hallway Mesh	U6 Mesh
+AP Garden	U7 Outdoor
+USW Flex Mini	USW Flex Mini
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete ports set 'Core Switch' N
+exit: 0
+--- stdout ---
+Home Assistant
+Proxmox Node 1
+Proxmox Node 2
+Printer
+Hue Bridge
+TV Living Room
+Apple TV
+Port 8
+Camera Front Door
+Camera Driveway
+Camera Backyard
+Intercom
+Garage Switch
+Port 14
+Port 15
+Port 16
+AP Living Room
+Office Switch
+Gaming PC
+Port 20
+Solar Inverter
+Port 22
+Spare
+Port 24
+Uplink UDM
+NAS
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete networks describe ''
+exit: 0
+--- stdout ---
+Default
+Trusted
+IoT
+Guest
+Servers
+Management
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete --context ''
+exit: 0
+--- stdout ---
+home	udm
+lake	udm
+cloud	udm-cloud
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete --site ''
+exit: 0
+--- stdout ---
+Default
+Lake House
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete --theme ''
+exit: 0
+--- stdout ---
+catppuccin	Soothing pastels, Catppuccin Mocha on dark and Latte on light terminals
+dracula	Dracula's vivid night colors, with the Alucard palette on light terminals
+gruvbox	Retro groove with warm, earthy contrast
+mono	Greyscale for minimalists, state is told apart by lightness alone
+nord	Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals
+solarized	Precision colors for machines and people, Solarized Dark and Light
+tokyo-night	The lights of downtown Tokyo at night, Tokyo Night Day on light terminals
+unifi	The default theme, modeled on the UniFi Network console
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete --output ''
+exit: 0
+--- stdout ---
+text
+wide
+json
+yaml
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete clients get --sort ''
+exit: 0
+--- stdout ---
+name
+ip
+network
+type
+experience
+signal
+down
+up
+usage
+connected
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete ctx use ''
+exit: 0
+--- stdout ---
+home	udm
+lake	udm
+cloud	udm-cloud
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete settings describe m
+exit: 0
+--- stdout ---
+mgmt
+super_mgmt
+ips
+auto_speedtest
+connectivity
+country
+locale
+ntp
+usg
+dpi
+guest_access
+radius
+global_ap
+teleport
+magic_site_to_site_vpn
+shadow_mode
+snmp
+rsyslogd
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp
+
+$ unifi __complete export ''
+exit: 0
+--- stdout ---
+Network	Networks and VLANs
+WifiBroadcast	WiFi networks (SSIDs)
+FirewallZone	Firewall zones
+FirewallPolicy	Zone-based firewall policies
+ACLRule	Switch ACL rules
+DNSPolicy	Local DNS records and DNS policies
+TrafficMatchingList	Port and IP address lists used by firewall policies
+Voucher	Hotspot vouchers
+FirewallGroup	Legacy firewall address and port groups
+PortProfile	Switch port profiles
+PortForward	Port forwarding rules
+StaticRoute	Static routes
+Internet	Internet (WAN) connections
+VPNServer	VPN servers (WireGuard, OpenVPN, L2TP)
+VPNClient	VPN client tunnels
+SiteToSiteVPN	Site-to-site VPN tunnels
+RadiusProfile	RADIUS profiles
+DynamicDNS	Dynamic DNS
+TrafficRule	Policy engine traffic rules
+TrafficRoute	Policy engine traffic routes
+KnownClient	Client records: aliases, fixed IPs and notes
+Setting	Controller and site settings (management, updates, CyberSecure, high availability, ...)
+:4
+--- stderr ---
+Completion ended with directive: ShellCompDirectiveNoFileComp

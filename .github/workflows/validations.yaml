@@ -1,0 +1,69 @@
+name: Quality Validations
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+    paths:
+      - .github/workflows/validations.yaml
+      - .markdownlint-cli2.yaml
+      - .yamllint.yaml
+      - .mise.toml
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.md"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+    paths:
+      - .github/workflows/validations.yaml
+      - .markdownlint-cli2.yaml
+      - .yamllint.yaml
+      - .mise.toml
+      - "**/*.yml"
+      - "**/*.yaml"
+      - "**/*.md"
+
+# Each job installs only the tools it needs with mise-action's install_args.
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  md:
+    name: Markdown
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          install_args: node markdownlint-cli2
+
+      - name: Lint Markdown
+        run: mise run lint:md
+
+  yaml:
+    name: YAML
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          install_args: yamllint
+
+      - name: Lint YAML
+        run: mise run lint:yaml

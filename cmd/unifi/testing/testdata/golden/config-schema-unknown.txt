@@ -1,0 +1,8 @@
+$ unifi config schema manifest
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no schema for "manifest".
+
+  Advice:
+    • Use `unifi config schema config` or `unifi config schema theme`.

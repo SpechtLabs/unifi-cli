@@ -1,0 +1,49 @@
+$ unifi known-clients get
+exit: 0
+--- stdout ---
+MAC                ALIAS               FIXED IP       BLOCKED
+02:1e:5d:cc:03:57  Hue Bridge          -              no
+02:20:2c:20:0d:e5  MacBook Pro (Dock)  -              no
+02:21:08:01:40:66  Sonos Kitchen       -              no
+02:21:80:d8:f3:37  Galaxy S25          -              no
+02:28:4e:5d:69:d3  Camera Garage       -              no
+02:28:e8:b8:fd:40  Thermostat          -              no
+02:38:fc:ec:45:02  Vacuum              -              no
+02:39:83:8e:d4:90  TV Living Room      -              no
+02:3a:12:de:92:e7  Apple TV            -              no
+02:3d:c4:67:04:97  MacBook Air         -              no
+02:41:99:6e:7c:37  Sonos Office        -              no
+02:46:a6:51:ca:41  Intercom            -              no
+02:46:cc:8e:3b:38  ThinkPad X1         -              no
+02:5e:18:7c:3e:af  Kindle              -              no
+02:63:80:e6:db:ef  Smart Meter Reader  -              no
+02:67:23:7c:41:a9  Apple Watch         -              no
+02:6a:15:57:d1:bd  Proxmox Node 1      192.168.40.11  no
+02:7c:b4:87:80:d9  Gaming PC           -              no
+02:7f:fd:0a:3c:08  Raspberry Pi Lab    -              no
+02:82:f4:12:08:31  Shelly Plug Washer  -              no
+02:83:8c:76:f3:8b  iPad Air            -              no
+02:83:9b:f9:d0:7b  Oven                -              no
+02:83:e4:71:58:41  Proxmox Node 2      192.168.40.12  no
+02:89:8d:d8:30:05  Printer             192.168.10.40  no
+02:8a:3a:c8:66:18  Solar Inverter      -              no
+02:8a:3a:da:98:48  Pixel 9 Pro         -              no
+02:8d:cb:ea:b1:08  Work Laptop         -              no
+02:8d:fe:23:1d:44  Camera Backyard     -              no
+02:94:ff:d6:84:55  Camera Front Door   -              no
+02:9b:f9:77:6b:82  Sonos Living Room   -              no
+02:ae:bb:d0:5e:42  Shelly Plug Dryer   -              no
+02:b5:55:49:4b:07  Workstation         192.168.10.20  no
+02:c8:1f:56:98:c3  Desk Phone          -              no
+02:cd:d5:67:32:47  Dishwasher          -              no
+02:ce:ce:2f:cc:fe  Camera Driveway     -              no
+02:d8:b0:cf:65:76  Wallbox             -              no
+02:df:25:61:cc:b4  NAS                 192.168.40.10  no
+02:e2:d0:16:87:b5  Weather Station     -              no
+02:ea:e8:73:7e:35  iPhone 16           -              no
+02:ec:78:c8:17:1a  Home Assistant      192.168.40.20  no
+02:ec:e3:a2:15:66  Nintendo Switch     -              no
+02:ee:cc:fe:c0:43  Garage Door         -              no
+02:f1:33:6a:55:a6  Echo Dot Bedroom    -              no
+02:f3:f5:25:df:2c  Unknown ESP Device  -              yes
+--- stderr ---

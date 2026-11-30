@@ -1,0 +1,4 @@
+NAME                        ACTION  SOURCE    DESTINATION   ENABLED  LOGGING  ID
+Allow Trusted to IoT        ALLOW   Internal  IoT           yes      no       6f3ae397-d318-428d-a5b7-a589a0ff340e
+Block IoT to Internal       BLOCK   IoT       Internal      yes      yes      0b4d2d0c-5a53-4d5c-9d0e-1f2a3b4c5d6e
+Reject Cameras to Internet  REJECT  IoT       zone-deleted  no       yes      9c8b7a65-4321-4fed-cba9-876543210fed

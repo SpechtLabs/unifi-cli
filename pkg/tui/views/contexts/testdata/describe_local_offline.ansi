@@ -1,0 +1,15 @@
+[1;38;2;71;151;255mlab[m  [38;2;158;162;171m○ not checked[m
+
+[1;38;2;158;162;171mContext[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mlab[m
+[38;2;158;162;171mDefault site[m  [38;2;85;89;99m-[m
+
+[1;38;2;158;162;171mAccount[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mlab[m
+[38;2;158;162;171mType        [m  [38;2;244;245;246mlocal (API key of the controller, direct connection)[m
+[38;2;158;162;171mAPI key     [m  [38;2;244;245;246mstored in the file credential store[m
+
+[1;38;2;158;162;171mController[m
+[38;2;158;162;171mName        [m  [38;2;244;245;246mlab[m
+[38;2;158;162;171mAddress     [m  [38;2;244;245;246mhttps://192.168.1.1[m
+[38;2;158;162;171mTLS         [m  [38;2;245;165;36mcertificate is not verified[m

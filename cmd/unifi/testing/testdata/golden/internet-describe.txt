@@ -1,0 +1,27 @@
+$ unifi internet describe 'Nordlicht Fiber'
+exit: 0
+--- stdout ---
+Nordlicht Fiber   Internet    internal API 
+
+Site                                                    Default
+ID                                                      a5bc378aa73fc30e6e3e78a1
+
+Spec
+enabled                                                 true
+purpose                                                 wan
+wan_dns1                                                9.9.9.9
+wan_dns2                                                149.112.112.112
+wan_load_balance_type                                   failover-only
+wan_load_balance_weight                                 99
+wan_networkgroup                                        WAN
+wan_provider_capabilities.download_kilobits_per_second  1000000
+wan_provider_capabilities.upload_kilobits_per_second    500000
+wan_smartq_enabled                                      false
+wan_type                                                pppoe
+wan_vlan                                                7
+wan_vlan_enabled                                        true
+
+Status
+attr_no_delete                                          true
+site_id                                                 e897c8c3ca84453e65922061
+--- stderr ---

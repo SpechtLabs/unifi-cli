@@ -1,0 +1,8 @@
+$ unifi ports rename 'Core Switch'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ `unifi ports rename` takes three arguments: <device> <port> <new name>.
+
+  Advice:
+    • Run `unifi ports rename --help` for examples.

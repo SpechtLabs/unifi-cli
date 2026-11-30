@@ -1,0 +1,27 @@
+Kindle  ○ Offline
+
+Identity
+Hostname        -
+MAC             02:aa:00:00:00:06
+Vendor          Amazon
+Guest           no
+
+Network
+IP              192.168.10.77
+Network         Trusted
+VLAN            -
+Last connected  19h ago
+
+Connection
+Type            WiFi 5 GHz
+Access point    AP Office
+SSID            Nordlicht
+Band            5 GHz
+Channel         149
+Signal          -
+
+Traffic
+Download        0 bps
+Upload          0 bps
+Downloaded      0 B
+Uploaded        0 B

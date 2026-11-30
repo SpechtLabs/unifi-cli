@@ -1,0 +1,29 @@
+$ unifi clients describe 192.168.20.22
+exit: 0
+--- stdout ---
+Apple TV  ● Online
+
+Identity
+Hostname    apple-tv
+MAC         02:3a:12:de:92:e7
+Vendor      Apple
+Guest       no
+
+Network
+IP          192.168.20.22
+Network     IoT
+VLAN        20
+Connected   8d ago
+
+Connection
+Type        wired
+Switch      Core Switch
+Port        Apple TV (#7)
+Experience  100%
+
+Traffic
+Download    12 kbps
+Upload      8 kbps
+Downloaded  238 GB
+Uploaded    4.1 GB
+--- stderr ---

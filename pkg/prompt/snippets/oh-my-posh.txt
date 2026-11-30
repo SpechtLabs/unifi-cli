@@ -1,0 +1,23 @@
+# Add this segment to a block in your oh-my-posh theme (YAML shown; JSON and
+# TOML take the same fields). It shows the current unifi-cli context.
+
+- type: command
+  style: plain
+  foreground: "#006FFF"
+  template: "󰖩 {{ .Output }} "
+  properties:
+    shell: bash
+    command: unifi prompt
+
+# Or show it only while you type a unifi command, as a tooltip:
+
+tooltips:
+  - type: command
+    tips:
+      - unifi
+    style: plain
+    foreground: "#006FFF"
+    template: "󰖩 {{ .Output }} "
+    properties:
+      shell: bash
+      command: unifi prompt --format '{context} · {site}'

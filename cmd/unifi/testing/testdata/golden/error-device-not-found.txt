@@ -1,0 +1,9 @@
+$ unifi devices describe 'Attic Switch'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No device matches "Attic Switch".
+
+  Advice:
+    • List them with `unifi devices get`.
+    • Refer to it by name, MAC address, IP address or ID.

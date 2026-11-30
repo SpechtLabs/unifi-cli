@@ -1,0 +1,42 @@
+$ unifi settings cybersecure get
+exit: 0
+--- stdout ---
+CyberSecure
+
+Mode                ips
+Categories          emerging-malware, emerging-exploit, emerging-scan, botcc, tor, ciarmy, dshield
+Protected networks  Default, IoT, Guest
+Ad blocking         yes
+DNS filtering       no
+Honeypot            no
+Memory optimized    no
+--- stderr ---
+
+$ unifi settings cybersecure set --mode ips --ad-blocking=true
+exit: 0
+--- stdout ---
+● Nothing to change: CyberSecure already has these values.
+--- stderr ---
+
+$ unifi settings cybersecure set --mode ids --honeypot=true
+exit: 0
+--- stdout ---
+✓ Updated CyberSecure.
+  ~ ips.honeypot_enabled: false → true
+  ~ ips.ips_mode: ips → ids
+--- stderr ---
+
+$ unifi settings cybersecure get -o wide
+exit: 0
+--- stdout ---
+CyberSecure
+
+SETTING             VALUE                                                 FIELD
+Mode                ids                                                   ips.ips_mode
+Categories          emerging-malware, emerging-exploit, emerging-scan +4  ips.enabled_categories
+Protected networks  Default, IoT, Guest                                   ips.enabled_networks
+Ad blocking         yes                                                   ips.ad_blocking_enabled
+DNS filtering       no                                                    ips.dns_filtering
+Honeypot            yes                                                   ips.honeypot_enabled
+Memory optimized    no                                                    ips.memory_optimized
+--- stderr ---

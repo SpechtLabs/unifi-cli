@@ -1,0 +1,50 @@
+$ unifi settings updates get
+exit: 0
+--- stdout ---
+Automatic updates
+
+Device auto-update      yes
+Device update hour      3
+Controller auto-update  no
+Controller update hour  3
+Release channel         release
+--- stderr ---
+
+$ unifi settings updates get -o wide
+exit: 0
+--- stdout ---
+Automatic updates
+
+SETTING                 VALUE    FIELD
+Device auto-update      yes      mgmt.auto_upgrade
+Device update hour      3        mgmt.auto_upgrade_hour
+Controller auto-update  no       super_mgmt.auto_upgrade
+Controller update hour  3        super_mgmt.auto_upgrade_hour
+Release channel         release  super_mgmt.update_channel
+--- stderr ---
+
+$ unifi settings updates set --devices=true --hour 3
+exit: 0
+--- stdout ---
+● Nothing to change: automatic updates already has these values.
+--- stderr ---
+
+$ unifi settings updates set --hour 4 --controller=true
+exit: 0
+--- stdout ---
+✓ Updated automatic updates.
+  ~ mgmt.auto_upgrade_hour: 3 → 4
+  ~ super_mgmt.auto_upgrade: false → true
+--- stderr ---
+
+$ unifi settings updates get -o yaml
+exit: 0
+--- stdout ---
+mgmt:
+  auto_upgrade: true
+  auto_upgrade_hour: 4
+super_mgmt:
+  auto_upgrade: true
+  auto_upgrade_hour: 3
+  update_channel: release
+--- stderr ---

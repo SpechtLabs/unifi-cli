@@ -1,0 +1,18 @@
+$ unifi ports get 'Core Switch' NAS
+exit: 0
+--- stdout ---
+NAS  port 26 of Core Switch  ● up
+
+Port                                        Link
+Number          26                          Status     up
+Connector       SFP+                        Enabled    yes
+Profile         All                         Speed      10 GbE
+Native network  Servers                     Max speed  10 GbE
+Connected to    NAS                         Duplex     full
+
+Power over Ethernet                         Traffic
+Capable         no                          Down       38.4 Mbps
+                                            Up         4.2 Mbps
+                                            Sent       1.8 TB
+                                            Received   912 GB
+--- stderr ---

@@ -1,0 +1,23 @@
+$ unifi settings get -o wide
+exit: 0
+--- stdout ---
+KEY                     FIELDS  DESCRIPTION                                                 ID
+auto_speedtest               2  Scheduled internet speed tests                              a2a567c65501a985d6556871
+connectivity                 3  Uplink connectivity monitor                                 678461fbd164782af7945483
+country                      1  Regulatory country of the site                              241f2418834dab0e5fcf7c4e
+dpi                          2  Traffic identification and device fingerprinting            257df9464128feb1b5a5d26e
+global_ap                    6  Access point defaults: channel widths, transmit power       f906ceecda285a3f1945b3a2
+guest_access                14  Guest hotspot and captive portal                            7e5d2c9ad21427a6dd642309
+ips                          9  CyberSecure: intrusion detection and prevention             3037189bd650542310253c67
+locale                       1  Time zone of the site                                       88517e58d144498e0252f29d
+magic_site_to_site_vpn       1  Site Magic site-to-site VPN                                 103478e296568b271f8d3699
+mgmt                        14  Device management, SSH, auto-updates                        2b1c755cabbf843dc210f858
+ntp                          5  NTP servers handed to devices                               eea2bf1dfecbb5d5c8c3a839
+radius                       6  Built-in RADIUS server                                      324a57eff66ed838d0693892
+rsyslogd                     5  Remote syslog and netconsole                                9d2f793d275b640a6df8d62b
+shadow_mode                  6  High availability (shadow mode)                             f5ff77ef59f79afe975e1cde
+snmp                         3  SNMP monitoring                                             e8a2bfb5b415116adc9667c3
+super_mgmt                  15  Controller management and backups                           434f1b147e0e0d4ebd25443e
+teleport                     2  Teleport one-click VPN                                      8b94a26a44f05c3d6586bb4c
+usg                         11  Gateway services: mDNS, UPnP, Geo-IP filtering, offloading  173c2ab3b46283f384b072a7
+--- stderr ---

@@ -1,0 +1,72 @@
+$ unifi theme get nord
+exit: 0
+--- stdout ---
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: nord
+description: Arctic, north-bluish calm, Polar Night on dark and Snow Storm on light terminals
+palette:
+  nord0: '#2E3440'
+  nord1: '#3B4252'
+  nord10: '#5E81AC'
+  nord11: '#BF616A'
+  nord12: '#D08770'
+  nord13: '#EBCB8B'
+  nord14: '#A3BE8C'
+  nord15: '#B48EAD'
+  nord2: '#434C5E'
+  nord3: '#4C566A'
+  nord3-bright: '#616E88'
+  nord4: '#D8DEE9'
+  nord5: '#E5E9F0'
+  nord6: '#ECEFF4'
+  nord7: '#8FBCBB'
+  nord8: '#88C0D0'
+  nord9: '#81A1C1'
+border: rounded
+glyphs: unicode
+dark:
+  background: p:nord0
+  surface: p:nord1
+  border: p:nord3
+  text: p:nord6
+  muted: '#A9B4C6'
+  subtle: p:nord3-bright
+  primary: p:nord8
+  secondary: p:nord7
+  success: p:nord14
+  warning: p:nord13
+  danger: p:nord11
+  info: p:nord9
+  series:
+    - p:nord8
+    - p:nord7
+    - p:nord15
+    - p:nord13
+    - p:nord14
+    - p:nord12
+    - p:nord9
+    - p:nord11
+light:
+  background: p:nord6
+  surface: p:nord4
+  border: '#B4BCCB'
+  text: p:nord0
+  muted: p:nord3
+  subtle: '#9099AB'
+  primary: p:nord10
+  secondary: '#3E8A88'
+  success: '#5A7D3C'
+  warning: '#9A6A0B'
+  danger: '#B04550'
+  info: '#4C6F99'
+  series:
+    - p:nord10
+    - '#3E8A88'
+    - '#8C5E84'
+    - '#9A6A0B'
+    - '#5A7D3C'
+    - '#B5613F'
+    - '#4C6F99'
+    - '#B04550'
+--- stderr ---

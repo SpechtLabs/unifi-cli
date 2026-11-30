@@ -1,0 +1,22 @@
+$ unifi traffic rules describe 'Kids bedtime'
+exit: 0
+--- stdout ---
+Kids bedtime   TrafficRule    internal API 
+
+Site              Default
+ID                0d5e40f0b0386837152c44be
+
+Spec
+action            BLOCK
+enabled           false
+matching_target   INTERNET
+target_devices    02:ec:e3:a2:15:66
+
+schedule
+mode              EVERY_DAY
+time_range_end    06:30
+time_range_start  21:00
+
+Status
+site_id           e897c8c3ca84453e65922061
+--- stderr ---

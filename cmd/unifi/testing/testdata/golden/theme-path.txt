@@ -1,0 +1,5 @@
+$ unifi theme path
+exit: 0
+--- stdout ---
+/config/themes
+--- stderr ---

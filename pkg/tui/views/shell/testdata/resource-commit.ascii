@@ -1,0 +1,4 @@
+network "IoT"
+  ~ enabled: true → false
+  ~ vlanId: 20 → 30
+✓ Network "IoT" updated.

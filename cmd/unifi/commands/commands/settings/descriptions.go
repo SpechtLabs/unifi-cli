@@ -1,0 +1,45 @@
+package settings
+
+// descriptions explains the well-known setting keys. Keys the controller has
+// beyond these are still listed, without a description.
+func descriptions() map[string]string {
+	return map[string]string{
+		keyManagement:            "Device management, SSH, auto-updates",
+		keySuperManagement:       "Controller management and backups",
+		keyCyberSecure:           "CyberSecure: intrusion detection and prevention",
+		keyShadowMode:            "High availability (shadow mode)",
+		"auto_speedtest":         "Scheduled internet speed tests",
+		"connectivity":           "Uplink connectivity monitor",
+		"country":                "Regulatory country of the site",
+		"locale":                 "Time zone of the site",
+		"ntp":                    "NTP servers handed to devices",
+		"usg":                    "Gateway services: mDNS, UPnP, Geo-IP filtering, offloading",
+		"dpi":                    "Traffic identification and device fingerprinting",
+		"guest_access":           "Guest hotspot and captive portal",
+		"radius":                 "Built-in RADIUS server",
+		"global_ap":              "Access point defaults: channel widths, transmit power",
+		"teleport":               "Teleport one-click VPN",
+		"magic_site_to_site_vpn": "Site Magic site-to-site VPN",
+		"snmp":                   "SNMP monitoring",
+		"rsyslogd":               "Remote syslog and netconsole",
+		"doh":                    "DNS over HTTPS",
+		"ether_lighting":         "Etherlighting port LEDs",
+		"element_adopt":          "Device adoption",
+		"dashboard":              "Console dashboard layout",
+		"global_switch":          "Switch defaults: spanning tree, jumbo frames, flow control",
+		"global_nat":             "NAT mode of the gateway",
+		"radio_ai":               "Radio AI channel optimization",
+		"netflow":                "NetFlow export",
+		"traffic_flow":           "Traffic flow logging",
+		"ssl_inspection":         "SSL inspection",
+		"lcm":                    "Device screens",
+		"network_optimization":   "Network optimization",
+		"mdns":                   "Multicast DNS",
+		"super_identity":         "Controller name",
+		"super_smtp":             "Email (SMTP) server for notifications",
+		"super_mail":             "Email notifications",
+		"super_cloudaccess":      "Remote access through the UniFi cloud",
+		"super_sdn":              "UniFi cloud connection",
+		"super_fwupdate":         "Firmware update source",
+	}
+}

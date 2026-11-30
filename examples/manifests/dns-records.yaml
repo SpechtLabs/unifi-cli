@@ -1,0 +1,31 @@
+# Local DNS records. Two records may share a name when their type differs.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: nas.home.arpa
+spec:
+  enabled: true
+  ipv4Address: 192.168.40.10
+  ttlSeconds: 3600
+  type: A_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: nas.home.arpa
+spec:
+  enabled: true
+  ipv6Address: fd00:40::10
+  ttlSeconds: 3600
+  type: AAAA_RECORD
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: DNSPolicy
+metadata:
+  name: photos.home.arpa
+spec:
+  enabled: true
+  targetDomain: nas.home.arpa
+  ttlSeconds: 3600
+  type: CNAME_RECORD

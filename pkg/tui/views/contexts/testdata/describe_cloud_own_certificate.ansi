@@ -1,0 +1,17 @@
+[1;38;2;71;151;255mdemo[m  [38;2;158;162;171m○ not checked[m
+
+[1;38;2;158;162;171mContext[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mdemo[m
+[38;2;158;162;171mDefault site [m  [38;2;244;245;246mDefault[m
+
+[1;38;2;158;162;171mAccount[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mui[m
+[38;2;158;162;171mType         [m  [38;2;244;245;246mcloud (Site Manager API key, through unifi.ui.com)[m
+[38;2;158;162;171mE-mail       [m  [38;2;244;245;246mme@example.com[m
+[38;2;158;162;171mAPI key      [m  [38;2;244;245;246mstored in the keyring credential store[m
+
+[1;38;2;158;162;171mController[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mdemo[m
+[38;2;158;162;171mConsole ID   [m  [38;2;244;245;246mdemo-console-home[m
+[38;2;158;162;171mCloud address[m  [38;2;244;245;246mhttps://localhost:8443/cloud[m
+[38;2;158;162;171mTLS          [m  [38;2;244;245;246mverified with /etc/unifi/demo.pem[m

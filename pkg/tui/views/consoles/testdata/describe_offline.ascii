@@ -1,0 +1,13 @@
+Lake House Gateway  ✗ offline
+
+Console
+Name         Lake House Gateway
+Model        Cloud Gateway Ultra
+UniFi OS     4.1.9
+ID           console-lake
+
+Cloud
+Status       offline
+Last seen    2026-03-11T12:00:00Z (3d ago)
+WAN address  198.51.100.24
+Access       invited

@@ -1,0 +1,7 @@
+NAME                     IP             CONNECTION    NETWORK    UPLINK           EXPERIENCE       DOWN        UP  MAC                VENDOR      SIGNAL    USAGE  CONNECTED
+NAS                      192.168.30.10  wired         Servers    Core Switch #26        100%  38.4 Mbps  4.2 Mbps  02:aa:00:00:00:01  Synology         -   2.8 TB    41d ago
+Living Room Apple TV 4K  192.168.20.42  WiFi 5 GHz    IoT        AP Living Room          97%  24.6 Mbps  310 kbps  02:aa:00:00:00:02  Apple      -54 dBm  85.2 GB     3h ago
+Weather Station          192.168.20.61  WiFi 2.4 GHz  IoT        AP Hallway Mesh         46%     2 kbps    6 kbps  02:aa:00:00:00:03  Espressif  -78 dBm    60 MB     9d ago
+Pixel 9 Pro (WireGuard)  192.168.90.2   VPN           WireGuard  -                         -   1.2 Mbps   90 kbps  02:aa:00:00:00:04  -                -   352 MB    47m ago
+Unknown ESP Device       -              blocked       IoT        -                         -          -         -  02:aa:00:00:00:05  Espressif        -        -          -
+Kindle                   192.168.10.77  WiFi 5 GHz    Trusted    AP Office                 -          -         -  02:aa:00:00:00:06  Amazon           -        -    19h ago

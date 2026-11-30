@@ -1,0 +1,4 @@
+NAME          ACTION  SOURCE    DESTINATION  ENABLED
+Allow Trust…  ALLOW   Internal  IoT          yes
+Block IoT t…  BLOCK   IoT       Internal     yes
+Reject Came…  REJECT  IoT       unknown      no

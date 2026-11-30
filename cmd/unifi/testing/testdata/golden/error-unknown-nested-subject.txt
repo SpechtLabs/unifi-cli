@@ -1,0 +1,8 @@
+$ unifi firewall walls get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "walls" is not a command of `unifi firewall`.
+
+  Advice:
+    • Run `unifi firewall --help` to list the available commands.

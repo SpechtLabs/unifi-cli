@@ -1,0 +1,53 @@
+$ COLUMNS=80 unifi clients get
+exit: 0
+--- stdout ---
+NAME               IP              CONNECTION    EXPERIENCE       DOWN        UP
+Apple TV           192.168.20.22   wired               100%    12 kbps    8 kbps
+Apple Watch        192.168.10.107  WiFi 2.4 GHz         94%     2 kbps    1 kbps
+Camera Backyard    192.168.20.33   wired               100%    36 kbps  2.6 Mbps
+Camera Driveway    192.168.20.32   wired               100%    41 kbps  3.1 Mbps
+Camera Front Door  192.168.20.31   wired               100%    38 kbps  2.8 Mbps
+Camera Garage      192.168.20.35   wired               100%    33 kbps  2.3 Mbps
+Desk Phone         192.168.10.45   wired               100%     2 kbps    2 kbps
+DESKTOP-7Q2K4LM    192.168.30.23   WiFi 5 GHz           92%   3.1 Mbps  410 kbps
+Dishwasher         192.168.20.64   WiFi 2.4 GHz         88%      0 bps     0 bps
+Echo Dot Bedroom   192.168.20.54   WiFi 2.4 GHz         93%     4 kbps    3 kbps
+Galaxy S25         192.168.10.106  WiFi 5 GHz           91%   1.1 Mbps   96 kbps
+Gaming PC          192.168.10.30   wired               100%  61.5 Mbps  2.4 Mbps
+Garage Door        192.168.20.42   wired               100%     1 kbps    1 kbps
+Guest-iPhone       192.168.30.21   WiFi 5 GHz           90%   1.4 Mbps   85 kbps
+Home Assistant     192.168.40.20   wired               100%    96 kbps  140 kbps
+Hue Bridge         192.168.20.10   wired               100%     6 kbps    9 kbps
+Intercom           192.168.20.34   wired               100%     4 kbps   12 kbps
+iPad Air           192.168.10.103  WiFi 5 GHz           95%   9.4 Mbps  180 kbps
+iPhone 16          192.168.10.102  WiFi 5 GHz           96%   1.9 Mbps  240 kbps
+Kindle             192.168.10.108  WiFi 2.4 GHz         89%      0 bps     0 bps
+MacBook Air        192.168.10.104  WiFi 6 GHz           99%   3.3 Mbps  870 kbps
+MacBook Pro (Doc…  192.168.10.21   wired               100%   1.4 Mbps  380 kbps
+NAS                192.168.40.10   wired               100%  38.4 Mbps  4.2 Mbps
+Nintendo Switch    192.168.20.50   WiFi 2.4 GHz         92%      0 bps     0 bps
+Oven               192.168.20.66   WiFi 2.4 GHz         87%      0 bps     0 bps
+Pixel 9 Pro        192.168.10.101  WiFi 6 GHz           98%   4.8 Mbps  620 kbps
+Pixel 9 Pro (Wir…  192.168.60.2    VPN                    -      0 bps     0 bps
+Pixel-8a           192.168.30.22   WiFi 5 GHz           83%   220 kbps   31 kbps
+Printer            192.168.10.40   wired               100%     2 kbps    1 kbps
+Proxmox Node 1     192.168.40.11   wired               100%   5.2 Mbps  3.9 Mbps
+Proxmox Node 2     192.168.40.12   wired               100%   820 kbps  610 kbps
+Raspberry Pi Lab   192.168.40.30   wired               100%    18 kbps   11 kbps
+Shelly Plug Dryer  192.168.20.61   WiFi 2.4 GHz         84%      0 bps    1 kbps
+Shelly Plug Wash…  192.168.20.60   WiFi 2.4 GHz         86%      0 bps    1 kbps
+Smart Meter Read…  192.168.20.65   WiFi 2.4 GHz         79%      0 bps    2 kbps
+Solar Inverter     192.168.20.40   wired               100%     3 kbps   14 kbps
+Sonos Kitchen      192.168.20.52   WiFi 2.4 GHz         95%      0 bps    2 kbps
+Sonos Living Room  192.168.20.51   WiFi 2.4 GHz         99%   320 kbps    6 kbps
+Sonos Office       192.168.20.53   WiFi 2.4 GHz         98%   256 kbps    4 kbps
+Thermostat         192.168.20.63   WiFi 2.4 GHz         93%     1 kbps    1 kbps
+ThinkPad X1        192.168.10.105  WiFi 5 GHz           97%   640 kbps  210 kbps
+TV Living Room     192.168.20.21   wired               100%  24.6 Mbps  310 kbps
+Unknown ESP Devi…  -               blocked                -          -         -
+Vacuum             192.168.20.55   WiFi 2.4 GHz         90%     2 kbps    5 kbps
+Wallbox            192.168.20.41   wired               100%     1 kbps    2 kbps
+Weather Station    192.168.20.62   WiFi 2.4 GHz         71%      0 bps    1 kbps
+Work Laptop        192.168.10.22   wired               100%   2.2 Mbps  940 kbps
+Workstation        192.168.10.20   wired               100%   8.9 Mbps  1.7 Mbps
+--- stderr ---

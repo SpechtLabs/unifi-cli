@@ -1,0 +1,13 @@
+$ unifi dns get -o wide
+exit: 0
+--- stdout ---
+DOMAIN                    TYPE            VALUE           TTL  ENABLED  ID
+home-assistant.home.arpa  A_RECORD        192.168.40.20  3600  yes      1024f04e-2111-4c64-a054-159bd7dab4b8
+lake.home.arpa            FORWARD_DOMAIN  192.168.50.1      -  yes      9a2ee0d3-d3a1-4495-a498-f6c35d9910c6
+nas.home.arpa             A_RECORD        192.168.40.10  3600  yes      57d157f2-4794-4b36-ab46-1f5275e503fe
+nas.home.arpa             AAAA_RECORD     fd00:40::10    3600  yes      44c2d8a7-5bc4-4b0d-adf1-5826f1084217
+photos.home.arpa          CNAME_RECORD    nas.home.arpa  3600  yes      11074f17-ba5f-4dc2-a80b-60f856d08507
+printer.home.arpa         A_RECORD        192.168.10.40  3600  yes      9f3b4f1d-d565-436e-a13b-26b1853f109c
+pve1.home.arpa            A_RECORD        192.168.40.11  3600  yes      04e3347d-2ddf-462a-ad46-e26a320f2d11
+pve2.home.arpa            A_RECORD        192.168.40.12  3600  yes      fa775ebe-0552-4400-a7c9-48a548faa10d
+--- stderr ---

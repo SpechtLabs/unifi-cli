@@ -1,0 +1,12 @@
+[38;2;158;162;171mSite [m[1;38;2;158;162;171mDefault[m
+  [1;38;2;57;204;100m✓ created    [m[38;2;158;162;171mNetwork [m[1;38;2;244;245;246m"Cameras"[m
+  [1;38;2;57;204;100m✓ updated    [m[38;2;158;162;171mNetwork [m[1;38;2;244;245;246m"IoT"[m
+  [38;2;158;162;171m○ unchanged  Network "Guest"[m
+  [38;2;158;162;171m○ unchanged  Network "Trusted"[m
+  [1;38;2;57;204;100m✓ updated    [m[38;2;158;162;171mWifiBroadcast [m[1;38;2;244;245;246m"Nordlicht Guest"[m
+  [1;38;2;57;204;100m✓ deleted    [m[38;2;158;162;171mPortForward [m[1;38;2;244;245;246m"Minecraft"[m
+
+[38;2;158;162;171mSite [m[1;38;2;158;162;171mLake House[m
+  [38;2;158;162;171m○ unchanged  Network "Default"[m
+
+[38;2;57;204;100m1 created, 2 updated, 1 deleted, 3 unchanged[m

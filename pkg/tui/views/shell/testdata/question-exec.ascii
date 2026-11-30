@@ -1,0 +1,14 @@
+  show       Show running system information
+  configure  Enter configuration mode
+  site       Switch to another site
+  reload     Restart a device
+  locate     Blink a device's LED
+  upgrade    Install the available firmware on a device
+  block      Block a client from the network
+  unblock    Let a blocked client back on the network
+  kick       Disconnect a client so that it reconnects
+  exit       Go up one mode; leave the shell from exec mode
+  end        Return to exec mode
+  quit       Leave the shell
+  logout     Leave the shell
+  help       Explain how the shell works

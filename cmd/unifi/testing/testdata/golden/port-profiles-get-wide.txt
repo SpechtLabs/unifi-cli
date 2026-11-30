@@ -1,0 +1,10 @@
+$ unifi port-profiles get -o wide
+exit: 0
+--- stdout ---
+NAME      FORWARD   POE   NATIVE NETWORK  ISOLATION  ID
+All       all       auto  Default         no         08cec5179aeff9f6405ebbcb
+Disabled  disabled  off   -               no         1303cd72bf0c4dc7a1395f4d
+IoT       native    auto  IoT             no         1c192b47272ec0b249e41b36
+Trunk     all       auto  Management      no         66a67b478bad91b15a128b6e
+Trusted   native    auto  Trusted         no         c8980c6a1fcebaa3ec004106
+--- stderr ---

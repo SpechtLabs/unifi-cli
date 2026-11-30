@@ -1,0 +1,10 @@
+Core Switch port 3 (NAS)
+Status          disabled
+Admin state     shutdown
+Link            1 GbE full-duplex, max 1 GbE, RJ45
+Profile         Trusted
+Native network  Trusted
+PoE             off
+Connected to    nas
+Input rate      48.6 Mbps, 301 GB total
+Output rate     2.3 Mbps, 96.2 GB total

@@ -1,0 +1,43 @@
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: unifi
+description: The default theme, modeled on the UniFi Network console
+border: rounded
+glyphs: unicode
+palette:
+  blue: "#006FFF"
+  blue-bright: "#4797FF"
+  aqua: "#38CCCC"
+  teal: "#00838F"
+  purple: "#A259FF"
+  green: "#39CC64"
+  amber: "#F5A524"
+  red: "#F0383B"
+dark:
+  background: "#0B0C0E"
+  surface: "#1C1E23"
+  border: "#42454D"
+  text: "#F4F5F6"
+  muted: "#9EA2AB"
+  subtle: "#555963"
+  primary: p:blue-bright
+  secondary: p:aqua
+  success: p:green
+  warning: p:amber
+  danger: p:red
+  info: p:blue-bright
+  series: ["p:blue-bright", "p:aqua", "p:purple", "p:amber", "p:green", "#F0527A", "#8FA2FF", "#C8D12C"]
+light:
+  background: "#FFFFFF"
+  surface: "#EEF0F3"
+  border: "#BFC3CB"
+  text: "#16181D"
+  muted: "#5F6470"
+  subtle: "#A5A9B2"
+  primary: p:blue
+  secondary: p:teal
+  success: "#1A8F3C"
+  warning: "#B26A00"
+  danger: "#D32F2F"
+  info: p:blue
+  series: ["p:blue", "p:teal", "#7B2FD6", "#B26A00", "#1A8F3C", "#C2185B", "#3F51B5", "#7A8500"]

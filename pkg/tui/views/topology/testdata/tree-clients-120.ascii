@@ -1,0 +1,30 @@
+Internet  WAN Nordlicht Fiber 203.0.113.42 (active) · WAN2 Polarnetz Mobile LTE 100.64.18.7 (standby)
+└─ Dream Machine Pro Max  ↓ 170 Mbps ↑ 28.2 Mbps · UDM Pro Max · 192.168.1.1
+   └─ Core Switch  10 GbE · port 11 · ↓ 170 Mbps ↑ 28.2 Mbps · USW Pro Max 24 PoE · 192.168.99.2 · 14 clients
+      ├─ Garage Switch  1 GbE · port 13 · ↓ 35 kbps ↑ 2.3 Mbps · USW Lite 8 PoE · 192.168.99.4 · 3 clients
+      │  ├─ AP Garden  port 1 · U7 Outdoor · 192.168.99.14 · offline
+      │  ├─ Camera Garage  100 FE · port 2 · ↓ 33 kbps ↑ 2.3 Mbps · 192.168.20.35
+      │  ├─ Wallbox  100 FE · port 5 · ↓ 1 kbps ↑ 2 kbps · 192.168.20.41
+      │  └─ + 1 more client
+      ├─ AP Living Room  2.5 GbE · port 17 · ↓ 19.1 Mbps ↑ 1.3 Mbps · U7 Pro · 192.168.99.11 · 11 clients
+      │  ├─ AP Hallway Mesh  mesh · 866 Mbps · ↓ 1.3 Mbps ↑ 134 kbps · U6 Mesh · 192.168.99.13 · 9 clients
+      │  │  ├─ Galaxy S25  5 GHz · -64 dBm · ↓ 1.1 Mbps ↑ 96 kbps · 192.168.10.106
+      │  │  ├─ Pixel-8a  5 GHz · -70 dBm · ↓ 220 kbps ↑ 31 kbps · 192.168.30.22
+      │  │  └─ + 7 more clients
+      │  ├─ iPad Air  5 GHz · -61 dBm · ↓ 9.4 Mbps ↑ 180 kbps · 192.168.10.103
+      │  ├─ Pixel 9 Pro  6 GHz · -52 dBm · ↓ 4.8 Mbps ↑ 620 kbps · 192.168.10.101
+      │  └─ + 9 more clients
+      ├─ Office Switch  2.5 GbE · port 18 · ↓ 19.9 Mbps ↑ 4.5 Mbps · USW Flex 2.5G 8 PoE · 192.168.99.3 · 5 clients
+      │  ├─ AP Office  2.5 GbE · port 2 · ↓ 7.3 Mbps ↑ 1.5 Mbps · U7 Pro Max · 192.168.99.12 · 4 clients
+      │  │  ├─ MacBook Air  6 GHz · -49 dBm · ↓ 3.3 Mbps ↑ 870 kbps · 192.168.10.104
+      │  │  ├─ DESKTOP-7Q2K4LM  5 GHz · -62 dBm · ↓ 3.1 Mbps ↑ 410 kbps · 192.168.30.23
+      │  │  └─ + 2 more clients
+      │  ├─ Workstation  2.5 GbE · port 1 · ↓ 8.9 Mbps ↑ 1.7 Mbps · 192.168.10.20
+      │  ├─ Work Laptop  1 GbE · port 4 · ↓ 2.2 Mbps ↑ 940 kbps · 192.168.10.22
+      │  └─ + 3 more clients
+      ├─ Gaming PC  2.5 GbE · port 19 · ↓ 61.5 Mbps ↑ 2.4 Mbps · 192.168.10.30
+      ├─ NAS  10 GbE · port 26 · ↓ 38.4 Mbps ↑ 4.2 Mbps · 192.168.40.10
+      └─ + 12 more clients
+USW Flex Mini  USW Flex Mini · 192.168.1.47 · pending adoption
+
+9 devices  ·  46 clients  ·  ↓↑ current traffic

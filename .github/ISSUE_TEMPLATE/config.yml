@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://unifi-cli.specht-labs.de
+    about: Guides and the command reference
+  - name: Report a security vulnerability
+    url: https://github.com/SpechtLabs/unifi-cli/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue

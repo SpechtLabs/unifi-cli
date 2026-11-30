@@ -1,0 +1,14 @@
+Spare  port 13 of Core Switch  ▲ disabled
+
+Port                                      Link
+Number          13                        Status     disabled
+Connector       RJ45                      Enabled    no
+Profile         Disabled                  Speed      -
+Native network  Default                   Max speed  1 GbE
+Connected to    -                         Duplex     -
+
+Power over Ethernet                       Traffic
+Capable         yes                       Down       0 bps
+Mode            auto                      Up         0 bps
+Delivering      nothing                   Sent       0 B
+                                          Received   0 B

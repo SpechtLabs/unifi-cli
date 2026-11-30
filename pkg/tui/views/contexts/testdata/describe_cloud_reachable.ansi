@@ -1,0 +1,21 @@
+[1;38;2;71;151;255mhome[m  [38;2;71;151;255m● current[m  [38;2;57;204;100m● reachable[m
+
+[1;38;2;158;162;171mContext[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mhome[m
+[38;2;158;162;171mDefault site [m  [38;2;244;245;246mDefault[m
+
+[1;38;2;158;162;171mAccount[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mui[m
+[38;2;158;162;171mType         [m  [38;2;244;245;246mcloud (Site Manager API key, through unifi.ui.com)[m
+[38;2;158;162;171mE-mail       [m  [38;2;244;245;246mme@example.com[m
+[38;2;158;162;171mAPI key      [m  [38;2;244;245;246mstored in the keyring credential store[m
+
+[1;38;2;158;162;171mController[m
+[38;2;158;162;171mName         [m  [38;2;244;245;246mdream-machine[m
+[38;2;158;162;171mConsole ID   [m  [38;2;244;245;246m70A7419783ED0000000006797F060000000006C2A6E4000000006205E0B1:1380092679[m
+
+[1;38;2;158;162;171mConnectivity[m
+[38;2;158;162;171mStatus       [m  [38;2;57;204;100mreachable[m
+[38;2;158;162;171mUniFi Network[m  [38;2;244;245;246m9.4.19[m
+[38;2;158;162;171mSites        [m  [38;2;244;245;246mDefault (default)[m
+               [38;2;244;245;246mLake House[m

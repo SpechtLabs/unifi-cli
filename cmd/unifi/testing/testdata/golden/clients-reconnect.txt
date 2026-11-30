@@ -1,0 +1,5 @@
+$ unifi clients reconnect 'Galaxy S25'
+exit: 0
+--- stdout ---
+✓ Asked Galaxy S25 to reconnect.
+--- stderr ---

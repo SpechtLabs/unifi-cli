@@ -1,0 +1,4 @@
+NAME                        ACTION  SOURCE         DESTINATION    ENABLED
+Allow Trusted to IoT        ALLOW   zone-internal  zone-iot       yes
+Block IoT to Internal       BLOCK   zone-iot       zone-internal  yes
+Reject Cameras to Internet  REJECT  zone-iot       zone-deleted   no

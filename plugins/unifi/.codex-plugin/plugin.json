@@ -1,0 +1,37 @@
+{
+  "name": "unifi",
+  "version": "0.1.0",
+  "description": "Teaches agents to operate a UniFi network with the `unifi` CLI: the `unifi <subject> <verb>` grammar, JSON output, safe reads before confirmed changes, port management by name, configuration as code with export, diff and apply, and troubleshooting.",
+  "author": {
+    "name": "Cedric Specht",
+    "email": "cedric@specht-labs.de"
+  },
+  "homepage": "https://unifi-cli.specht-labs.de",
+  "repository": "https://github.com/SpechtLabs/unifi-cli",
+  "license": "Apache-2.0",
+  "keywords": [
+    "unifi",
+    "ubiquiti",
+    "network",
+    "wifi"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "unifi-cli",
+    "shortDescription": "Inspect and manage a UniFi network from the terminal.",
+    "longDescription": "Teaches Codex the `unifi <subject> <verb>` grammar of unifi-cli: select a controller and site with `--context` and `--site`, ask for `--output json`, read before changing, preview with `--dry-run` or `unifi diff`, and pass `--yes` only after the user approved. Includes skills for configuration as code and for troubleshooting.",
+    "developerName": "Specht Labs",
+    "category": "Development",
+    "capabilities": [
+      "Networking",
+      "CLI guidance"
+    ],
+    "websiteURL": "https://unifi-cli.specht-labs.de",
+    "defaultPrompt": [
+      "Which clients on my UniFi network have weak WiFi signal?",
+      "Show which UniFi devices are offline and what depends on them.",
+      "Export my UniFi configuration and check it for drift."
+    ],
+    "brandColor": "#2563EB"
+  }
+}

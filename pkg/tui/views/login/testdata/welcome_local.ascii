@@ -1,0 +1,6 @@
+unifi  Sign in to your UniFi network
+
+● You need an API key created on the console.
+  1. Open the UniFi Network application of your console in the browser.
+  2. Go to Settings → Control Plane → Integrations.
+  3. Create an API key and copy it. It is shown only once.

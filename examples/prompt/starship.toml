@@ -1,0 +1,13 @@
+# Add to ~/.config/starship.toml
+# Shows the current unifi-cli context while a context is selected.
+
+[custom.unifi]
+command = "unifi prompt"
+when = "unifi prompt --check"
+symbol = "󰖩 "
+style = "bold blue"
+format = "[$symbol$output]($style) "
+description = "Current unifi-cli context"
+
+# To show it only in directories that hold UniFi manifests, replace `when` with:
+# detect_extensions = ["unifi.yaml"]

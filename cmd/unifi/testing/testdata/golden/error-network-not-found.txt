@@ -1,0 +1,9 @@
+$ unifi networks describe Basement
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no network "Basement" on site "Default".
+
+  Advice:
+    • List the networks with `unifi networks get`.
+    • Create it with `unifi networks create Basement`.

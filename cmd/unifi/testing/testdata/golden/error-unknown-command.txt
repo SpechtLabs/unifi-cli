@@ -1,0 +1,9 @@
+$ unifi clinets get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "clinets" is not a command of `unifi`.
+
+  Advice:
+    • Did you mean `unifi clients`?
+    • Run `unifi --help` to list the available commands.

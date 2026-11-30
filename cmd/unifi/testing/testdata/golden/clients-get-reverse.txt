@@ -1,0 +1,10 @@
+$ unifi clients get --sort name --reverse --limit 5
+exit: 0
+--- stdout ---
+NAME             IP             CONNECTION    NETWORK  UPLINK            EXPERIENCE      DOWN        UP
+Workstation      192.168.10.20  wired         Trusted  Office Switch #1        100%  8.9 Mbps  1.7 Mbps
+Work Laptop      192.168.10.22  wired         Trusted  Office Switch #4        100%  2.2 Mbps  940 kbps
+Weather Station  192.168.20.62  WiFi 2.4 GHz  IoT      AP Living Room           71%     0 bps    1 kbps
+Wallbox          192.168.20.41  wired         IoT      Garage Switch #5        100%    1 kbps    2 kbps
+Vacuum           192.168.20.55  WiFi 2.4 GHz  IoT      AP Living Room           90%    2 kbps    5 kbps
+--- stderr ---

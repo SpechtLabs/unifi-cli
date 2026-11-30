@@ -1,0 +1,14 @@
+$ unifi devices forget 'AP Garden' --yes
+exit: 0
+--- stdout ---
+✓ Forgot AP Garden.
+--- stderr ---
+
+$ unifi devices get --type ap
+exit: 0
+--- stdout ---
+   NAME             TYPE  MODEL       IP             STATE   CLIENTS  UPTIME  VERSION  UPLINK
+●  AP Hallway Mesh  AP    U6 Mesh     192.168.99.13  Online        9  6d 11h  6.6.77   AP Living Room ≈
+●  AP Living Room   AP    U7 Pro      192.168.99.11  Online       11  23d 2h  8.0.62   Core Switch #17
+●  AP Office        AP    U7 Pro Max  192.168.99.12  Online        4  19d 7h  8.0.62   Office Switch #2
+--- stderr ---

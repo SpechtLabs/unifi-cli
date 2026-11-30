@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://unifi-cli.specht-labs.de/schema/theme.schema.json
+#
+# A custom theme that extends the built-in nord theme. Everything this file
+# leaves out is inherited, including nord's palette.
+#
+#   install:  cp examples/themes/homelab.yaml "$(unifi theme path)/homelab.yaml"
+#   preview:  unifi theme preview homelab
+#   select:   unifi theme use homelab
+apiVersion: unifi.specht-labs.de/v1alpha1
+kind: Theme
+name: homelab
+description: Nord with an orange accent and square borders
+extends: nord
+
+border: square
+
+# Named colors that tokens reference as p:<name>.
+palette:
+  rack-orange: "#D08770"
+  rack-orange-dark: "#B5613F"
+
+dark:
+  primary: p:rack-orange
+  # nord13 and nord11 come from the palette of the theme this one extends.
+  warning: p:nord13
+  danger: p:nord11
+
+light:
+  primary: p:rack-orange-dark

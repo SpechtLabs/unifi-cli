@@ -1,0 +1,33 @@
+$ unifi events get --limit 3 -o json
+exit: 0
+--- stdout ---
+[
+  {
+    "id": "6f1d42cba2288e8c262b6cd6",
+    "time": "2026-03-14T20:27:00Z",
+    "category": "client",
+    "severity": "info",
+    "key": "EVT_WU_Connected",
+    "message": "iPad Air connected to Nordlicht on AP Living Room (5 GHz).",
+    "subject": "iPad Air"
+  },
+  {
+    "id": "002ad5d071be513e579ebaef",
+    "time": "2026-03-14T20:19:00Z",
+    "category": "security",
+    "severity": "critical",
+    "key": "EVT_IPS_IpsAlert",
+    "message": "Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.",
+    "subject": "Dream Machine Pro Max"
+  },
+  {
+    "id": "4e274c0506aba9d3958bb322",
+    "time": "2026-03-14T20:12:00Z",
+    "category": "client",
+    "severity": "info",
+    "key": "EVT_WG_Connected",
+    "message": "Guest DESKTOP-7Q2K4LM connected to Nordlicht Guest on AP Office.",
+    "subject": "DESKTOP-7Q2K4LM"
+  }
+]
+--- stderr ---

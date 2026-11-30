@@ -1,0 +1,8 @@
+$ unifi traffic rules get -o wide
+exit: 0
+--- stdout ---
+DESCRIPTION                ACTION  MATCHING      ENABLED  ID
+Block social media on IoT  BLOCK   APP_CATEGORY  yes      5ad5318cfc01d88be1bace23
+Kids bedtime               BLOCK   INTERNET      no       0d5e40f0b0386837152c44be
+Limit guest bandwidth      ALLOW   INTERNET      yes      1ba26451f16eb9b5a8a4baea
+--- stderr ---

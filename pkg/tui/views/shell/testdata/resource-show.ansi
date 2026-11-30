@@ -1,0 +1,17 @@
+[38;2;244;245;246mapiVersion: network.unifi.specht-labs.de/v1alpha1[m
+[38;2;244;245;246mkind: Network[m
+[38;2;244;245;246mmetadata:[m
+[38;2;244;245;246m  name: IoT[m
+[38;2;244;245;246m  site: Default[m
+[38;2;244;245;246mspec:[m
+[38;2;244;245;246m  enabled: true[m
+[38;2;244;245;246m  internetAccessEnabled: true[m
+[38;2;244;245;246m  ipv4Configuration:[m
+[38;2;244;245;246m    subnet: 192.168.20.0/24[m
+[38;2;244;245;246m  isolationEnabled: true[m
+[38;2;244;245;246m  management: GATEWAY[m
+[38;2;244;245;246m  name: IoT[m
+[38;2;244;245;246m  vlanId: 30[m
+
+[1;38;2;71;151;255mnetwork "IoT"[m
+  [38;2;245;165;36m~[m [38;2;244;245;246mvlanId[m[38;2;158;162;171m: [m[38;2;158;162;171m20[m [38;2;158;162;171m→[m [38;2;244;245;246m30[m

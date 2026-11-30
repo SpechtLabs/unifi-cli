@@ -1,0 +1,4 @@
+                   ^
+% Invalid input detected at '^' marker.
+  → Did you mean `devices`?
+  → Type `?` to list what can be entered here.

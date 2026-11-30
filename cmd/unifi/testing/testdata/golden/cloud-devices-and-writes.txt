@@ -1,0 +1,40 @@
+$ unifi --context cloud devices get
+exit: 0
+--- stdout ---
+   NAME                   TYPE     MODEL                IP             STATE    CLIENTS  UPTIME  VERSION  UPLINK
+●  Dream Machine Pro Max  Gateway  UDM Pro Max          192.168.1.1    Online         0  41d 5h  4.1.13   -
+●  Core Switch            Switch   USW Pro Max 24 PoE   192.168.99.2   Online        14  41d 4h  7.2.123  Dream Machine Pro Max #11
+●  Garage Switch          Switch   USW Lite 8 PoE       192.168.99.4   Online         3  41d 4h  7.2.123  Core Switch #13
+●  Office Switch          Switch   USW Flex 2.5G 8 PoE  192.168.99.3   Online         5  19d 7h  2.1.6 ↑  Core Switch #18
+▲  USW Flex Mini          Switch   USW Flex Mini        192.168.1.47   Pending        -       -  2.1.2    -
+✗  AP Garden              AP       U7 Outdoor           192.168.99.14  Offline        -       -  8.0.62   Garage Switch #1
+●  AP Hallway Mesh        AP       U6 Mesh              192.168.99.13  Online         9  6d 11h  6.6.77   AP Living Room ≈
+●  AP Living Room         AP       U7 Pro               192.168.99.11  Online        11  23d 2h  8.0.62   Core Switch #17
+●  AP Office              AP       U7 Pro Max           192.168.99.12  Online         4  19d 7h  8.0.62   Office Switch #2
+--- stderr ---
+
+$ unifi --context cloud ports rename 'Core Switch' 8 Aquarium
+exit: 0
+--- stdout ---
+✓ Renamed port 8 on Core Switch to "Aquarium".
+--- stderr ---
+
+$ unifi --context cloud networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+Guest         30  GATEWAY     192.168.30.1/24  yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+Servers       40  GATEWAY     192.168.40.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---
+
+$ unifi --context cloud sites get
+exit: 0
+--- stdout ---
+   NAME        REFERENCE  ID
+→  Default     default    e897c8c3-ca84-453e-a592-20616ab0e2c4
+   Lake House  lakehouse  cf32427a-02f8-426a-a56c-8494938d0a08
+--- stderr ---

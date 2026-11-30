@@ -1,0 +1,53 @@
+$ unifi clients get -o wide
+exit: 0
+--- stdout ---
+NAME                     IP              CONNECTION    NETWORK  UPLINK            EXPERIENCE       DOWN        UP  MAC                VENDOR            SIGNAL    USAGE  CONNECTED
+Apple TV                 192.168.20.22   wired         IoT      Core Switch #7          100%    12 kbps    8 kbps  02:3a:12:de:92:e7  Apple                  -   242 GB     8d ago
+Apple Watch              192.168.10.107  WiFi 2.4 GHz  Trusted  AP Living Room           94%     2 kbps    1 kbps  02:67:23:7c:41:a9  Apple            -59 dBm   540 MB    13h ago
+Camera Backyard          192.168.20.33   wired         IoT      Core Switch #11         100%    36 kbps  2.6 Mbps  02:8d:fe:23:1d:44  Reolink                -   141 GB    30d ago
+Camera Driveway          192.168.20.32   wired         IoT      Core Switch #10         100%    41 kbps  3.1 Mbps  02:ce:ce:2f:cc:fe  Reolink                -   173 GB    41d ago
+Camera Front Door        192.168.20.31   wired         IoT      Core Switch #9          100%    38 kbps  2.8 Mbps  02:94:ff:d6:84:55  Reolink                -   150 GB    41d ago
+Camera Garage            192.168.20.35   wired         IoT      Garage Switch #2        100%    33 kbps  2.3 Mbps  02:28:4e:5d:69:d3  Reolink                -  98.1 GB    41d ago
+Desk Phone               192.168.10.45   wired         Trusted  Office Switch #5        100%     2 kbps    2 kbps  02:c8:1f:56:98:c3  Yealink                -   430 MB    19d ago
+DESKTOP-7Q2K4LM          192.168.30.23   WiFi 5 GHz    Guest    AP Office                92%   3.1 Mbps  410 kbps  02:30:d8:9b:cb:ab  Intel            -62 dBm   5.5 GB     1h ago
+Dishwasher               192.168.20.64   WiFi 2.4 GHz  IoT      AP Hallway Mesh          88%      0 bps     0 bps  02:cd:d5:67:32:47  BSH Hausgeraete  -69 dBm    99 MB     6d ago
+Echo Dot Bedroom         192.168.20.54   WiFi 2.4 GHz  IoT      AP Hallway Mesh          93%     4 kbps    3 kbps  02:f1:33:6a:55:a6  Amazon           -63 dBm   4.6 GB     6d ago
+Galaxy S25               192.168.10.106  WiFi 5 GHz    Trusted  AP Hallway Mesh          91%   1.1 Mbps   96 kbps  02:21:80:d8:f3:37  Samsung          -64 dBm  20.4 GB     5h ago
+Gaming PC                192.168.10.30   wired         Trusted  Core Switch #19         100%  61.5 Mbps  2.4 Mbps  02:7c:b4:87:80:d9  ASUSTek                -   554 GB     5h ago
+Garage Door              192.168.20.42   wired         IoT      Garage Switch #6        100%     1 kbps    1 kbps  02:ee:cc:fe:c0:43  Meross                 -   152 MB    41d ago
+Guest-iPhone             192.168.30.21   WiFi 5 GHz    Guest    AP Living Room           90%   1.4 Mbps   85 kbps  02:9e:18:89:f4:6a  Apple            -65 dBm   3.2 GB     2h ago
+Home Assistant           192.168.40.20   wired         Servers  Core Switch #1          100%    96 kbps  140 kbps  02:ec:78:c8:17:1a  Raspberry Pi           -  41.3 GB    41d ago
+Hue Bridge               192.168.20.10   wired         IoT      Core Switch #5          100%     6 kbps    9 kbps  02:1e:5d:cc:03:57  Signify                -     2 GB    41d ago
+Intercom                 192.168.20.34   wired         IoT      Core Switch #12         100%     4 kbps   12 kbps  02:46:a6:51:ca:41  Akuvox                 -   3.5 GB    41d ago
+iPad Air                 192.168.10.103  WiFi 5 GHz    Trusted  AP Living Room           95%   9.4 Mbps  180 kbps  02:83:8c:76:f3:8b  Apple            -61 dBm   116 GB     2h ago
+iPhone 16                192.168.10.102  WiFi 5 GHz    Trusted  AP Living Room           96%   1.9 Mbps  240 kbps  02:ea:e8:73:7e:35  Apple            -58 dBm  33.8 GB     4h ago
+Kindle                   192.168.10.108  WiFi 2.4 GHz  Trusted  AP Hallway Mesh          89%      0 bps     0 bps  02:5e:18:7c:3e:af  Amazon           -67 dBm     1 GB     1d ago
+MacBook Air              192.168.10.104  WiFi 6 GHz    Trusted  AP Office                99%   3.3 Mbps  870 kbps  02:3d:c4:67:04:97  Apple            -49 dBm  72.9 GB     7h ago
+MacBook Pro (Dock)       192.168.10.21   wired         Trusted  Office Switch #3        100%   1.4 Mbps  380 kbps  02:20:2c:20:0d:e5  Apple                  -    96 GB     8h ago
+NAS                      192.168.40.10   wired         Servers  Core Switch #26         100%  38.4 Mbps  4.2 Mbps  02:df:25:61:cc:b4  Synology               -   2.8 TB    41d ago
+Nintendo Switch          192.168.20.50   WiFi 2.4 GHz  IoT      AP Living Room           92%      0 bps     0 bps  02:ec:e3:a2:15:66  Nintendo         -60 dBm  48.1 GB     1h ago
+Oven                     192.168.20.66   WiFi 2.4 GHz  IoT      AP Hallway Mesh          87%      0 bps     0 bps  02:83:9b:f9:d0:7b  Miele            -70 dBm    73 MB     6d ago
+Pixel 9 Pro              192.168.10.101  WiFi 6 GHz    Trusted  AP Living Room           98%   4.8 Mbps  620 kbps  02:8a:3a:da:98:48  Google           -52 dBm  44.6 GB     6h ago
+Pixel 9 Pro (WireGuard)  192.168.60.2    VPN           -        -                          -      0 bps     0 bps                     -                      -        -    47m ago
+Pixel-8a                 192.168.30.22   WiFi 5 GHz    Guest    AP Hallway Mesh          83%   220 kbps   31 kbps  02:8c:5d:5d:d2:75  Google           -70 dBm   1.5 GB     2h ago
+Printer                  192.168.10.40   wired         Trusted  Core Switch #4          100%     2 kbps    1 kbps  02:89:8d:d8:30:05  Brother                -   405 MB    41d ago
+Proxmox Node 1           192.168.40.11   wired         Servers  Core Switch #2          100%   5.2 Mbps  3.9 Mbps  02:6a:15:57:d1:bd  Intel                  -   800 GB    41d ago
+Proxmox Node 2           192.168.40.12   wired         Servers  Core Switch #3          100%   820 kbps  610 kbps  02:83:e4:71:58:41  Intel                  -   171 GB    25d ago
+Raspberry Pi Lab         192.168.40.30   wired         Servers  Office Switch #6        100%    18 kbps   11 kbps  02:7f:fd:0a:3c:08  Raspberry Pi           -   9.1 GB    19d ago
+Shelly Plug Dryer        192.168.20.61   WiFi 2.4 GHz  IoT      AP Hallway Mesh          84%      0 bps    1 kbps  02:ae:bb:d0:5e:42  Espressif        -73 dBm   105 MB     6d ago
+Shelly Plug Washer       192.168.20.60   WiFi 2.4 GHz  IoT      AP Hallway Mesh          86%      0 bps    1 kbps  02:82:f4:12:08:31  Espressif        -71 dBm   109 MB     6d ago
+Smart Meter Reader       192.168.20.65   WiFi 2.4 GHz  IoT      AP Living Room           79%      0 bps    2 kbps  02:63:80:e6:db:ef  Espressif        -75 dBm   438 MB    21d ago
+Solar Inverter           192.168.20.40   wired         IoT      Core Switch #21         100%     3 kbps   14 kbps  02:8a:3a:c8:66:18  Fronius                -   2.3 GB    41d ago
+Sonos Kitchen            192.168.20.52   WiFi 2.4 GHz  IoT      AP Hallway Mesh          95%      0 bps    2 kbps  02:21:08:01:40:66  Sonos            -57 dBm  15.4 GB    21d ago
+Sonos Living Room        192.168.20.51   WiFi 2.4 GHz  IoT      AP Living Room           99%   320 kbps    6 kbps  02:9b:f9:77:6b:82  Sonos            -48 dBm  32.1 GB    21d ago
+Sonos Office             192.168.20.53   WiFi 2.4 GHz  IoT      AP Office                98%   256 kbps    4 kbps  02:41:99:6e:7c:37  Sonos            -51 dBm  10.2 GB    19d ago
+Thermostat               192.168.20.63   WiFi 2.4 GHz  IoT      AP Living Room           93%     1 kbps    1 kbps  02:28:e8:b8:fd:40  tado             -62 dBm   306 MB    21d ago
+ThinkPad X1              192.168.10.105  WiFi 5 GHz    Trusted  AP Office                97%   640 kbps  210 kbps  02:46:cc:8e:3b:38  Lenovo           -55 dBm  30.5 GB     3h ago
+TV Living Room           192.168.20.21   wired         IoT      Core Switch #6          100%  24.6 Mbps  310 kbps  02:39:83:8e:d4:90  LG Electronics         -   694 GB     3h ago
+Unknown ESP Device       -               blocked       -        -                          -          -         -  02:f3:f5:25:df:2c  Espressif              -        -          -
+Vacuum                   192.168.20.55   WiFi 2.4 GHz  IoT      AP Living Room           90%     2 kbps    5 kbps  02:38:fc:ec:45:02  Roborock         -66 dBm   1.8 GB     4d ago
+Wallbox                  192.168.20.41   wired         IoT      Garage Switch #5        100%     1 kbps    2 kbps  02:d8:b0:cf:65:76  go-e                   -   430 MB    41d ago
+Weather Station          192.168.20.62   WiFi 2.4 GHz  IoT      AP Living Room           71%      0 bps    1 kbps  02:e2:d0:16:87:b5  Espressif        -78 dBm   212 MB     1d ago
+Work Laptop              192.168.10.22   wired         Trusted  Office Switch #4        100%   2.2 Mbps  940 kbps  02:8d:cb:ea:b1:08  Lenovo                 -  54.3 GB     9h ago
+Workstation              192.168.10.20   wired         Trusted  Office Switch #1        100%   8.9 Mbps  1.7 Mbps  02:b5:55:49:4b:07  Gigabyte               -   375 GB    11h ago
+--- stderr ---

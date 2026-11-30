@@ -1,0 +1,8 @@
+2026-03-14 20:29:57  ● client    iPad Air connected to Nordlicht on AP Living Room (5 GHz).
+2026-03-14 20:19:00  ✗ security  Blocked ET SCAN Suspicious inbound to MSSQL port 1433 from 198.51.100.77 to 203.0.113.42.  Dream Machine P…
+2026-03-14 19:55:00  ● admin     admin signed in from 192.168.10.20.
+2026-03-14 19:32:00  ✗ device    AP Garden was disconnected.
+2026-03-14 19:31:00  ▲ device    Port 1 (AP Garden) of Garage Switch stopped supplying PoE.
+2026-03-14 13:30:00  ● update    Firmware 2.1.8 is available for Office Switch.
+2026-03-14 10:30:00  ● system    The weekly configuration backup completed and was uploaded to the cloud.
+2026-03-12 18:30:00  ● admin     admin updated firewall/policies "Reject Cameras to Internet".

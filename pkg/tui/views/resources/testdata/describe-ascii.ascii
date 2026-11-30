@@ -1,0 +1,22 @@
+IoT  [Network]
+
+Site                   Default
+ID                     58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+
+Spec
+enabled                true
+internetAccessEnabled  true
+isolationEnabled       true
+management             GATEWAY
+vlanId                 20
+
+ipv4Configuration
+hostIpAddress          192.168.20.1
+prefixLength           24
+
+ipv4Configuration.dhcpConfiguration
+dnsServers             192.168.20.1, 9.9.9.9
+ipAddressRange.start   192.168.20.100
+ipAddressRange.stop    192.168.20.254
+leaseTimeSeconds       43200
+mode                   SERVER

@@ -1,0 +1,28 @@
+# The unifi-cli segment in an oh-my-posh theme (YAML; JSON and TOML themes
+# take the same fields). Merge the segment into one of your blocks and the
+# tooltip into your `tooltips` list. Printed in parts by
+# `unifi prompt init oh-my-posh`.
+blocks:
+  - type: prompt
+    alignment: left
+    segments:
+      # Always shows the current context; empty when none is selected.
+      - type: command
+        style: plain
+        foreground: "#006FFF"
+        template: "󰖩 {{ .Output }} "
+        properties:
+          shell: bash
+          command: unifi prompt
+
+# Or show context and site only while you type a unifi command.
+tooltips:
+  - type: command
+    tips:
+      - unifi
+    style: plain
+    foreground: "#006FFF"
+    template: "󰖩 {{ .Output }} "
+    properties:
+      shell: bash
+      command: unifi prompt --format '{context} · {site}'

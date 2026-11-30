@@ -1,0 +1,12 @@
+Allow Trusted to IoT   FirewallPolicy
+
+Site                       Default
+ID                         6f3ae397-d318-428d-a5b7-a589a0ff340e
+
+Spec
+action.allowReturnTraffic  true
+action.type                ALLOW
+destination.zoneId         IoT (zone-iot)
+enabled                    true
+loggingEnabled             false
+source.zoneId              Internal (zone-internal)

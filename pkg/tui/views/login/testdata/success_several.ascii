@@ -1,0 +1,13 @@
+✓ Signed in. 2 contexts are ready.
+
+   CONTEXT                CONSOLE                SITE
+→  dream-machine-pro-max  Dream Machine Pro Max  Default
+   lake-house-gateway     Lake House Gateway     -
+
+Account  ui (cloud)
+API key  stored in the keyring credential store
+
+● Next steps
+  → unifi clients get list the clients on the network
+  → unifi dashboard watch the network live
+  → unifi ctx get list and switch contexts

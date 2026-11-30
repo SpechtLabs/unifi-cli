@@ -1,0 +1,178 @@
+$ unifi export   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi apply -f - < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  nothing to change
+
+Nothing to change: 126 objects unchanged.
+--- stderr ---
+
+$ unifi export   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi diff -f - < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  in sync, 126 objects unchanged
+
+No differences: 126 objects in sync.
+--- stderr ---
+
+$ unifi export   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi apply -f - --prune --yes -o wide < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  ○ unchanged  Network "Default"
+  ○ unchanged  Network "Guest"
+  ○ unchanged  Network "IoT"
+  ○ unchanged  Network "Management"
+  ○ unchanged  Network "Servers"
+  ○ unchanged  Network "Trusted"
+  ○ unchanged  WifiBroadcast "Nordlicht"
+  ○ unchanged  WifiBroadcast "Nordlicht Guest"
+  ○ unchanged  WifiBroadcast "Nordlicht IoT"
+  ○ unchanged  FirewallZone "DMZ"
+  ○ unchanged  FirewallZone "External"
+  ○ unchanged  FirewallZone "Gateway"
+  ○ unchanged  FirewallZone "Hotspot"
+  ○ unchanged  FirewallZone "Internal"
+  ○ unchanged  FirewallZone "IoT"
+  ○ unchanged  FirewallZone "Servers"
+  ○ unchanged  FirewallZone "VPN"
+  ○ unchanged  FirewallPolicy "Allow Home Assistant to IoT"
+  ○ unchanged  FirewallPolicy "Allow Trusted to IoT"
+  ○ unchanged  FirewallPolicy "Allow Trusted to Servers"
+  ○ unchanged  FirewallPolicy "Allow VPN to Servers"
+  ○ unchanged  FirewallPolicy "Block Guests to Internal"
+  ○ unchanged  FirewallPolicy "Block IoT to Internal"
+  ○ unchanged  FirewallPolicy "Block IoT to Servers"
+  ○ unchanged  FirewallPolicy "Reject Cameras to Internet"
+  ○ unchanged  ACLRule "Block unknown lab MAC"
+  ○ unchanged  ACLRule "Isolate cameras"
+  ○ unchanged  ACLRule "Printer only from Trusted"
+  ○ unchanged  DNSPolicy "home-assistant.home.arpa"
+  ○ unchanged  DNSPolicy "lake.home.arpa"
+  ○ unchanged  DNSPolicy "nas.home.arpa"
+  ○ unchanged  DNSPolicy "nas.home.arpa"
+  ○ unchanged  DNSPolicy "photos.home.arpa"
+  ○ unchanged  DNSPolicy "printer.home.arpa"
+  ○ unchanged  DNSPolicy "pve1.home.arpa"
+  ○ unchanged  DNSPolicy "pve2.home.arpa"
+  ○ unchanged  TrafficMatchingList "Management Ports"
+  ○ unchanged  TrafficMatchingList "Media Servers"
+  ○ unchanged  TrafficMatchingList "Web Ports"
+  ○ unchanged  FirewallGroup "Cameras"
+  ○ unchanged  FirewallGroup "RFC1918"
+  ○ unchanged  FirewallGroup "Web Ports"
+  ○ unchanged  PortProfile "All"
+  ○ unchanged  PortProfile "Disabled"
+  ○ unchanged  PortProfile "IoT"
+  ○ unchanged  PortProfile "Trunk"
+  ○ unchanged  PortProfile "Trusted"
+  ○ unchanged  PortForward "HTTPS to reverse proxy"
+  ○ unchanged  PortForward "Minecraft"
+  ○ unchanged  PortForward "WireGuard to Proxmox lab"
+  ○ unchanged  StaticRoute "Lab behind Proxmox"
+  ○ unchanged  Internet "LTE Backup"
+  ○ unchanged  Internet "Nordlicht Fiber"
+  ○ unchanged  VPNServer "OpenVPN Legacy"
+  ○ unchanged  VPNServer "WireGuard"
+  ○ unchanged  VPNClient "Privacy VPN"
+  ○ unchanged  SiteToSiteVPN "Lake House"
+  ○ unchanged  RadiusProfile "Default"
+  ○ unchanged  DynamicDNS "home.example.net"
+  ○ unchanged  TrafficRule "Block social media on IoT"
+  ○ unchanged  TrafficRule "Kids bedtime"
+  ○ unchanged  TrafficRule "Limit guest bandwidth"
+  ○ unchanged  TrafficRoute "Backups over fiber only"
+  ○ unchanged  TrafficRoute "Streaming via Privacy VPN"
+  ○ unchanged  KnownClient "02:1e:5d:cc:03:57"
+  ○ unchanged  KnownClient "02:20:2c:20:0d:e5"
+  ○ unchanged  KnownClient "02:21:08:01:40:66"
+  ○ unchanged  KnownClient "02:21:80:d8:f3:37"
+  ○ unchanged  KnownClient "02:28:4e:5d:69:d3"
+  ○ unchanged  KnownClient "02:28:e8:b8:fd:40"
+  ○ unchanged  KnownClient "02:38:fc:ec:45:02"
+  ○ unchanged  KnownClient "02:39:83:8e:d4:90"
+  ○ unchanged  KnownClient "02:3a:12:de:92:e7"
+  ○ unchanged  KnownClient "02:3d:c4:67:04:97"
+  ○ unchanged  KnownClient "02:41:99:6e:7c:37"
+  ○ unchanged  KnownClient "02:46:a6:51:ca:41"
+  ○ unchanged  KnownClient "02:46:cc:8e:3b:38"
+  ○ unchanged  KnownClient "02:5e:18:7c:3e:af"
+  ○ unchanged  KnownClient "02:63:80:e6:db:ef"
+  ○ unchanged  KnownClient "02:67:23:7c:41:a9"
+  ○ unchanged  KnownClient "02:6a:15:57:d1:bd"
+  ○ unchanged  KnownClient "02:7c:b4:87:80:d9"
+  ○ unchanged  KnownClient "02:7f:fd:0a:3c:08"
+  ○ unchanged  KnownClient "02:82:f4:12:08:31"
+  ○ unchanged  KnownClient "02:83:8c:76:f3:8b"
+  ○ unchanged  KnownClient "02:83:9b:f9:d0:7b"
+  ○ unchanged  KnownClient "02:83:e4:71:58:41"
+  ○ unchanged  KnownClient "02:89:8d:d8:30:05"
+  ○ unchanged  KnownClient "02:8a:3a:c8:66:18"
+  ○ unchanged  KnownClient "02:8a:3a:da:98:48"
+  ○ unchanged  KnownClient "02:8d:cb:ea:b1:08"
+  ○ unchanged  KnownClient "02:8d:fe:23:1d:44"
+  ○ unchanged  KnownClient "02:94:ff:d6:84:55"
+  ○ unchanged  KnownClient "02:9b:f9:77:6b:82"
+  ○ unchanged  KnownClient "02:ae:bb:d0:5e:42"
+  ○ unchanged  KnownClient "02:b5:55:49:4b:07"
+  ○ unchanged  KnownClient "02:c8:1f:56:98:c3"
+  ○ unchanged  KnownClient "02:cd:d5:67:32:47"
+  ○ unchanged  KnownClient "02:ce:ce:2f:cc:fe"
+  ○ unchanged  KnownClient "02:d8:b0:cf:65:76"
+  ○ unchanged  KnownClient "02:df:25:61:cc:b4"
+  ○ unchanged  KnownClient "02:e2:d0:16:87:b5"
+  ○ unchanged  KnownClient "02:ea:e8:73:7e:35"
+  ○ unchanged  KnownClient "02:ec:78:c8:17:1a"
+  ○ unchanged  KnownClient "02:ec:e3:a2:15:66"
+  ○ unchanged  KnownClient "02:ee:cc:fe:c0:43"
+  ○ unchanged  KnownClient "02:f1:33:6a:55:a6"
+  ○ unchanged  KnownClient "02:f3:f5:25:df:2c"
+  ○ unchanged  Setting "auto_speedtest"
+  ○ unchanged  Setting "connectivity"
+  ○ unchanged  Setting "country"
+  ○ unchanged  Setting "dpi"
+  ○ unchanged  Setting "global_ap"
+  ○ unchanged  Setting "guest_access"
+  ○ unchanged  Setting "ips"
+  ○ unchanged  Setting "locale"
+  ○ unchanged  Setting "magic_site_to_site_vpn"
+  ○ unchanged  Setting "mgmt"
+  ○ unchanged  Setting "ntp"
+  ○ unchanged  Setting "radius"
+  ○ unchanged  Setting "rsyslogd"
+  ○ unchanged  Setting "shadow_mode"
+  ○ unchanged  Setting "snmp"
+  ○ unchanged  Setting "super_mgmt"
+  ○ unchanged  Setting "teleport"
+  ○ unchanged  Setting "usg"
+
+Nothing to change: 126 objects unchanged.
+--- stderr ---

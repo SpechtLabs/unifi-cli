@@ -1,0 +1,8 @@
+$ unifi ports get 'Core Switch' 99
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The device "Core Switch" has no port 99; its ports are numbered 1 to 26.
+
+  Advice:
+    • List the ports with `unifi ports get "Core Switch"`.

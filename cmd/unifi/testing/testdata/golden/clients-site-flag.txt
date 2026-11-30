@@ -1,0 +1,11 @@
+$ unifi clients get --site 'Lake House'
+exit: 0
+--- stdout ---
+NAME               IP             CONNECTION    NETWORK  UPLINK                EXPERIENCE     DOWN        UP
+Camera Jetty       192.168.50.31  wired         Default  Lake House Switch #2        100%  30 kbps  2.1 Mbps
+Heat Pump          192.168.50.40  wired         Default  Lake House Switch #6        100%   1 kbps    2 kbps
+Sonos Lake House   192.168.50.42  WiFi 2.4 GHz  Default  AP Lake House                97%    0 bps    2 kbps
+Thermostat         192.168.50.41  WiFi 2.4 GHz  Default  AP Lake House                96%   1 kbps    1 kbps
+TV                 192.168.50.21  wired         Default  Lake House Switch #5        100%    0 bps    1 kbps
+Water Leak Sensor  192.168.50.43  WiFi 2.4 GHz  Default  AP Lake House                85%    0 bps     0 bps
+--- stderr ---

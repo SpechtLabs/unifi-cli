@@ -1,0 +1,7 @@
+   NAME                   TYPE     MODEL                IP             STATE    CLIENTS  UPTIME  VERSION  UPLINK            MAC                 CPU  MEMORY  TRAFFIC  UPDATE
+●  Dream Machine Pro Max  Gateway  UDM Pro Max          192.168.1.1    Online         2  41d 5h  4.1.13   -                 02:15:6d:00:01:01   14%     92%   6.6 TB  -
+●  Office Switch          Switch   USW Flex 2.5G 8 PoE  192.168.99.3   Online         5  19d 7h  2.1.6 ↑  Core Switch #18   02:15:6d:00:01:03  6.1%     44%   655 GB  2.1.8
+●  AP Living Room         AP       U7 Pro               192.168.99.11  Online        11  23d 2h  8.0.62   Core Switch #17   02:15:6d:00:01:11   12%     73%   323 GB  -
+●  AP Hallway Mesh        AP       U6 Mesh              192.168.99.13  Online         9  6d 11h  6.6.77   AP Living Room ≈  02:15:6d:00:01:13   17%     53%        -  -
+✗  AP Garden              AP       U7 Outdoor           192.168.99.14  Offline        -       -  8.0.62   Garage Switch #1  02:15:6d:00:01:14     -       -        -  -
+▲  USW Flex Mini          Switch   USW Flex Mini        192.168.1.47   Pending        -       -  2.1.2    -                 02:15:6d:00:01:20     -       -        -  -

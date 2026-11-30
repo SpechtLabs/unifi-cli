@@ -1,0 +1,6 @@
+[1;38;2;71;151;255m?[m [1;38;2;244;245;246mAPI key[m
+  [38;2;158;162;171mPaste the Site Manager API key. It is stored in your OS keychain, never in the[m
+  [38;2;158;162;171mconfiguration file.[m
+[38;2;71;151;255m→[m [38;2;244;245;246m•••[m
+  [38;2;240;56;59mThat is too short to be an API key.[m
+  [38;2;85;89;99menter confirm · esc cancel[m

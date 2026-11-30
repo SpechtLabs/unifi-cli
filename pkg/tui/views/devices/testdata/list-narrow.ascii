@@ -1,0 +1,7 @@
+   NAME                   TYPE     IP             STATE
+●  Dream Machine Pro Max  Gateway  192.168.1.1    Online
+●  Office Switch          Switch   192.168.99.3   Online
+●  AP Living Room         AP       192.168.99.11  Online
+●  AP Hallway Mesh        AP       192.168.99.13  Online
+✗  AP Garden              AP       192.168.99.14  Offline
+▲  USW Flex Mini          Switch   192.168.1.47   Pending

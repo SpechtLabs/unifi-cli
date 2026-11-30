@@ -1,0 +1,5 @@
+NAME     VLAN  MANAGEMENT  SUBNET           ENABLED
+Default     1  GATEWAY     192.168.1.0/24   yes
+Trusted    10  GATEWAY     192.168.10.0/24  yes
+IoT        20  GATEWAY     192.168.20.0/24  yes
+3 networks

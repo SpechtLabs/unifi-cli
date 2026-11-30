@@ -1,0 +1,207 @@
+$ unifi networks get -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Default
+  site: Default
+  id: 7738afc1-9fdd-40bd-a0c8-5e3421db3856
+spec:
+  cellularBackupEnabled: true
+  default: true
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: home.arpa
+      ipAddressRange:
+        start: 192.168.1.100
+        stop: 192.168.1.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.1.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  name: Default
+  vlanId: 1
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+status:
+  metadata:
+    configurable: true
+    origin: SYSTEM_DEFINED
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Guest
+  site: Default
+  id: 5478d39d-dcd5-4246-ace2-f64676612f2a
+spec:
+  cellularBackupEnabled: false
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: guest.home.arpa
+      ipAddressRange:
+        start: 192.168.30.100
+        stop: 192.168.30.254
+      leaseTimeSeconds: 7200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.30.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  name: Guest
+  vlanId: 30
+  zoneId: 9bdc5392-12b4-4a2f-a481-a991e8a1060e
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+  site: Default
+  id: 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: iot.home.arpa
+      ipAddressRange:
+        start: 192.168.20.100
+        stop: 192.168.20.254
+      leaseTimeSeconds: 43200
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.20.1
+    prefixLength: 24
+  isolationEnabled: true
+  management: GATEWAY
+  mdnsForwardingEnabled: false
+  name: IoT
+  vlanId: 20
+  zoneId: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Management
+  site: Default
+  id: d45d3cce-c296-4efa-a489-6b2eb9905c33
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: mgmt.home.arpa
+      ipAddressRange:
+        start: 192.168.99.100
+        stop: 192.168.99.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.99.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  name: Management
+  vlanId: 99
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Servers
+  site: Default
+  id: ed3bd098-d4ff-472e-a3dd-7017e7f3df68
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: srv.home.arpa
+      ipAddressRange:
+        start: 192.168.40.100
+        stop: 192.168.40.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.40.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  name: Servers
+  vlanId: 40
+  zoneId: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Trusted
+  site: Default
+  id: 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+spec:
+  cellularBackupEnabled: true
+  default: false
+  enabled: true
+  internetAccessEnabled: true
+  ipv4Configuration:
+    autoScaleEnabled: false
+    dhcpConfiguration:
+      domainName: home.arpa
+      ipAddressRange:
+        start: 192.168.10.100
+        stop: 192.168.10.254
+      leaseTimeSeconds: 86400
+      mode: SERVER
+      pingConflictDetectionEnabled: true
+    hostIpAddress: 192.168.10.1
+    prefixLength: 24
+  isolationEnabled: false
+  management: GATEWAY
+  mdnsForwardingEnabled: true
+  name: Trusted
+  vlanId: 10
+  zoneId: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+status:
+  metadata:
+    configurable: true
+    origin: USER_DEFINED
+--- stderr ---

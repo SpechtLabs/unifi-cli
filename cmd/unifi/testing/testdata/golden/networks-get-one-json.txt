@@ -1,0 +1,46 @@
+$ unifi networks get IoT -o json
+exit: 0
+--- stdout ---
+{
+  "apiVersion": "network.unifi.specht-labs.de/v1alpha1",
+  "kind": "Network",
+  "metadata": {
+    "name": "IoT",
+    "site": "Default",
+    "id": "58aa7221-fd83-4c68-afe4-d7f9a7cd00cf"
+  },
+  "spec": {
+    "cellularBackupEnabled": true,
+    "default": false,
+    "enabled": true,
+    "internetAccessEnabled": true,
+    "ipv4Configuration": {
+      "autoScaleEnabled": false,
+      "dhcpConfiguration": {
+        "domainName": "iot.home.arpa",
+        "ipAddressRange": {
+          "start": "192.168.20.100",
+          "stop": "192.168.20.254"
+        },
+        "leaseTimeSeconds": 43200,
+        "mode": "SERVER",
+        "pingConflictDetectionEnabled": true
+      },
+      "hostIpAddress": "192.168.20.1",
+      "prefixLength": 24
+    },
+    "isolationEnabled": true,
+    "management": "GATEWAY",
+    "mdnsForwardingEnabled": false,
+    "name": "IoT",
+    "vlanId": 20,
+    "zoneId": "9f659c37-d8d2-4170-adf5-113ff3cc0e10"
+  },
+  "status": {
+    "metadata": {
+      "configurable": true,
+      "origin": "USER_DEFINED"
+    }
+  }
+}
+--- stderr ---

@@ -1,0 +1,5 @@
+  [38;2;71;151;255minclude <pattern>[m  [38;2;158;162;171mKeep the lines that match a pattern[m
+  [38;2;71;151;255mexclude <pattern>[m  [38;2;158;162;171mDrop the lines that match a pattern[m
+  [38;2;71;151;255mbegin <pattern>  [m  [38;2;158;162;171mStart at the first line that matches a pattern[m
+  [38;2;71;151;255mcount            [m  [38;2;158;162;171mCount the lines[m
+  [38;2;71;151;255mjson             [m  [38;2;158;162;171mPrint the data as JSON instead of a table[m

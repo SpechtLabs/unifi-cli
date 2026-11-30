@@ -1,0 +1,116 @@
+$ unifi config get theme
+exit: 0
+--- stdout ---
+unifi
+--- stderr ---
+
+$ unifi config set theme nord
+exit: 0
+--- stdout ---
+✓ Set theme to "nord".
+--- stderr ---
+
+$ unifi config get theme
+exit: 0
+--- stdout ---
+nord
+--- stderr ---
+
+$ unifi config set theme vaporwave
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "vaporwave" is not a valid value for "theme".
+
+  Advice:
+    • Use one of: catppuccin, dracula, gruvbox, mono, nord, solarized, tokyo-night, unifi.
+
+$ unifi config set output xml
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "xml" is not a valid value for "output".
+
+  Advice:
+    • Use one of: text, wide, json, yaml.
+
+$ unifi config set dashboard.refresh soon
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "soon" is not a duration.
+
+  Advice:
+    • Use a Go duration such as 5s, 30s or 1m.
+
+$ unifi config set dashboard.refresh 10s
+exit: 0
+--- stdout ---
+✓ Set dashboard.refresh to "10s".
+--- stderr ---
+
+$ unifi config set prompt.format '{context} · {site}'
+exit: 0
+--- stdout ---
+✓ Set prompt.format to "{context} · {site}".
+--- stderr ---
+
+$ unifi config set telemetry.otlpEndpoint ''
+exit: 0
+--- stdout ---
+✓ Cleared telemetry.otlpEndpoint.
+--- stderr ---
+
+$ unifi config set favorite.color blue
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "favorite.color" is not a preference key.
+
+  Advice:
+    • Use one of: theme, colorScheme, output, glyphs, log.level, telemetry.otlpEndpoint,
+      prompt.format, dashboard.refresh.
+    • List the preferences and their values with `unifi config get`.
+    • Edit everything else with `unifi config edit`.
+
+$ unifi config get favorite.color
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "favorite.color" is not a preference key.
+
+  Advice:
+    • Use one of: theme, colorScheme, output, glyphs, log.level, telemetry.otlpEndpoint,
+      prompt.format, dashboard.refresh.
+    • List the preferences and their values with `unifi config get`.
+    • Edit everything else with `unifi config edit`.
+
+$ unifi config get log.level -o json
+exit: 0
+--- stdout ---
+{
+  "key": "log.level",
+  "value": "info",
+  "description": "Minimum level written to the log file"
+}
+--- stderr ---
+
+$ unifi config get
+exit: 0
+--- stdout ---
+KEY                     VALUE               DESCRIPTION
+theme                   nord                Theme to render with
+colorScheme             auto                Theme variant: auto detects the terminal background
+output                  text                Default output format
+glyphs                  -                   Glyph set overriding the theme's; empty lets the theme decide
+log.level               info                Minimum level written to the log file
+telemetry.otlpEndpoint  -                   OTLP/HTTP endpoint for traces; empty turns tracing off
+prompt.format           {context} · {site}  Prompt segment template: {context}, {site}, {controller}, {account}
+dashboard.refresh       10s                 Interval between dashboard refreshes, such as 5s
+--- stderr ---
+
+$ unifi prompt
+exit: 0
+--- stdout ---
+home · Default
+--- stderr ---

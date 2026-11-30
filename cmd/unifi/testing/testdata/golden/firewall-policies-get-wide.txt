@@ -1,0 +1,18 @@
+$ unifi firewall policies get -o wide
+exit: 0
+--- stdout ---
+NAME                         ACTION  SOURCE    DESTINATION  ENABLED  LOGGING  ID
+Allow All Traffic            ALLOW   Internal  External     yes      no       beb28758-5ef0-4679-a332-be857fcd3782
+Allow All Traffic            ALLOW   Internal  Gateway      yes      no       e701c576-beb6-4a89-a6e7-9d87e8ad6a0e
+Allow All Traffic            ALLOW   Gateway   External     yes      no       29df88c8-e8d7-42b4-a5d6-8b29a21ec18c
+Allow Home Assistant to IoT  ALLOW   Servers   IoT          yes      no       6f3ae397-d318-428d-a5b7-a589a0ff340e
+Allow Trusted to IoT         ALLOW   Internal  IoT          yes      no       d692b03b-1fdb-4617-a2f1-b1bea29732f9
+Allow Trusted to Servers     ALLOW   Internal  Servers      yes      no       8b88818f-75d9-4fb2-aa41-da6325d48ead
+Allow VPN to Servers         ALLOW   VPN       Servers      yes      no       cc14f61a-350f-4ffe-acab-508af036cafd
+Block All Traffic            BLOCK   External  Internal     yes      no       fa474e56-ed30-4dee-ab1d-008789517204
+Block All Traffic            BLOCK   External  Gateway      yes      no       4b18130b-3889-4ea3-aa38-866f3c5c549d
+Block Guests to Internal     BLOCK   Hotspot   Internal     yes      yes      64532958-0b6a-4176-ad72-107be6536699
+Block IoT to Internal        BLOCK   IoT       Internal     yes      yes      5a876505-e391-497e-ae84-9bd3b2999a32
+Block IoT to Servers         BLOCK   IoT       Servers      yes      yes      51ba938f-8a69-436b-aa02-5e978c6539d6
+Reject Cameras to Internet   REJECT  IoT       External     yes      yes      0f0397a6-c8c2-4559-ab7a-3f3ba1b056f1
+--- stderr ---

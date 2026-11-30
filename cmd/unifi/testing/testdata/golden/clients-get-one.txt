@@ -1,0 +1,6 @@
+$ unifi clients get NAS
+exit: 0
+--- stdout ---
+NAME  IP             CONNECTION  NETWORK  UPLINK           EXPERIENCE       DOWN        UP
+NAS   192.168.40.10  wired       Servers  Core Switch #26        100%  38.4 Mbps  4.2 Mbps
+--- stderr ---

@@ -1,0 +1,41 @@
+$ unifi vpn servers get -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: VPNServer
+metadata:
+  name: OpenVPN Legacy
+  site: Default
+  id: 5ee849b071969c17faa49541
+spec:
+  enabled: false
+  ip_subnet: 192.168.61.1/24
+  local_port: 1194
+  name: OpenVPN Legacy
+  openvpn_encryption_cipher: AES_256_GCM
+  openvpn_mode: server
+  purpose: remote-user-vpn
+  vpn_type: openvpn-server
+status:
+  site_id: e897c8c3ca84453e65922061
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: VPNServer
+metadata:
+  name: WireGuard
+  site: Default
+  id: 2bbd0281512a0a24deb6e51a
+spec:
+  dhcpd_dns_1: 192.168.1.1
+  dhcpd_dns_enabled: true
+  enabled: true
+  ip_subnet: 192.168.60.1/24
+  local_port: 51820
+  name: WireGuard
+  purpose: remote-user-vpn
+  vpn_type: wireguard-server
+  wireguard_interface: wan
+  x_wireguard_private_key: <redacted>
+status:
+  site_id: e897c8c3ca84453e65922061
+--- stderr ---

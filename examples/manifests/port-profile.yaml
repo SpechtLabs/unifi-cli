@@ -1,0 +1,18 @@
+# A switch port profile for IoT ports. PortProfile is served by the
+# controller's internal API, so its fields use the controller's snake_case
+# names and can change between UniFi Network versions.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: IoT
+spec:
+  autoneg: true
+  forward: native
+  isolation: false
+  lldpmed_enabled: true
+  native_networkconf_id: c95ad3589154acb95728d54d
+  op_mode: switch
+  poe_mode: auto
+  port_security_enabled: false
+  stp_port_mode: true

@@ -1,0 +1,18 @@
+$ unifi resources get Network -o yaml
+exit: 0
+--- stdout ---
+kind: Network
+plural: networks
+command: unifi networks
+api: official
+verbs:
+  - get
+  - describe
+  - create
+  - set
+  - edit
+  - enable
+  - disable
+  - delete
+description: Networks and VLANs
+--- stderr ---

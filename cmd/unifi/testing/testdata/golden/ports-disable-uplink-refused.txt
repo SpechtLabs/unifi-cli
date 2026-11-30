@@ -1,0 +1,54 @@
+$ unifi ports disable 'Core Switch' 'Uplink UDM' --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Port 25 "Uplink UDM" is the uplink of "Core Switch", so the command would cut the device off from
+  the network.
+
+  Advice:
+    • Once the uplink is down the controller cannot reach "Core Switch" to turn it back on; someone
+      has to do that on site.
+    • Pass `--force` if you really want to disable the uplink.
+
+$ unifi ports disable 'Core Switch' 24-26 --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Port 25 "Uplink UDM" is the uplink of "Core Switch", so the command would cut the device off from
+  the network.
+
+  Advice:
+    • Once the uplink is down the controller cannot reach "Core Switch" to turn it back on; someone
+      has to do that on site.
+    • Pass `--force` if you really want to disable the uplink.
+
+$ unifi ports set 'Core Switch' 25 --disable --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Port 25 "Uplink UDM" is the uplink of "Core Switch", so the command would cut the device off from
+  the network.
+
+  Advice:
+    • Once the uplink is down the controller cannot reach "Core Switch" to turn it back on; someone
+      has to do that on site.
+    • Pass `--force` if you really want to disable the uplink.
+
+$ unifi ports get 'Core Switch' 25
+exit: 0
+--- stdout ---
+Uplink UDM  port 25 of Core Switch  ● up · uplink
+
+Port                                        Link
+Number          25                          Status     up
+Connector       SFP+                        Enabled    yes
+Profile         Trunk                       Speed      10 GbE
+Native network  Default                     Max speed  10 GbE
+Connected to    Dream Machine Pro Max       Duplex     full
+
+Power over Ethernet                         Traffic
+Capable         no                          Down       28.2 Mbps
+                                            Up         170 Mbps
+                                            Sent       2.2 TB
+                                            Received   4.6 TB
+--- stderr ---

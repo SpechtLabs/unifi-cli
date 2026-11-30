@@ -1,0 +1,28 @@
+lab  ✗ unreachable
+
+Context
+Name          lab
+Default site  -
+
+Account
+Name          lab
+Type          local (API key of the controller, direct connection)
+API key       not stored: sign in again with `unifi login`
+
+Controller
+Name          lab
+Address       https://192.168.1.1
+TLS           certificate is not verified
+
+✗ The controller at "https://192.168.1.1/proxy/network" did not answer
+  in time.
+
+  Advice:
+    • Check that the controller is powered on and reachable from this
+      machine, for example with `ping`.
+    • Connect to the VPN if the controller is only reachable inside your
+      network.
+
+  Caused by:
+    → Get "https://192.168.1.1/proxy/network/integration/v1/info":
+      context deadline exceeded

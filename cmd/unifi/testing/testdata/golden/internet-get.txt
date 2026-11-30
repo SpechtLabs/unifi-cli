@@ -1,0 +1,7 @@
+$ unifi internet get
+exit: 0
+--- stdout ---
+NAME             TYPE   GROUP
+LTE Backup       dhcp   WAN2
+Nordlicht Fiber  pppoe  WAN
+--- stderr ---

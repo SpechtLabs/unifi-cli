@@ -1,0 +1,8 @@
+$ unifi firewall zones bogus
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "bogus" is not a command of `unifi firewall zones`.
+
+  Advice:
+    • Run `unifi firewall zones --help` to list the available commands.

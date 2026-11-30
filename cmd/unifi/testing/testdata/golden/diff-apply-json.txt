@@ -1,0 +1,211 @@
+$ unifi diff -f - -o json << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 2
+--- stdout ---
+[
+  {
+    "site": {
+      "id": "e897c8c3-ca84-453e-a592-20616ab0e2c4",
+      "name": "Default",
+      "internalReference": "default"
+    },
+    "steps": [
+      {
+        "action": "create",
+        "kind": "Network",
+        "name": "Lab",
+        "changes": [
+          {
+            "path": "enabled",
+            "old": null,
+            "new": true
+          },
+          {
+            "path": "ipv4Configuration.hostIpAddress",
+            "old": null,
+            "new": "192.168.50.1"
+          },
+          {
+            "path": "ipv4Configuration.prefixLength",
+            "old": null,
+            "new": 24
+          },
+          {
+            "path": "management",
+            "old": null,
+            "new": "GATEWAY"
+          },
+          {
+            "path": "vlanId",
+            "old": null,
+            "new": 50
+          }
+        ]
+      },
+      {
+        "action": "update",
+        "kind": "Network",
+        "name": "IoT",
+        "changes": [
+          {
+            "path": "vlanId",
+            "old": 20,
+            "new": 21
+          }
+        ]
+      }
+    ]
+  }
+]
+--- stderr ---
+
+$ unifi apply -f - -o json << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+[
+  {
+    "site": {
+      "id": "e897c8c3-ca84-453e-a592-20616ab0e2c4",
+      "name": "Default",
+      "internalReference": "default"
+    },
+    "results": [
+      {
+        "step": {
+          "action": "create",
+          "kind": "Network",
+          "name": "Lab",
+          "changes": [
+            {
+              "path": "enabled",
+              "old": null,
+              "new": true
+            },
+            {
+              "path": "ipv4Configuration.hostIpAddress",
+              "old": null,
+              "new": "192.168.50.1"
+            },
+            {
+              "path": "ipv4Configuration.prefixLength",
+              "old": null,
+              "new": 24
+            },
+            {
+              "path": "management",
+              "old": null,
+              "new": "GATEWAY"
+            },
+            {
+              "path": "vlanId",
+              "old": null,
+              "new": 50
+            }
+          ]
+        }
+      },
+      {
+        "step": {
+          "action": "update",
+          "kind": "Network",
+          "name": "IoT",
+          "changes": [
+            {
+              "path": "vlanId",
+              "old": 20,
+              "new": 21
+            }
+          ]
+        }
+      }
+    ],
+    "summary": {
+      "created": 1,
+      "updated": 1,
+      "deleted": 0,
+      "unchanged": 0,
+      "failed": 0
+    }
+  }
+]
+--- stderr ---
+
+$ unifi apply -f - -o yaml << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+  management: GATEWAY
+  enabled: true
+  ipv4Configuration:
+    hostIpAddress: 192.168.50.1
+    prefixLength: 24
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: IoT
+spec:
+  vlanId: 21
+EOF
+exit: 0
+--- stdout ---
+- site:
+    id: e897c8c3-ca84-453e-a592-20616ab0e2c4
+    name: Default
+    internalReference: default
+  results:
+    - step:
+        action: unchanged
+        kind: Network
+        name: Lab
+    - step:
+        action: unchanged
+        kind: Network
+        name: IoT
+  summary:
+    created: 0
+    updated: 0
+    deleted: 0
+    unchanged: 2
+    failed: 0
+--- stderr ---

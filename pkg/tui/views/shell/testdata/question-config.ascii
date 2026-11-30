@@ -1,0 +1,14 @@
+  interface  Configure a port, or a range of ports
+  device     Act on a device
+  client     Act on a client
+  network    Edit or create a network
+  wifi       Edit or create a WiFi network
+  resource   Edit or create an object of any kind
+  no         Delete a configuration object
+  show       Show running system information
+  exit       Go up one mode; leave the shell from exec mode
+  end        Return to exec mode
+  quit       Leave the shell
+  logout     Leave the shell
+  help       Explain how the shell works
+  do         Run an exec-mode command without leaving this mode

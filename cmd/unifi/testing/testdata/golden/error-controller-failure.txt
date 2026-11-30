@@ -1,0 +1,17 @@
+$ unifi devices get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The devices of site "Default" cannot be listed.
+
+  Advice:
+    • Run `unifi sites get` to check that the site exists and the API key can access it.
+    • Try again in a moment; the Network application may be restarting or updating.
+    • Check the controller's health in its web interface, and its server log if the problem
+      persists.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → The controller failed to handle the request (HTTP 500).
+    → GET /integration/v1/sites/e897c8c3-ca84-453e-a592-20616ab0e2c4/devices returned HTTP 500:
+      Injected failure.

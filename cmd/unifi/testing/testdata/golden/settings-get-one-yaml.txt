@@ -1,0 +1,28 @@
+$ unifi settings get mgmt -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Setting
+metadata:
+  name: mgmt
+  site: Default
+  id: 2b1c755cabbf843dc210f858
+spec:
+  advanced_feature_enabled: true
+  alert_enabled: true
+  auto_upgrade: true
+  auto_upgrade_hour: 3
+  boot_sound: false
+  debug_tools_enabled: false
+  direct_connect_enabled: false
+  key: mgmt
+  led_enabled: true
+  outdoor_mode_enabled: true
+  unifi_idp_enabled: true
+  wifiman_enabled: true
+  x_ssh_auth_password_enabled: false
+  x_ssh_enabled: true
+  x_ssh_username: ubnt
+status:
+  site_id: e897c8c3ca84453e65922061
+--- stderr ---

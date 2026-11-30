@@ -1,0 +1,6 @@
+$ unifi radius get -o wide
+exit: 0
+--- stdout ---
+NAME     AUTH SERVERS      VLAN  ID
+Default  192.168.1.1:1812  yes   b0d1ea7c7f1a5d3fa3789fee
+--- stderr ---

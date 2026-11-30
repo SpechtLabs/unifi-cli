@@ -1,0 +1,9 @@
+$ unifi clients get --site 'Mars Base'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The site "Mars Base" does not exist on this controller.
+
+  Advice:
+    • Available sites: Default, Lake House.
+    • List them with `unifi sites get`.

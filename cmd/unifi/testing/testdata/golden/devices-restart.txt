@@ -1,0 +1,6 @@
+$ unifi devices restart 'AP Office' --yes
+exit: 0
+--- stdout ---
+✓ Restarting AP Office.
+  → Watch it come back with `unifi devices get`.
+--- stderr ---

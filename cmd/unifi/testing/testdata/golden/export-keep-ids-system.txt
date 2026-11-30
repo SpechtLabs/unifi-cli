@@ -1,0 +1,82 @@
+$ unifi export firewall-zones --keep-ids --include-system
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+# Objects:    8
+#
+# Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
+# Secrets read <redacted>: apply keeps the values the controller has.
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: DMZ
+  id: 7d1c82e8-9abd-4a88-a7a8-fc5537e74f87
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: External
+  id: 62344780-faff-4dba-a860-d27b272c67f0
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Gateway
+  id: 26362a26-f134-45f8-abd6-20b0e9b3903b
+spec:
+  networkIds: []
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Hotspot
+  id: 9bdc5392-12b4-4a2f-a481-a991e8a1060e
+spec:
+  networkIds:
+    - 5478d39d-dcd5-4246-ace2-f64676612f2a
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Internal
+  id: 83fb8986-b5e5-4354-a8c7-745af28fc1b8
+spec:
+  networkIds:
+    - 7738afc1-9fdd-40bd-a0c8-5e3421db3856
+    - 46cdd79f-a1ee-47b6-aad7-4f95e5397567
+    - d45d3cce-c296-4efa-a489-6b2eb9905c33
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: IoT
+  id: 9f659c37-d8d2-4170-adf5-113ff3cc0e10
+spec:
+  networkIds:
+    - 58aa7221-fd83-4c68-afe4-d7f9a7cd00cf
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: Servers
+  id: 5ad728ad-00bb-47c8-a10f-50ab9a314705
+spec:
+  networkIds:
+    - ed3bd098-d4ff-472e-a3dd-7017e7f3df68
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: FirewallZone
+metadata:
+  name: VPN
+  id: fde4a70a-c02e-44a3-aacc-e62b64f60488
+spec:
+  networkIds: []
+--- stderr ---

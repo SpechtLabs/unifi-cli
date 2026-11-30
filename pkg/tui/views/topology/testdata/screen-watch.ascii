@@ -1,0 +1,30 @@
+ UniFi Topology  home · Default                                                                        updated 20:30:00
+                                           ╭──────────────────────────────╮
+                                           │ ● Nordlicht Fiber        WAN │
+                                           │   WAN 203.0.113.42 · active  │
+                                           │   WAN2 100.64.18.7 · standby │
+                                           ╰───────────────┬──────────────╯
+                                                           │
+                                                          WAN
+                                                ↓ 170 Mbps ↑ 28.2 Mbps
+                                                           │
+                                            ╭──────────────┴──────────────╮
+                                            │ ● Dream Machine Pro Max  GW │
+                                            │   UDM Pro Max               │
+                                            │   192.168.1.1               │
+                                            ╰──────────────┬──────────────╯
+                                                           │
+                                                   10 GbE · port 11
+                                                ↓ 170 Mbps ↑ 28.2 Mbps
+                                                           │
+                                            ╭──────────────┴──────────────╮
+                                            │ ● Core Switch            SW │
+                                            │   USW Pro Max 24 PoE        │
+                                            │   192.168.99.2 · 14 clients │
+                                            ╰──────────────┬──────────────╯
+                          ╭────────────────────────────────┼────────────────────────────────╮
+                   1 GbE · port 13                 2.5 GbE · port 17                2.5 GbE · port 18
+                ↓ 35 kbps ↑ 2.3 Mbps            ↓ 19.1 Mbps ↑ 1.3 Mbps           ↓ 19.9 Mbps ↑ 4.5 Mbps
+                          │                                │                                │
+           ╭──────────────┴─────────────╮  ╭───────────────┴──────────────╮  ╭──────────────┴─────────────╮
+q quit  c show clients  l layout: auto  r refresh  ↑/↓/←/→ scroll  pgup/pgdn page                               every 5s

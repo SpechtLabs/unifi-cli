@@ -1,0 +1,8 @@
+$ unifi networks set Guest --set noSuchField=1 --dry-run
+exit: 0
+--- stdout ---
+● Would update the network "Guest" (dry run):
+  + noSuchField: 1
+--- stderr ---
+▲ No network has a field "noSuchField"; it is sent to the controller anyway.
+  → Check the spelling against `unifi networks describe <name>`.

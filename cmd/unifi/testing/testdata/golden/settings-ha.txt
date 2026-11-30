@@ -1,0 +1,31 @@
+$ unifi settings ha get
+exit: 0
+--- stdout ---
+High availability
+
+Enabled             no
+Role                primary
+Peer                -
+Sync interval (s)   30
+Failover delay (s)  15
+VRRP ID             1
+--- stderr ---
+
+$ unifi settings ha set --enabled=true --failover-delay 15
+exit: 0
+--- stdout ---
+✓ Updated high availability.
+  ~ shadow_mode.enabled: false → true
+--- stderr ---
+
+$ unifi settings ha get -o yaml
+exit: 0
+--- stdout ---
+shadow_mode:
+  enabled: true
+  failover_delay_seconds: 15
+  peer_mac: ""
+  role: primary
+  sync_interval_seconds: 30
+  vrrp_id: 1
+--- stderr ---

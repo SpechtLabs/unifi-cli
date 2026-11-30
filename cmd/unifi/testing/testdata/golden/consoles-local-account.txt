@@ -1,0 +1,11 @@
+$ unifi consoles get
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The context "home" uses a local account, which knows only its own controller and no consoles.
+
+  Advice:
+    • Consoles are listed by the UniFi Site Manager: sign in with `unifi login` (without `--local`)
+      to add a cloud context.
+    • Use `--context <name>` to select a cloud context; `unifi ctx get` lists them with their type.
+    • Inspect this context's controller with `unifi ctx describe`.

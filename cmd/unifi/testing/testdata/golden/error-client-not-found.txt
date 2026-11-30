@@ -1,0 +1,9 @@
+$ unifi clients describe Toaster
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No client matches "Toaster".
+
+  Advice:
+    • List them with `unifi clients get`.
+    • Refer to it by name, MAC address, IP address or ID.

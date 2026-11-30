@@ -1,0 +1,8 @@
+$ unifi settings describe warp_drive
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no setting "warp_drive" on site "Default".
+
+  Advice:
+    • List the settings with `unifi settings get`.

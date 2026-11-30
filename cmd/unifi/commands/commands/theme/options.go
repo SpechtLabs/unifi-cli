@@ -1,0 +1,55 @@
+// Package theme implements the `unifi theme` subject: listing, selecting,
+// previewing and scaffolding themes.
+//
+//	command.go   the structural subject command
+//	options.go   the collaborators shared by every verb
+//	get.go       `unifi theme get [theme]`
+//	use.go       `unifi theme use <theme>`
+//	preview.go   `unifi theme preview [theme]`
+//	new.go       `unifi theme new <name>`
+//	scaffold.go  the commented theme file `new` writes
+//	path.go      `unifi theme path`
+package theme
+
+import "github.com/spechtlabs/unifi-cli/internal/app"
+
+// options holds the collaborators shared by every verb.
+type options struct {
+	application *app.App
+	themesDir   string
+}
+
+// Option configures the theme subject.
+type Option func(*options)
+
+// WithApp injects the wired application.
+func WithApp(application *app.App) Option {
+	return func(options *options) { options.application = application }
+}
+
+// WithThemesDir overrides the directory `new` writes theme files to, for
+// tests.
+func WithThemesDir(directory string) Option {
+	return func(options *options) { options.themesDir = directory }
+}
+
+// resolveOptions applies the options over the production defaults.
+func resolveOptions(optionFunctions []Option) *options {
+	resolved := &options{}
+
+	for _, optionFunction := range optionFunctions {
+		if optionFunction != nil {
+			optionFunction(resolved)
+		}
+	}
+
+	if resolved.application == nil {
+		resolved.application = app.New()
+	}
+
+	if resolved.themesDir == "" {
+		resolved.themesDir = resolved.application.Paths().ThemesDir
+	}
+
+	return resolved
+}

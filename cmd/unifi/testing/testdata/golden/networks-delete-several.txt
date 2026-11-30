@@ -1,0 +1,25 @@
+$ unifi networks delete Guest Basement --yes
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ There is no network "Basement" on site "Default".
+
+  Advice:
+    • List the networks with `unifi networks get`.
+    • Create it with `unifi networks create Basement`.
+
+$ unifi networks delete Guest Servers --yes
+exit: 0
+--- stdout ---
+✓ Deleted 2 networks: "Guest", "Servers".
+--- stderr ---
+
+$ unifi networks get
+exit: 0
+--- stdout ---
+NAME        VLAN  MANAGEMENT  SUBNET           ENABLED
+Default        1  GATEWAY     192.168.1.1/24   yes
+IoT           20  GATEWAY     192.168.20.1/24  yes
+Management    99  GATEWAY     192.168.99.1/24  yes
+Trusted       10  GATEWAY     192.168.10.1/24  yes
+--- stderr ---

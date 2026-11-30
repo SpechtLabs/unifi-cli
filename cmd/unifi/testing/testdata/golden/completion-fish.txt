@@ -1,0 +1,7 @@
+$ unifi completion fish   # first 3 lines of standard output
+exit: 0
+--- stdout ---
+# fish completion for unifi                                -*- shell-script -*-
+
+function __unifi_debug
+--- stderr ---

@@ -1,0 +1,17 @@
+$ unifi devices describe 'AP Garden'
+exit: 0
+--- stdout ---
+AP Garden  ✗ Offline
+
+Identity                                            System
+Model   U7 Outdoor                                  Firmware    8.0.62
+Type    Access point                                Uptime      -
+MAC     02:15:6d:00:01:14                           Clients     -
+IP      192.168.99.14                               Throughput  -
+Uplink  Garage Switch #1                            Traffic     -
+
+Radios
+BAND     CHANNEL   WIDTH  TX POWER  CLIENTS  UTILIZATION  INTERFERENCE  SATISFACTION
+2.4 GHz        1  20 MHz    20 dBm        -  -                       -             -
+5 GHz        100  80 MHz    26 dBm        -  -                       -             -
+--- stderr ---

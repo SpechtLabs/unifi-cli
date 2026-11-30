@@ -1,0 +1,15 @@
+extends: relaxed
+
+rules:
+  line-length: disable
+  indentation:
+    level: error
+    spaces: consistent
+    indent-sequences: consistent
+
+ignore: |
+  **/node_modules/
+  dist/
+  docs/.vuepress/dist/
+  docs/.vuepress/.cache/
+  docs/.vuepress/.temp/

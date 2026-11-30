@@ -1,0 +1,15 @@
+$ COLUMNS=80 unifi events get --limit 10
+exit: 0
+--- stdout ---
+      TIME  CATEGORY  MESSAGE                                   SUBJECT
+●   3m ago  client    iPad Air connected to Nordlicht on AP L…  iPad Air
+✗  11m ago  security  Blocked ET SCAN Suspicious inbound to M…  Dream Machine P…
+●  18m ago  client    Guest DESKTOP-7Q2K4LM connected to Nord…  DESKTOP-7Q2K4LM
+●  26m ago  client    Pixel 9 Pro roamed from AP Hallway Mesh…  Pixel 9 Pro
+●  35m ago  admin     admin signed in from 192.168.10.20.       admin
+●  47m ago  client    Pixel 9 Pro (WireGuard) connected to th…  Pixel 9 Pro (Wi…
+✗  58m ago  device    AP Garden was disconnected.               AP Garden
+▲  59m ago  device    Port 1 (AP Garden) of Garage Switch sto…  Garage Switch
+●   1h ago  client    Nintendo Switch connected to Nordlicht …  Nintendo Switch
+▲   1h ago  security  Detected ET INFO Observed DNS query to …  Vacuum
+--- stderr ---

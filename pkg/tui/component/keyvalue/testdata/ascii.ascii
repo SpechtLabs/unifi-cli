@@ -1,0 +1,12 @@
+Name        USW Pro 24 PoE
+State       online
+MAC         f0:9f:c2:aa:bb:cc
+
+Network
+IP address  192.168.1.2
+Uplink      Dream Machine Pro, port 9, ~
+VLAN        -
+
+Firmware
+Version     7.1.26
+Update      7.2.0 available, released w~

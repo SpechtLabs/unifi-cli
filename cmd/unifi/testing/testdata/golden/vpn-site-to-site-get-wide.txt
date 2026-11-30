@@ -1,0 +1,6 @@
+$ unifi vpn site-to-site get -o wide
+exit: 0
+--- stdout ---
+NAME        TYPE       PEER           ENABLED  ID
+Lake House  ipsec-vpn  198.51.100.23  yes      14bc0abc2171eb77a96aa062
+--- stderr ---

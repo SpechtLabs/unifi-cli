@@ -1,0 +1,23 @@
+$ unifi settings get
+exit: 0
+--- stdout ---
+KEY                     FIELDS  DESCRIPTION
+auto_speedtest               2  Scheduled internet speed tests
+connectivity                 3  Uplink connectivity monitor
+country                      1  Regulatory country of the site
+dpi                          2  Traffic identification and device fingerprinting
+global_ap                    6  Access point defaults: channel widths, transmit power
+guest_access                14  Guest hotspot and captive portal
+ips                          9  CyberSecure: intrusion detection and prevention
+locale                       1  Time zone of the site
+magic_site_to_site_vpn       1  Site Magic site-to-site VPN
+mgmt                        14  Device management, SSH, auto-updates
+ntp                          5  NTP servers handed to devices
+radius                       6  Built-in RADIUS server
+rsyslogd                     5  Remote syslog and netconsole
+shadow_mode                  6  High availability (shadow mode)
+snmp                         3  SNMP monitoring
+super_mgmt                  15  Controller management and backups
+teleport                     2  Teleport one-click VPN
+usg                         11  Gateway services: mDNS, UPnP, Geo-IP filtering, offloading
+--- stderr ---

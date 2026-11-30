@@ -1,0 +1,4 @@
+network "IoT"
+  + description: "IoT things"
+  - isolationEnabled: true
+  ~ vlanId: 20 → 30

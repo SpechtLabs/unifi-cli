@@ -1,0 +1,31 @@
+$ unifi wifi describe Nordlicht
+exit: 0
+--- stdout ---
+Nordlicht   WifiBroadcast 
+
+Site                                 Default
+ID                                   609498c1-51a6-41d5-a26c-6b2a61b910a0
+
+Spec
+bandSteeringEnabled                  true
+broadcastingDeviceFilter.type        ALL
+broadcastingFrequenciesGHz           2.4, 5, 6
+clientIsolationEnabled               false
+enabled                              true
+hideName                             false
+multicastToUnicastConversionEnabled  true
+network.networkId                    Trusted (46cdd79f-a1ee-47b6-aad7-4f95e5397567)
+network.type                         SPECIFIC
+type                                 STANDARD
+uapsdEnabled                         true
+
+securityConfiguration
+fastRoamingEnabled                   true
+passphrase                           <redacted>
+pmfMode                              REQUIRED
+type                                 WPA3_PERSONAL
+
+Status
+metadata.configurable                true
+metadata.origin                      USER_DEFINED
+--- stderr ---

@@ -1,0 +1,24 @@
+$ unifi known-clients set 02:1e:5d:cc:03:57 --set 'note=Zigbee and Hue lights'
+exit: 0
+--- stdout ---
+✓ Updated the known client "02:1e:5d:cc:03:57".
+  + note: Zigbee and Hue lights
+--- stderr ---
+
+$ unifi known-clients describe 02:1e:5d:cc:03:57 -o yaml
+exit: 0
+--- stdout ---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: KnownClient
+metadata:
+  name: 02:1e:5d:cc:03:57
+  site: Default
+  id: 19601d4f4739c1fda1316a0d
+spec:
+  blocked: false
+  mac: 02:1e:5d:cc:03:57
+  name: Hue Bridge
+  note: Zigbee and Hue lights
+status:
+  site_id: e897c8c3ca84453e65922061
+--- stderr ---

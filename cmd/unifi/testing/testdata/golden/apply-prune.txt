@@ -1,0 +1,91 @@
+$ unifi export port-profiles   # first 4 lines of standard output
+exit: 0
+--- stdout ---
+# unifi-cli export
+# Site:       Default
+# Controller: udm (UniFi Network 10.0.160)
+# Exported:   2026-03-14T20:30:00Z
+--- stderr ---
+
+$ unifi port-profiles create Cameras --set forward=native --set poe_mode=auto
+exit: 0
+--- stdout ---
+✓ Created the port profile "Cameras".
+  → Inspect it with `unifi port-profiles describe Cameras`.
+--- stderr ---
+
+$ unifi diff -f - < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  in sync, 5 objects unchanged
+
+No differences: 5 objects in sync.
+--- stderr ---
+
+$ unifi diff -f - --prune < (standard output of the export above)
+exit: 2
+--- stdout ---
+Site Default
+  - delete  PortProfile "Cameras"
+
+1 to delete, 5 unchanged
+--- stderr ---
+
+$ unifi apply -f - --prune < (standard output of the export above)
+exit: 1
+--- stdout ---
+--- stderr ---
+Site Default
+  - delete  PortProfile "Cameras"
+
+1 to delete, 5 unchanged
+✗ This action needs confirmation, and no terminal is attached to ask.
+
+  Advice:
+    • Pass `--yes` to confirm.
+
+$ unifi apply -f - --prune --dry-run < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  - delete  PortProfile "Cameras"
+
+1 to delete, 5 unchanged
+
+● Dry run: nothing was changed.
+  → Run the command again without `--dry-run` to apply.
+--- stderr ---
+
+$ unifi apply -f - --prune --yes < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  ✓ deleted  PortProfile "Cameras"
+
+1 deleted, 5 unchanged
+--- stderr ---
+Site Default
+  - delete  PortProfile "Cameras"
+
+1 to delete, 5 unchanged
+
+$ unifi apply -f - --prune --yes < (standard output of the export above)
+exit: 0
+--- stdout ---
+Site Default
+  nothing to change
+
+Nothing to change: 5 objects unchanged.
+--- stderr ---
+
+$ unifi port-profiles get
+exit: 0
+--- stdout ---
+NAME      FORWARD   POE
+All       all       auto
+Disabled  disabled  off
+IoT       native    auto
+Trunk     all       auto
+Trusted   native    auto
+--- stderr ---

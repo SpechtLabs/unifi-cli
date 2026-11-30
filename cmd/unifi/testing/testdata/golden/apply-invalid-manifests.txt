@@ -1,0 +1,110 @@
+$ unifi apply -f - << 'EOF'
+kind: Network
+metadata:
+  name: [not, a, name
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Document 1 of standard input is not valid YAML.
+
+  Advice:
+    • Fix the syntax at the reported line.
+    • Compare the file with the output of `unifi export`.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → yaml: line 2: did not find expected ',' or ']'
+
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Toaster
+metadata:
+  name: Breakfast
+spec: {}
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Document 1 of standard input has the unknown kind "Toaster".
+
+  Advice:
+    • Use one of: Network, WifiBroadcast, FirewallZone, FirewallPolicy, ACLRule, DNSPolicy,
+      TrafficMatchingList, Voucher, FirewallGroup, PortProfile, PortForward, StaticRoute, Internet,
+      VPNServer, VPNClient, SiteToSiteVPN, RadiusProfile, DynamicDNS, TrafficRule, TrafficRoute,
+      KnownClient, Setting.
+
+$ unifi apply -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+spec:
+  vlanId: 50
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Document 1 of standard input (Network) has no metadata.name.
+
+  Advice:
+    • Set metadata.name to the object's name; apply matches existing objects by it.
+
+$ unifi apply -f - << 'EOF'
+apiVersion: v9
+kind: Network
+metadata:
+  name: Lab
+spec:
+  vlanId: 50
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Document 1 of standard input has the apiVersion "v9".
+
+  Advice:
+    • Set apiVersion to "network.unifi.specht-labs.de/v1alpha1".
+
+$ unifi apply -f -
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ No manifests were found in standard input.
+
+  Advice:
+    • Check that the files hold documents with apiVersion, kind, metadata and spec.
+    • Pass `--recursive` to include the subdirectories of a directory.
+    • Create manifests from the current configuration with `unifi export`.
+
+$ unifi apply -f missing.yaml
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The manifest source "missing.yaml" cannot be read.
+
+  Advice:
+    • Check the path and its permissions.
+    • Pass `-f -` to read manifests from standard input.
+    • Details are in the log: /state/unifi.log
+
+  Caused by:
+    → stat missing.yaml: no such file or directory
+    → no such file or directory
+
+$ unifi diff -f - << 'EOF'
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Network
+metadata:
+  name: Lab
+  site: Mars Base
+spec:
+  vlanId: 50
+EOF
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The Network "Lab" targets the site "Mars Base", which the controller does not have.
+
+  Advice:
+    • Set metadata.site to one of: Default, Lake House.
+    • Remove metadata.site to apply the object to the site of the current context.
+    • List the sites with `unifi sites get`.

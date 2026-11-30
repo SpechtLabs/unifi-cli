@@ -1,0 +1,18 @@
+[1;38;2;158;162;171mTYPE[m             [1;38;2;158;162;171mDESCRIPTION[m                                                                                              [1;38;2;158;162;171mOPTIONS[m
+[38;2;71;151;255mhealth[m           [38;2;244;245;246mState of every subsystem (Internet, WAN, LAN, WiFi, VPN) with device and client counts[m                   [38;2;158;162;171m[m
+[38;2;71;151;255minternet[m         [38;2;244;245;246mActive WAN: ISP, public IP, latency, packet loss, availability, last speed test and current throughput[m   [38;2;158;162;171m[m
+[38;2;71;151;255misp[m              [38;2;244;245;246mISP connectivity over 24h: latency graph, uptime and packet loss (Site Manager metrics for cloud accou…[m  [38;2;158;162;171m[m
+[38;2;71;151;255mtraffic[m          [38;2;244;245;246mMirrored area graph of the site's throughput: download above, upload below the baseline[m                  [38;2;158;162;171mrange=24h[m
+[38;2;71;151;255mclients[m          [38;2;244;245;246mConnected clients over 24h with the wired, WiFi, guest and VPN breakdown[m                                 [38;2;158;162;171m[m
+[38;2;71;151;255mtop-clients[m      [38;2;244;245;246mClients ranked by current throughput or by total usage[m                                                   [38;2;158;162;171mlimit=5, by=rate[m
+[38;2;71;151;255mtop-aps[m          [38;2;244;245;246mAccess points ranked by connected clients, with their WiFi experience[m                                    [38;2;158;162;171mlimit=5[m
+[38;2;71;151;255mair-view[m         [38;2;244;245;246mChannel utilization heatmap: one row per access point, one column per band, labeled with the channel[m     [38;2;158;162;171m[m
+[38;2;71;151;255mdevices[m          [38;2;244;245;246mCompact device table: state, name, model, uptime, clients, CPU and memory meters[m                         [38;2;158;162;171m[m
+[38;2;71;151;255mevents[m           [38;2;244;245;246mRecent events with severity marks, newest first[m                                                          [38;2;158;162;171mlimit=0, category[m
+[38;2;71;151;255mwans[m             [38;2;244;245;246mAll internet connections with their failover state, latency, loss, availability and throughput[m           [38;2;158;162;171m[m
+[38;2;71;151;255mpoe[m              [38;2;244;245;246mPower over Ethernet delivered per switch, relative to the switch that delivers the most[m                  [38;2;158;162;171m[m
+[38;2;71;151;255mnetworks[m         [38;2;244;245;246mClients per network (VLAN)[m                                                                               [38;2;158;162;171mlimit=0[m
+[38;2;71;151;255mwifi-experience[m  [38;2;244;245;246mDistribution of the wireless clients' experience scores: excellent, good, fair, poor[m                     [38;2;158;162;171m[m
+[38;2;71;151;255mtop-apps[m         [38;2;244;245;246mApplications ranked by traffic, as identified by the gateway's traffic inspection[m                        [38;2;158;162;171mlimit=5[m
+[38;2;71;151;255mports[m            [38;2;244;245;246mFaceplate of a switch: every port colored by link speed, with PoE and uplink marks[m                       [38;2;158;162;171mdevice[m
+[38;2;71;151;255mtext[m             [38;2;244;245;246mStatic text from the configuration, for notes and headings[m                                               [38;2;158;162;171mcontent, tone=text[m

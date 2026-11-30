@@ -1,0 +1,28 @@
+$ unifi port-profiles describe IoT -o json
+exit: 0
+--- stdout ---
+{
+  "apiVersion": "network.unifi.specht-labs.de/v1alpha1",
+  "kind": "PortProfile",
+  "metadata": {
+    "name": "IoT",
+    "site": "Default",
+    "id": "1c192b47272ec0b249e41b36"
+  },
+  "spec": {
+    "autoneg": true,
+    "forward": "native",
+    "isolation": false,
+    "lldpmed_enabled": true,
+    "name": "IoT",
+    "native_networkconf_id": "c95ad3589154acb95728d54d",
+    "op_mode": "switch",
+    "poe_mode": "auto",
+    "port_security_enabled": false,
+    "stp_port_mode": true
+  },
+  "status": {
+    "site_id": "e897c8c3ca84453e65922061"
+  }
+}
+--- stderr ---

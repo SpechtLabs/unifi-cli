@@ -1,0 +1,28 @@
+Living Room Apple TV 4K  ● Online
+
+Identity
+Hostname      appletv
+MAC           02:aa:00:00:00:02
+Vendor        Apple
+Guest         no
+
+Network
+IP            192.168.20.42
+Network       IoT
+VLAN          20
+Connected     3h ago
+
+Connection
+Type          WiFi 5 GHz
+Access point  AP Living Room
+SSID          Nordlicht IoT
+Band          5 GHz
+Channel       44
+Signal        -54 dBm
+Experience    97%
+
+Traffic
+Download      24.6 Mbps
+Upload        310 kbps
+Downloaded    84 GB
+Uploaded      1.2 GB

@@ -1,0 +1,10 @@
+$ unifi dashboard --once --widget weather
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ "weather" is not a widget type.
+
+  Advice:
+    • Use one of: health, internet, isp, traffic, clients, top-clients, top-aps, air-view, devices,
+      events, wans, poe, networks, wifi-experience, top-apps, ports, text.
+    • List the widgets with their options with `unifi dashboard --list-widgets`.

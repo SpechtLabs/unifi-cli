@@ -1,0 +1,27 @@
+Site Default
+  + create  Network "Cameras"
+      + enabled: true
+      + ipv4Configuration.hostIpAddress:
+          192.168.50.1
+      + ipv4Configuration.subnet:
+          192.168.50.0/24
+      + vlanId: 50
+      + x_api_token: <redacted>
+  ~ update  Network "IoT"
+      ~ ipv4Configuration.dhcpConfiguration.lea~
+          43200 > 3600
+      ~ vlanId: 20 > 21
+  ~ update  WifiBroadcast "Nordlicht Guest"
+      ~ hideName: false > true
+      ~ broadcastingFrequenciesGHz:
+          [2.4, 5] > [2.4, 5, 6]
+      + hotspotConfiguration:
+          {type: CAPTIVE_PORTAL}
+      ~ description: "" > Guests of the house
+  - delete  PortForward "Minecraft"
+
+Site Lake House
+  in sync, 1 object unchanged
+
+1 to create, 2 to update, 1 to delete, 3
+unchanged

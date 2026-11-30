@@ -1,0 +1,16 @@
+$ unifi config schema theme   # first 12 lines of standard output
+exit: 0
+--- stdout ---
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unifi-cli.specht-labs.de/schema/theme.schema.json",
+  "$defs": {
+    "TokenDefinition": {
+      "properties": {
+        "background": {
+          "type": "string",
+          "description": "Terminal background the scheme is designed for, as #RRGGBB or p:\u003cname\u003e. It is only painted where a component needs an explicit fill."
+        },
+        "surface": {
+          "type": "string",
+--- stderr ---

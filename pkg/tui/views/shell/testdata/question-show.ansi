@@ -1,0 +1,15 @@
+  [38;2;71;151;255mclients       [m  [38;2;158;162;171mConnected clients[m
+  [38;2;71;151;255mdevices       [m  [38;2;158;162;171mAdopted devices[m
+  [38;2;71;151;255minterfaces    [m  [38;2;158;162;171mSwitch ports[m
+  [38;2;71;151;255mpoe           [m  [38;2;158;162;171mPower over Ethernet budget and draw[m
+  [38;2;71;151;255mnetworks      [m  [38;2;158;162;171mNetworks and VLANs[m
+  [38;2;71;151;255mvlans         [m  [38;2;158;162;171mNetworks and VLANs[m
+  [38;2;71;151;255mwifi          [m  [38;2;158;162;171mWiFi networks (SSIDs)[m
+  [38;2;71;151;255mport-profiles [m  [38;2;158;162;171mSwitch port profiles[m
+  [38;2;71;151;255mfirewall      [m  [38;2;158;162;171mZone-based firewall[m
+  [38;2;71;151;255mevents        [m  [38;2;158;162;171mSystem log, newest first[m
+  [38;2;71;151;255mtopology      [m  [38;2;158;162;171mDevices and clients as a tree[m
+  [38;2;71;151;255msites         [m  [38;2;158;162;171mSites of the controller[m
+  [38;2;71;151;255mversion       [m  [38;2;158;162;171mController and CLI versions[m
+  [38;2;71;151;255mrunning-config[m  [38;2;158;162;171mThe site's configuration as manifests[m
+  [38;2;71;151;255mhistory       [m  [38;2;158;162;171mCommands entered in this shell[m

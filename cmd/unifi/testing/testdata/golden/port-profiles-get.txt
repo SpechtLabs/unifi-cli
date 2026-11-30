@@ -1,0 +1,10 @@
+$ unifi port-profiles get
+exit: 0
+--- stdout ---
+NAME      FORWARD   POE
+All       all       auto
+Disabled  disabled  off
+IoT       native    auto
+Trunk     all       auto
+Trusted   native    auto
+--- stderr ---

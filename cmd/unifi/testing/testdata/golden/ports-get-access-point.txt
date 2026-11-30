@@ -1,0 +1,8 @@
+$ unifi ports get 'AP Office'
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ The device "AP Office" has no ports.
+
+  Advice:
+    • Pick a switch or gateway; see them all with `unifi ports get`.

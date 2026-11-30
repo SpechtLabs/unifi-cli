@@ -1,0 +1,42 @@
+$ unifi clients get --help
+exit: 0
+--- stdout ---
+List the clients connected to the site.
+
+Narrow the list with the shortcut flags or with --filter, which takes
+comma-separated terms such as `type=WIRELESS,signalDbm<-70` or a bare word
+that matches any text field. Fields: band, blocked, channel, connectedAt, experience, guest, hostname, id, ip, mac, name, network, online, rxBytes, rxRateBps, signalDbm, ssid, txBytes, txRateBps, type, uplinkDeviceMac, uplinkDeviceName, uplinkPortIdx, vendor, vlan.
+
+Usage:
+  unifi clients get [client] [flags]
+
+Aliases:
+  get, list, ls
+
+Examples:
+  unifi clients get
+  unifi clients get --wireless --sort signal
+  unifi clients get --network IoT --output wide
+  unifi clients get --filter 'experience<60'
+  unifi clients get --sort usage --limit 10
+  unifi clients get macbook --output yaml
+
+Flags:
+      --blocked          only blocked clients
+  -f, --filter string    filter expression, such as 'type=WIRELESS,signalDbm<-70'
+      --guests           only guests
+  -h, --help             help for get
+      --limit int        show at most this many clients
+      --network string   only clients on this network
+      --reverse          reverse the sort order
+      --sort string      sort key: name, ip, network, type, experience, signal, down, up, usage, connected
+      --wired            only wired clients
+      --wireless         only wireless clients
+
+Global Flags:
+      --color-scheme string   color scheme: auto, dark or light
+      --context string        context to use instead of the current one
+  -o, --output string         output format: text, wide, json, yaml
+  -s, --site string           site to act on instead of the context's default site
+      --theme string          theme to render with instead of the configured one
+--- stderr ---

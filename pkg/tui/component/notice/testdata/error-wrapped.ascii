@@ -1,0 +1,15 @@
+✗ The controller at https://192.168.1.1 could
+  not be reached.
+
+  Advice:
+    • Check the controller URL with
+      `unifi context get`.
+    • Make sure this machine is on the same
+      network as the controller, or connected to
+      it through a VPN.
+
+  Caused by:
+    → The request to list the sites failed.
+    → Get
+      "https://192.168.1.1/proxy/network/integration/v1/sites":
+      dial tcp 192.168.1.1:443: i/o timeout

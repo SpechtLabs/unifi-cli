@@ -1,0 +1,33 @@
+$ unifi ports rename 'Core Switch' 8 NAS
+exit: 1
+--- stdout ---
+--- stderr ---
+✗ Port 26 of "Core Switch" is already named "NAS".
+
+  Advice:
+    • Pick a name no other port of the device has; a name has to identify one port.
+    • Or free the name first: `unifi ports rename "Core Switch" 26 <other name>`.
+
+$ unifi ports get 'Core Switch' NAS -o yaml
+exit: 0
+--- stdout ---
+idx: 26
+name: NAS
+up: true
+enabled: true
+connector: SFP+
+speedMbps: 10000
+maxSpeedMbps: 10000
+fullDuplex: true
+poeCapable: false
+poeActive: false
+poeWatts: 0
+profile: All
+nativeNetwork: Servers
+uplink: false
+txBytes: 1840000000000
+rxBytes: 912000000000
+txRateBps: 38400000
+rxRateBps: 4200000
+connectedTo: NAS
+--- stderr ---

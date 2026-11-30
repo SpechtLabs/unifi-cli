@@ -1,0 +1,25 @@
+AP Living Room  ● Online
+
+Identity
+Model       U7 Pro
+Type        Access point
+MAC         02:15:6d:00:01:11
+IP          192.168.99.11
+Uplink      Core Switch #17, 2.5 GbE
+
+System
+Firmware    8.0.62
+Uptime      23d 2h
+Clients     11
+Throughput  ↓ 19.1 Mbps  ↑ 1.3 Mbps
+Traffic     ↓ 300 GB  ↑ 23.6 GB
+
+Load
+CPU     ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  12%
+Memory  ██████████████████████████░░░░░░░░░  73%
+
+Radios
+BAND     CHANNEL  CLIENTS  UTILIZATION      SATISFACTION
+2.4 GHz        6        7  ███████░░░  74%           68%
+5 GHz         44        3  ██░░░░░░░░  18%           97%
+6 GHz         37        1  █░░░░░░░░░   4%           99%

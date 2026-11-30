@@ -1,0 +1,9 @@
+[1;38;2;71;151;255mAutomatic updates[m
+
+[1;38;2;158;162;171mSETTING[m                 [1;38;2;158;162;171mVALUE[m                         [1;38;2;158;162;171mFIELD[m
+[38;2;244;245;246mDevice auto-update[m      [38;2;57;204;100myes[m                           [38;2;158;162;171mmgmt.auto_upgrade[m
+[38;2;244;245;246mDevice update hour[m      [38;2;244;245;246m3[m                             [38;2;158;162;171mmgmt.auto_upgrade_hour[m
+[38;2;244;245;246mController auto-update[m  [38;2;158;162;171mno[m                            [38;2;158;162;171msuper_mgmt.auto_upgrade[m
+[38;2;244;245;246mRelease channel[m         [38;2;244;245;246mrelease[m                       [38;2;158;162;171msuper_mgmt.update_channel[m
+[38;2;244;245;246mCategories[m              [38;2;244;245;246memerging-malware, botcc, tor[m  [38;2;158;162;171mips.enabled_categories[m
+[38;2;244;245;246mPeer[m                    [38;2;85;89;99m-[m                             [38;2;158;162;171mshadow_mode.peer_mac[m
