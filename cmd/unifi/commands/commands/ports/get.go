@@ -1,6 +1,7 @@
 package ports
 
 import (
+	"fmt"
 	"strings"
 
 	humane "github.com/sierrasoftworks/humane-errors-go"
@@ -129,6 +130,13 @@ func runGet(cmd *cobra.Command, cfg *getConfig, args []string) error {
 	}
 
 	return scope.Emit(selected, func() string {
+		// A faceplate above an empty table reads as a broken listing; say
+		// in one line what the selection came to.
+		if len(selected) == 0 && cfg.selective() {
+			return notice.Info(scope.Theme, cfg.nothingSelected("of "+device.Name),
+				fmt.Sprintf("See every port with `unifi ports get %q`.", device.Name)).Render(scope.Width)
+		}
+
 		return portsview.List(scope.Theme, device, selected, scope.Width, viewOptions)
 	})
 }
@@ -164,7 +172,8 @@ func (cfg *getConfig) overview(scope *support.Scope, devices []api.Device) error
 		}
 
 		if len(matching) == 0 {
-			return notice.Info(scope.Theme, "No ports match.").Render(scope.Width)
+			return notice.Info(scope.Theme, cfg.nothingSelected("on this site"),
+				"See every port with `unifi ports get`.").Render(scope.Width)
 		}
 
 		blocks := make([]string, 0, len(matching))
@@ -179,6 +188,24 @@ func (cfg *getConfig) overview(scope *support.Scope, devices []api.Device) error
 // selective reports whether any flag narrows the ports.
 func (cfg *getConfig) selective() bool {
 	return cfg.up || cfg.down || cfg.poe || strings.TrimSpace(cfg.filter) != ""
+}
+
+// nothingSelected words the line shown when the selection leaves no port.
+// where places the ports, as in "of Core Switch" or "on this site". A single
+// shortcut flag is named for what it asks; anything else is "the filter".
+func (cfg *getConfig) nothingSelected(where string) string {
+	filtered := strings.TrimSpace(cfg.filter) != ""
+
+	switch {
+	case cfg.poe && !cfg.up && !cfg.down && !filtered:
+		return fmt.Sprintf("No port %s is delivering PoE power.", where)
+	case cfg.down && !cfg.poe && !filtered:
+		return fmt.Sprintf("No port %s is down.", where)
+	case cfg.up && !cfg.poe && !filtered:
+		return fmt.Sprintf("No port %s is up.", where)
+	}
+
+	return fmt.Sprintf("No port %s matches the filter.", where)
 }
 
 // selectPorts applies the shortcut flags and the filter.

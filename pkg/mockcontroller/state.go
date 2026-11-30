@@ -98,10 +98,14 @@ type device struct {
 	overrides  []object
 	radios     []*radio
 	locating   bool
-	txBytes    int64
-	rxBytes    int64
-	txRate     int64
-	rxRate     int64
+
+	// severed reports that the device, although configured and running,
+	// has lost its way to the gateway; see links.go.
+	severed bool
+	txBytes int64
+	rxBytes int64
+	txRate  int64
+	rxRate  int64
 }
 
 // port is the factory state of one port; overrides are applied on read.
@@ -165,6 +169,10 @@ type client struct {
 	uptime       int64
 	fixedIP      bool
 	note         string
+
+	// severed reports that the client lost the port or device it connects
+	// through; see links.go.
+	severed bool
 }
 
 // event is one entry of the system log.
@@ -342,8 +350,24 @@ func (device *device) override(idx int) object {
 	return nil
 }
 
+// online reports whether the device is adopted, running and reachable.
 func (device *device) online() bool {
-	return device.state == stateOnline
+	return device.state == stateOnline && !device.severed
+}
+
+// reported is the state the controller reports: a device that is cut off
+// from the network is offline, whatever it was before.
+func (device *device) reported() string {
+	if device.state == stateOnline && device.severed {
+		return stateOffline
+	}
+
+	return device.state
+}
+
+// active reports whether the client is connected right now.
+func (client *client) active() bool {
+	return client.online && !client.severed
 }
 
 // displayName is the alias, else the hostname, else the MAC.

@@ -297,7 +297,7 @@ func (site *site) subsystem(kind string) object {
 			continue
 		}
 
-		switch device.state {
+		switch device.reported() {
 		case statePending:
 			pending++
 		case stateOnline:
@@ -320,7 +320,7 @@ func (site *site) countClients(keep func(*client) bool) int {
 	count := 0
 
 	for _, client := range site.clients {
-		if client.online && keep(client) {
+		if client.active() && keep(client) {
 			count++
 		}
 	}
@@ -442,7 +442,7 @@ func mostActiveClients(site *site) object {
 	ranked := []*client{}
 
 	for _, candidate := range site.clients {
-		if candidate.online && !candidate.vpn {
+		if candidate.active() && !candidate.vpn {
 			ranked = append(ranked, candidate)
 		}
 	}

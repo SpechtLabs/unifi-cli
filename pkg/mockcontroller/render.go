@@ -82,7 +82,16 @@ func (site *site) settle(device *device, result effectivePort) effectivePort {
 		result.rxRate = 0
 	}
 
-	if result.poeMode == "off" || !result.up {
+	// A port whose PoE is off has no link when what hangs on it is powered
+	// by it: the camera or access point at the other end is dark.
+	if result.poeMode == poeModeOff && result.poeWatts > 0 {
+		result.up = false
+		result.speed = 0
+		result.txRate = 0
+		result.rxRate = 0
+	}
+
+	if result.poeMode == poeModeOff || !result.up {
 		result.poeWatts = 0
 	}
 
@@ -117,7 +126,7 @@ func integrationDevice(device *device) object {
 		"supported":         true,
 		"macAddress":        strings.ToUpper(device.mac),
 		"ipAddress":         device.ip,
-		"state":             device.state,
+		"state":             device.reported(),
 		"features":          features,
 		"interfaces":        interfaces,
 		"firmwareVersion":   device.version,
@@ -172,7 +181,7 @@ func integrationPort(effective effectivePort) object {
 		rendered["poe"] = object{
 			"standard": "802.3bt",
 			"type":     3,
-			"enabled":  effective.poeMode != "off",
+			"enabled":  effective.poeMode != poeModeOff,
 			"state":    upDown(effective.poeWatts > 0),
 		}
 	}
@@ -248,7 +257,7 @@ func (application *application) legacyDevice(site *site, device *device) object 
 		"version":      device.version,
 		"adopted":      device.state != statePending,
 		"site_id":      objectIDFor("site", site.ref),
-		"state":        legacyState(device.state),
+		"state":        legacyState(device.reported()),
 		"upgradable":   device.upgradeTo != "",
 		"uptime":       device.uptime,
 		"num_sta":      site.stationCount(device, ""),
@@ -345,6 +354,7 @@ func legacyPort(effective effectivePort) object {
 	if effective.poe {
 		rendered["poe_mode"] = effective.poeMode
 		rendered["poe_enable"] = effective.poeWatts > 0
+		rendered["poe_good"] = effective.poeWatts > 0
 		rendered["poe_power"] = fmt.Sprintf("%.2f", effective.poeWatts)
 	}
 
@@ -548,7 +558,7 @@ func (site *site) stationCount(device *device, radioCode string) int {
 	count := 0
 
 	for _, client := range site.clients {
-		if !client.online || client.uplinkMAC() != device.mac {
+		if !client.active() || client.uplinkMAC() != device.mac {
 			continue
 		}
 

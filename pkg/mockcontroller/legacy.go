@@ -90,7 +90,7 @@ func (application *application) handleStatSta(current *call, site *site) {
 	data := []any{}
 
 	for _, client := range site.clients {
-		if client.online && !client.vpn {
+		if client.active() && !client.vpn {
 			data = append(data, application.legacyClient(site, client))
 		}
 	}
@@ -348,6 +348,7 @@ func (application *application) cyclePort(current *call, site *site, device *dev
 	})
 	application.audit(site, current.admin, "EVT_AD_PortPowerCycled",
 		fmt.Sprintf("%s power-cycled port %d of %s.", current.admin, target.idx, device.name), device.name)
+	application.powerCycled(site, device, target)
 }
 
 func restartKey(device *device) string {
@@ -452,6 +453,7 @@ func (application *application) updateDevice(current *call, site *site, device *
 
 	application.audit(site, current.admin, "EVT_AD_DeviceConfigured",
 		fmt.Sprintf("%s changed the port configuration of %s.", current.admin, device.name), device.name)
+	application.applyLinkChanges(site)
 
 	return true
 }

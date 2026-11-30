@@ -154,7 +154,7 @@ func (application *application) routeIntegrationClients(current *call, site *sit
 		items := []any{}
 
 		for _, client := range site.clients {
-			if client.online {
+			if client.active() {
 				items = append(items, application.integrationClient(site, client))
 			}
 		}
@@ -165,7 +165,7 @@ func (application *application) routeIntegrationClients(current *call, site *sit
 	}
 
 	client := site.clientByID(segments[0])
-	if client == nil || !client.online || len(segments) > 1 {
+	if client == nil || !client.active() || len(segments) > 1 {
 		application.fail(current, http.StatusNotFound, "Client "+strconv.Quote(segments[0])+" not found.")
 
 		return

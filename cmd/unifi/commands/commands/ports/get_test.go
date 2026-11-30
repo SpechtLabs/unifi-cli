@@ -60,9 +60,34 @@ func TestGet(t *testing.T) {
 			rejects: []string{"Hue Bridge"},
 		},
 		{
-			name:  "nothing matches",
-			args:  []string{"ports", "get", "Core Switch", "--filter", "name=nothing"},
-			wants: []string{"No ports match."},
+			name:    "a filter that leaves nothing says so in one line, without the faceplate",
+			args:    []string{"ports", "get", "Core Switch", "--filter", "name=nothing"},
+			wants:   []string{"No port of Core Switch matches the filter.", "`unifi ports get \"Core Switch\"`"},
+			rejects: []string{"up · PoE", "NAME", "No ports match."},
+		},
+		{
+			name:    "no port delivers power",
+			args:    []string{"ports", "get", "Dream Machine Pro Max", "--poe"},
+			wants:   []string{"No port of Dream Machine Pro Max is delivering PoE power."},
+			rejects: []string{"3/11 up", "NAME"},
+		},
+		{
+			name:    "no port is down",
+			args:    []string{"ports", "get", "Office Switch", "--down", "--filter", "idx=1"},
+			wants:   []string{"No port of Office Switch matches the filter."},
+			rejects: []string{"NAME"},
+		},
+		{
+			name:    "a flag combined with another is the filter",
+			args:    []string{"ports", "get", "Dream Machine Pro Max", "--poe", "--up"},
+			wants:   []string{"No port of Dream Machine Pro Max matches the filter."},
+			rejects: []string{"NAME"},
+		},
+		{
+			name:    "nothing on the whole site",
+			args:    []string{"ports", "get", "--filter", "name=nothing"},
+			wants:   []string{"No port on this site matches the filter."},
+			rejects: []string{"NAME"},
 		},
 		{
 			name:    "site-wide selection",
@@ -198,4 +223,39 @@ func TestGetStructured(t *testing.T) {
 	}
 
 	expect(t, run(t, env, "ports", "get", "Core Switch", "NAS", "-o", "yaml"), 0, "idx: 26", "connector: SFP+")
+}
+
+func TestGetSaysWhenNoPortIsDownOrUp(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	// The pending USW Flex Mini has no link on any port.
+	expect(t, run(t, env, "ports", "get", "USW Flex Mini", "--up"), 0, "No port of USW Flex Mini is up.")
+
+	// Structured output stays an empty list, whatever the wording for people.
+	var none []api.Port
+
+	decode(t, run(t, env, "ports", "get", "USW Flex Mini", "--up", "-o", "json"), &none)
+
+	if len(none) != 0 {
+		t.Errorf("--up listed %d ports of a device without link", len(none))
+	}
+}
+
+func TestPoEOffIsReflectedInTheListing(t *testing.T) {
+	t.Parallel()
+
+	env := clitest.New(t)
+
+	expect(t, run(t, env, "ports", "poe", "Garage Switch", "Camera Garage", "off", "--yes"), 0, "Turned PoE off")
+	expect(t, run(t, env, "ports", "get", "Garage Switch", "--poe"), 0, "No port of Garage Switch is delivering PoE power.")
+
+	var after api.Port
+
+	decode(t, run(t, env, "ports", "get", "Garage Switch", "2", "-o", "json"), &after)
+
+	if after.Up || after.PoEActive || after.PoEWatts != 0 || after.PoEMode != api.PoEOff {
+		t.Errorf("the port still looks powered after PoE off: %+v", after)
+	}
 }

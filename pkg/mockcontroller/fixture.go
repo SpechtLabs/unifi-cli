@@ -266,8 +266,12 @@ func (site *site) finalize() {
 		}
 	}
 
+	// The fixture is written in a consistent state; this only matters for
+	// what hangs on ports the fixture itself disables.
+	site.reconcile()
+
 	for _, client := range site.clients {
-		if client.online && !client.vpn {
+		if client.active() && !client.vpn {
 			site.baseClients++
 		}
 
@@ -328,7 +332,7 @@ func (site *site) clientTraffic(device *device) counters {
 	var total counters
 
 	for _, client := range site.clients {
-		if !client.online || client.uplinkMAC() != device.mac {
+		if !client.active() || client.uplinkMAC() != device.mac {
 			continue
 		}
 
