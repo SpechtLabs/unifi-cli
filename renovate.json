@@ -5,12 +5,16 @@
     ":semanticCommits"
   ],
   "timezone": "Europe/Berlin",
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "Dependency Dashboard",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard"
+  },
   "prHourlyLimit": 2,
   "prConcurrentLimit": 8,
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "conflicted",
   "rangeStrategy": "bump",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
   "labels": [
@@ -21,7 +25,8 @@
     "labels": [
       "dependencies",
       "security"
-    ]
+    ],
+    "minimumReleaseAge": null
   },
   "postUpdateOptions": [
     "gomodTidy",
@@ -94,15 +99,7 @@
       "platformAutomerge": true
     },
     {
-      "description": "Keep major updates explicit.",
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "automerge": false,
-      "dependencyDashboardApproval": true
-    },
-    {
-      "description": "Group GitHub Actions updates together.",
+      "description": "Group GitHub Actions updates together. Majors fall under the major rule at the end of this list.",
       "matchManagers": [
         "github-actions"
       ],
@@ -110,8 +107,7 @@
       "groupSlug": "github-actions",
       "automerge": true,
       "automergeType": "pr",
-      "platformAutomerge": true,
-      "dependencyDashboardApproval": false
+      "platformAutomerge": true
     },
     {
       "description": "Do not manage npm as a separate mise tool; Node provides npm.",
@@ -148,13 +144,14 @@
       "dependencyDashboardApproval": false
     },
     {
-      "description": "Group docs site dependencies together.",
+      "description": "Group docs site dependencies together. No automerge: a theme update can change every URL of the site and still build green.",
       "matchFileNames": [
         "docs/package.json",
         "docs/bun.lock"
       ],
       "groupName": "docs dependencies",
-      "groupSlug": "docs-dependencies"
+      "groupSlug": "docs-dependencies",
+      "automerge": false
     },
     {
       "description": "golangci-lint is pinned in .mise.toml and .custom-gcl.yml; the two must never disagree.",
@@ -186,6 +183,57 @@
         "docs/**"
       ],
       "semanticCommitType": "chore"
+    },
+    {
+      "description": "The real-controller stack of docker-compose.yaml is a manual development aid, started only for contract checks: bump its images together, by hand, after re-checking the mock against the new controller (see hack/real-controller/README.md).",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "groupName": "real controller stack",
+      "groupSlug": "real-controller-stack",
+      "automerge": false
+    },
+    {
+      "description": "The linuxserver UniFi image documents MongoDB 3.6 through 8.0 as supported; stay on 8.0.x until that changes.",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "matchPackageNames": [
+        "mongo"
+      ],
+      "allowedVersions": "/^8\\.0(\\.\\d+)?$/"
+    },
+    {
+      "description": "pflag 1.1.0 prints every boolean flag as --flag[=true|false] in help output, with no way to turn it off, which changes every help page and the generated CLI reference. Hold it until that is configurable or the help template is ours.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "github.com/spf13/pflag"
+      ],
+      "allowedVersions": "<1.1.0"
+    },
+    {
+      "description": "TypeScript 7 breaks the docs build (@vue/compiler-sfc cannot resolve types without the JS compiler API), and @vuepress/plugin-markdown-chart supports mermaid ^11 only.",
+      "matchFileNames": [
+        "docs/package.json"
+      ],
+      "matchPackageNames": [
+        "typescript",
+        "mermaid"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Keep major updates explicit: no PR until it is approved on the dependency dashboard, and never automerged. This rule is last so that no group rule overrides it.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "dependencyDashboardApproval": true
     }
   ]
 }

@@ -1,5 +1,7 @@
 name: Documentation
 
+# Builds the documentation website and deploys it. Pull requests are checked
+# by the docs job in checks.yaml; this workflow only runs where it can deploy.
 on:
   workflow_dispatch:
   push:
@@ -7,73 +9,42 @@ on:
       - main
     paths:
       - docs/**
-      - .markdownlint-cli2.yaml
       - .mise.toml
       - .github/workflows/docs-website.yaml
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches:
-      - main
-    paths:
-      - docs/**
-      - .markdownlint-cli2.yaml
-      - .mise.toml
-      - .github/workflows/docs-website.yaml
-
-# Each job installs only the tools it needs with mise-action's install_args.
-# Without this, `mise run` would install every tool in .mise.toml first.
-env:
-  MISE_TASK_RUN_AUTO_INSTALL: "false"
 
 permissions:
   contents: read
 
+# One deployment at a time, in the order of the pushes. A run in flight is
+# never cancelled; of the runs waiting behind it GitHub keeps the newest.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
-  md:
-    name: Markdown
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      # markdownlint-cli2 is an npm package, and mise installs it with the
-      # node .mise.toml pins, so node comes first.
-      - name: Set up mise
-        uses: jdx/mise-action@v4
-        with:
-          install_args: node markdownlint-cli2
-
-      - name: Lint Markdown
-        run: mise run lint:md
-
   build:
     name: Build (Docs)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Only bun, not every tool in .mise.toml.
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Set up mise
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           install_args: bun
 
       - name: Build
         run: mise run docs:build
         env:
-          # docs-kit renders releases and contributors from the GitHub API
-          # at build time.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Authenticates the build-time GitHub API calls of the home page.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload Artifacts
-        # Only the deploy job consumes this, and it runs on push and dispatch.
-        # Skipping the upload on PRs avoids spending Actions artifact storage
-        # on builds that never deploy.
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: docs
@@ -83,10 +54,9 @@ jobs:
   deploy-static-pages:
     name: Deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs:
       - build
-      - md
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     permissions:
       id-token: write
       pages: write

@@ -28,18 +28,48 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Without a key the suite skips every test, so do not spend ten minutes
+      # pulling and starting a controller for it.
+      - name: Check for an API key
+        id: key
+        run: |
+          if [ -n "${UNIFI_CONTRACT_API_KEY}" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::UNIFI_CONTRACT_API_KEY is not set, so the contract suite did not run."
+          fi
+
       - name: Checkout repository
+        if: steps.key.outputs.present == 'true'
         uses: actions/checkout@v7
 
       - name: Set up mise
-        uses: jdx/mise-action@v4
+        if: steps.key.outputs.present == 'true'
+        uses: jdx/mise-action@v5
+        with:
+          install_args: go
+
+      # Restored, never saved: the unit-test job on main keeps this cache
+      # current, and the dependencies it holds are the same.
+      - name: Restore Go modules and build output
+        if: steps.key.outputs.present == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-test-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Start the controller
+        if: steps.key.outputs.present == 'true'
         run: docker compose --profile real up -d
 
       # A controller takes a few minutes to initialize its database on first
       # start. Its certificate is self-signed, hence --insecure.
       - name: Wait for the controller
+        if: steps.key.outputs.present == 'true'
         run: |
           for attempt in $(seq 1 60); do
             if curl --silent --fail --insecure --max-time 5 "${UNIFI_CONTRACT_URL}/status" > /dev/null; then
@@ -52,12 +82,15 @@ jobs:
           exit 1
 
       - name: Run the contract suite
+        if: steps.key.outputs.present == 'true'
         run: mise run test:contract
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Show controller logs
-        if: failure()
+        if: failure() && steps.key.outputs.present == 'true'
         run: docker compose --profile real logs --no-color --tail 300
 
       - name: Stop the controller
-        if: always()
+        if: always() && steps.key.outputs.present == 'true'
         run: docker compose --profile real down --volumes --remove-orphans

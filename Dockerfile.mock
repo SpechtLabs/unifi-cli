@@ -7,7 +7,13 @@
 #   docker run --rm -p 8443:8443 unifi-mock --deterministic
 
 # Keep the Go version in lockstep with .mise.toml and go.mod.
-FROM golang:1.27.4-alpine AS build
+#
+# The build stage runs on the builder's own architecture and cross-compiles
+# for the target, so a multi-platform build never compiles under emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build
+
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /src
 
@@ -20,7 +26,7 @@ COPY cmd/unifi-mock ./cmd/unifi-mock
 # them and the build cache between builds.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/unifi-mock ./cmd/unifi-mock
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-$(go env GOARCH)} go build -trimpath -ldflags="-s -w" -o /out/unifi-mock ./cmd/unifi-mock
 
 # Static, shell-less and non-root (UID 65532).
 FROM gcr.io/distroless/static-debian12:nonroot

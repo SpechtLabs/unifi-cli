@@ -251,6 +251,21 @@ linters:
         text: "^contextpropagation:"
         path: ^pkg/credential/env/
 
+      # The no-op cache remembers nothing and does no I/O, so there is
+      # nothing for its context to cancel or trace.
+      - linters:
+          - golint-sl
+        text: "^contextpropagation:"
+        path: ^pkg/cache/nocache/
+
+      # lazyHandler implements slog.Handler, like RedactingHandler: Handle
+      # has to return a plain error, and WithAttrs and WithGroup are the
+      # interface's method names, not functional options.
+      - linters:
+          - golint-sl
+        text: "^(humaneerror|optionspattern):"
+        path: ^internal/app/lazylog\.go
+
       # The config file and theme definitions are YAML first. Their nested
       # structs carry `omitempty` on the JSON tag so that the generated JSON
       # schema marks them optional, and JSON output keeps printing them as

@@ -11,11 +11,9 @@ on:
         required: true
         type: string
 
+# Nothing gets a write token by default; each job below asks for what it needs.
 permissions:
-  contents: write
-  issues: write
-  id-token: write
-  pull-requests: write
+  contents: read
 
 # Never cancel a release half-way: that can leave a tag published with no
 # artifacts. Pushes key on the SHA so each commit gets its own run; repairs key
@@ -25,61 +23,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
-    name: Quality Validations
-    runs-on: ubuntu-latest
+  # The gate, and the only place a commit on main is checked: lint, unit
+  # tests, the e2e suite and a GoReleaser snapshot, all of them on every push,
+  # whatever it changed. release-please and GoReleaser need it, so nothing is
+  # released or published from a commit whose checks failed.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yaml
+    permissions:
+      contents: read
+      pull-requests: read
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up mise
-        uses: jdx/mise-action@v4
-
-      - name: Check formatting
-        run: mise run fmt:check
-
-      - name: Restore custom-gcl cache
-        uses: actions/cache@v6
-        with:
-          path: custom-gcl
-          key: custom-gcl-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.custom-gcl.yml', '.mise.toml') }}
-
-      - name: Lint
-        run: mise run lint
-
-  test:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up mise
-        uses: jdx/mise-action@v4
-
-      - name: Run tests
-        run: mise run test
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage.txt
-          fail_ci_if_error: false
-
+  # No status function in `if`, so this also requires the checks to succeed.
   release-please:
     name: Release Please
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs:
-      - test
-      - validate
+      - checks
     if: github.event_name == 'push'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
 
     steps:
+      # GitHub does not start workflows for what GITHUB_TOKEN does, so a
+      # release pull request it opens gets no checks, and the main ruleset
+      # then refuses to merge it. RELEASE_PLEASE_TOKEN, a fine-grained
+      # personal access token with read and write access to this repository's
+      # contents, pull requests and issues, makes it an ordinary pull request
+      # whose checks run. Without the secret, release-please falls back to
+      # GITHUB_TOKEN.
       - uses: googleapis/release-please-action@v5
         id: release-please
         with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
 
@@ -90,15 +71,18 @@ jobs:
   goreleaser:
     name: GoReleaser Build & Publish
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs:
       - release-please
-      - test
-      - validate
+      - checks
+    permissions:
+      contents: write
+      id-token: write
 
+    # always(), because release-please is skipped on a repair.
     if: >-
       always() &&
-      needs.test.result == 'success' &&
-      needs.validate.result == 'success' &&
+      needs.checks.result == 'success' &&
       (
         (github.event_name == 'push' && needs.release-please.outputs.release_created == 'true') ||
         github.event_name == 'workflow_dispatch'
@@ -124,9 +108,33 @@ jobs:
       # Go and GoReleaser at the versions pinned in .mise.toml, the same ones
       # the snapshot build in build.yaml ran with.
       - name: Set up mise
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           install_args: go goreleaser
+
+      # The checks of this run covered github.sha. A tag can point elsewhere:
+      # a repair publishes an older tag, and when two pushes land close
+      # together the later run can be the one that creates the release for the
+      # earlier commit. In both cases the tagged tree is tested here before
+      # anything is published from it.
+      - name: Compare the tag with the commit this run checked
+        id: tag
+        env:
+          CHECKED: ${{ github.sha }}
+        run: |
+          tagged="$(git rev-parse HEAD)"
+          if [ "${tagged}" = "${CHECKED}" ]; then
+            echo "checked=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "checked=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The tag is at ${tagged}, the checks ran on ${CHECKED}; running the unit tests on the tag."
+          fi
+
+      - name: Test the tagged tree
+        if: steps.tag.outputs.checked != 'true'
+        run: mise run test
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@v4.1.4
@@ -145,6 +153,7 @@ jobs:
   mock-image:
     name: Publish the unifi-mock image
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs:
       - release-please
       - goreleaser

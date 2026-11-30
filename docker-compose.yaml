@@ -26,8 +26,14 @@ services:
     environment:
       UNIFI_MOCK_API_KEY: demo-api-key
       UNIFI_MOCK_READONLY_API_KEY: demo-readonly-key
+      # Inside the container the mock listens on every interface, where it
+      # refuses sign-in with built-in credentials. These are the public demo
+      # values, chosen here on purpose: the port below is published on
+      # loopback only.
+      UNIFI_MOCK_DEMO_PASSWORD: demo-password
+      UNIFI_MOCK_DEMO_CODE: "123456"
     ports:
-      - "8443:8443"
+      - "127.0.0.1:8443:8443"
     read_only: true
     cap_drop:
       - ALL
@@ -66,7 +72,7 @@ services:
 
   real-controller:
     profiles: ["real"]
-    image: lscr.io/linuxserver/unifi-network-application:10.0.162
+    image: lscr.io/linuxserver/unifi-network-application:10.6.109
     depends_on:
       real-controller-db:
         condition: service_healthy

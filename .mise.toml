@@ -10,7 +10,11 @@ go = "1.27.4"
 # groups the two into one PR.
 golangci-lint = "2.15.0"
 yamllint = "1.38.0"
-node = "24.21.0"
+actionlint = "1.7.12"
+# actionlint runs shellcheck on every `run:` script when it is on PATH, and
+# silently skips them when it is not.
+shellcheck = "0.11.0"
+node = "26.13.1"
 markdownlint-cli2 = "0.24.2"
 
 # Pre-commit for Git hooks
@@ -79,6 +83,25 @@ run = "markdownlint-cli2"
 description = "Lint every YAML file with yamllint"
 run = "yamllint --strict ."
 
+[tasks."lint:json"]
+description = "Check that every tracked JSON file parses"
+# Golden files under testdata/ keep whatever bytes a test expects.
+run = '''
+git ls-files -z -- '*.json' ':!:**/testdata/**' | xargs -0 node -e '
+for (const file of process.argv.slice(1)) {
+  try {
+    JSON.parse(require("fs").readFileSync(file, "utf8"));
+  } catch (error) {
+    console.error(`${file}: ${error.message}`);
+    process.exitCode = 1;
+  }
+}'
+'''
+
+[tasks."lint:actions"]
+description = "Lint the GitHub Actions workflows with actionlint and shellcheck"
+run = "actionlint"
+
 # --- tests -------------------------------------------------------------------
 
 # The e2e and contract suites are guarded by build tags, so ./... skips them.
@@ -110,11 +133,14 @@ run = """
 set -uo pipefail
 
 # Always tear the stack down, and exit with the suite's status. On failure the
-# mock controller's log goes to stderr first, because the teardown removes it.
+# mock controller's log is saved to e2e-logs/ first, because the teardown
+# removes it; CI uploads that directory.
 cleanup() {
   status=$?
   if [ "$status" -ne 0 ]; then
-    docker compose logs --no-color --tail 200 unifi-mock >&2 || true
+    mkdir -p e2e-logs
+    docker compose logs --no-color unifi-mock > e2e-logs/unifi-mock.log 2>&1 || true
+    tail -n 200 e2e-logs/unifi-mock.log >&2
   fi
   docker compose down --volumes --remove-orphans
   exit "$status"
@@ -137,16 +163,31 @@ UNIFI_CREDENTIAL_STORE=file \
 # --- generated files ---------------------------------------------------------
 
 [tasks.schema]
-description = "Regenerate the JSON schemas under api/schema/"
+description = "Regenerate the JSON schemas under api/schema/ and their copies on the documentation website"
 run = [
   "mkdir -p api/schema",
   "go run ./cmd/unifi config schema config > api/schema/config.schema.json",
   "go run ./cmd/unifi config schema theme > api/schema/theme.schema.json",
+  # The documentation website serves the same files for editors to load.
+  "cp api/schema/config.schema.json api/schema/theme.schema.json docs/.vuepress/public/schema/",
 ]
 
 [tasks."docs:reference"]
 description = "Regenerate the CLI reference pages under docs/reference/cli/"
 run = "go run ./cmd/unifi docs generate --dir docs/reference/cli"
+
+[tasks."generated:check"]
+description = "Fail when the JSON schemas, the CLI reference or the list of documentation pages are out of date"
+depends = ["schema", "docs:reference", "docs:routes"]
+run = """
+changed="$(git status --porcelain -- api/schema docs/.vuepress/public/schema docs/reference/cli docs/.routes.txt)"
+if [ -n "$changed" ]; then
+  echo "Generated files are out of date. Run 'mise run schema', 'mise run docs:reference' and 'mise run docs:routes', and commit the result:" >&2
+  echo "$changed" >&2
+  git --no-pager diff -- api/schema docs/.vuepress/public/schema docs/reference/cli docs/.routes.txt >&2
+  exit 1
+fi
+"""
 
 [tasks."docs:casts"]
 description = "Re-record the terminal casts of the documentation website against the mock controller"
@@ -182,10 +223,48 @@ dir = "docs"
 run = "bun run dev"
 
 [tasks."docs:build"]
-description = "Build the documentation website into docs/.vuepress/dist"
+description = "Build the documentation website into docs/.vuepress/dist; fails if the build rewrites a source file"
 depends = ["docs:install"]
-dir = "docs"
-run = "bun run build"
+# When these run in the same invocation, build what they generated.
+wait_for = ["schema", "docs:reference"]
+# The theme can rewrite the Markdown sources during a build (it added
+# permalinks to every page's front matter once, which moved every URL). A
+# build has to leave the sources as it found them.
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+
+state() { git status --porcelain -- docs; git diff -- docs | git hash-object --stdin; }
+
+before="$(state)"
+(cd docs && bun run build)
+after="$(state)"
+
+if [ "$before" != "$after" ]; then
+  echo "The docs build changed files under docs/. Sources before and after:" >&2
+  diff <(echo "$before") <(echo "$after") >&2 || true
+  exit 1
+fi
+"""
+
+[tasks."docs:routes"]
+description = "Regenerate docs/.routes.txt, the list of pages the documentation website serves"
+depends = ["docs:build"]
+run = "./hack/docs-routes.sh > docs/.routes.txt"
+
+[tasks."docs:check"]
+description = "Build the documentation website and fail if its pages moved away from docs/.routes.txt"
+depends = ["docs:build"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! diff -u docs/.routes.txt <(./hack/docs-routes.sh); then
+  echo "The built pages differ from docs/.routes.txt (see the diff above)." >&2
+  echo "If the change is intended, run 'mise run docs:routes' and commit the result." >&2
+  exit 1
+fi
+"""
 
 # --- release -----------------------------------------------------------------
 
@@ -201,4 +280,14 @@ run = "goreleaser release --snapshot --clean --skip=sign,publish"
 
 [tasks.check]
 description = "Run everything CI runs on a pull request, except the e2e suite"
-depends = ["fmt:check", "lint", "lint:md", "lint:yaml", "test", "build"]
+depends = [
+  "fmt:check",
+  "lint",
+  "lint:md",
+  "lint:yaml",
+  "lint:json",
+  "lint:actions",
+  "generated:check",
+  "test",
+  "build",
+]

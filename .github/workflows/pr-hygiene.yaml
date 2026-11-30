@@ -1,13 +1,12 @@
 name: GitHub Pull Request Hygiene
 
+# pull_request_target, and only that: it runs once per event, with a token
+# that can label and comment on pull requests from forks too. That is safe
+# here because neither job checks out or runs anything from the pull request:
+# both only read its title and file list through the API, and the labeler
+# reads its configuration from the base branch. Never add a checkout of the
+# pull request's head to this workflow.
 on:
-  pull_request:
-    types:
-      - opened
-      - reopened
-      - edited
-      - synchronize
-
   pull_request_target:
     types:
       - opened
@@ -15,21 +14,27 @@ on:
       - edited
       - synchronize
 
+permissions: {}
+
+# A new event for the same pull request supersedes the run in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   pr_title:
     name: "Validate PR Title"
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     permissions:
-      statuses: write
       pull-requests: write
-      contents: read
 
     steps:
       - uses: amannn/action-semantic-pull-request@v6
         id: lint_pr_title
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - uses: marocchino/sticky-pull-request-comment@v3.0.5
         # When the previous step fails, the workflow would stop. This condition
@@ -55,9 +60,12 @@ jobs:
           header: pr-title-lint-error
           delete: true
 
+  # An edited title or description changes no files, so the labels stay.
   labeler:
     name: "Add Labels to PR"
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     permissions:
       contents: read
@@ -70,8 +78,15 @@ jobs:
           sync-labels: true
           dot: true
 
+      # Through the environment, never interpolated into the script: label
+      # names are text that people choose.
       - shell: bash
         name: Write step-summary
+        env:
+          ALL_LABELS: ${{ steps.labeler.outputs.all-labels }}
+          NEW_LABELS: ${{ steps.labeler.outputs.new-labels }}
         run: |
-          echo "All Labels: ${{ steps.labeler.outputs.all-labels }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "New Labels for this iteration: ${{ steps.labeler.outputs.new-labels }}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "All Labels: ${ALL_LABELS}"
+            echo "New Labels for this iteration: ${NEW_LABELS}"
+          } >> "$GITHUB_STEP_SUMMARY"
