@@ -36,10 +36,6 @@
           {
             "context": "CI passed",
             "integration_id": 15368
-          },
-          {
-            "context": "Validate PR Title",
-            "integration_id": 15368
           }
         ]
       }

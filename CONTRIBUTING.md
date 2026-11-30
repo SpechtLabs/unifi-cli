@@ -215,8 +215,9 @@ One job, "CI passed", sums the others up.
 It's the check a branch protection rule requires, so a skipped job never blocks a merge and a failed one always does.
 Each Go job keeps its own module and build cache, keyed by the dependency set.
 
-`.github/rulesets/` holds the branch protection for `main` as files: changes arrive through squash-merged pull requests, "CI passed" and the pull request title check are required, history is linear, commits are signed, and force pushes and deletion are off.
+`.github/rulesets/` holds the branch protection for `main` as files: changes arrive through squash-merged pull requests, "CI passed" is required, history is linear, commits are signed, and force pushes and deletion are off.
 Read them as the intended protection; the rulesets take effect when they're imported in the repository's settings.
+The pull request title check runs on every pull request but isn't required: release-please opens its release pull requests with `GITHUB_TOKEN` unless `RELEASE_PLEASE_TOKEN` is set, and GitHub starts no `pull_request_target` workflow for those, so a required title check would never report on them.
 
 ## Dependency updates
 
