@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -47,14 +48,43 @@ func TestRunServesUntilCanceled(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			address := freeAddress(t)
-			flags := append([]string{"--listen", address, "--deterministic"}, tc.flags...)
-			ctx, cancel := context.WithCancel(t.Context())
-			finished := make(chan error, 1)
+			// Another process can take the port between freeAddress and
+			// the server's own listen, so a start that loses that race is
+			// repeated on a fresh port.
+			const attempts = 5
 
-			var logs bytes.Buffer
+			var (
+				flags    []string
+				cancel   context.CancelFunc
+				finished chan error
+				logs     *lockedBuffer
+			)
 
-			go func() { finished <- run(ctx, flags, &logs) }()
+			for attempt := 1; ; attempt++ {
+				flags = append([]string{"--listen", freeAddress(t), "--deterministic"}, tc.flags...)
+				logs = &lockedBuffer{}
+				finished = make(chan error, 1)
+
+				var ctx context.Context
+
+				ctx, cancel = context.WithCancel(t.Context())
+
+				go func() { finished <- run(ctx, flags, logs) }()
+
+				select {
+				case runErr := <-finished:
+					cancel()
+
+					if attempt < attempts && runErr != nil && strings.Contains(runErr.Error(), "address already in use") {
+						continue
+					}
+
+					t.Fatalf("run() returned before it was canceled: %v", runErr)
+				case <-time.After(200 * time.Millisecond):
+				}
+
+				break
+			}
 
 			healthy := false
 			for range 100 {
@@ -412,4 +442,27 @@ func TestHelpNeverPrintsDemoCredentials(t *testing.T) {
 	if parseErr != nil || parsed.demoUser != "secret-user@example.org" || parsed.demoPassword != "env-secret-password" || parsed.demoCode != "918273" {
 		t.Errorf("environment credentials were not read: %+v, %v", parsed, parseErr)
 	}
+}
+
+// lockedBuffer is a bytes.Buffer the server's goroutine and the test can
+// use at the same time.
+type lockedBuffer struct {
+	mutex  sync.Mutex
+	buffer bytes.Buffer
+}
+
+// Write appends to the buffer.
+func (locked *lockedBuffer) Write(data []byte) (int, error) {
+	locked.mutex.Lock()
+	defer locked.mutex.Unlock()
+
+	return locked.buffer.Write(data)
+}
+
+// String returns what was written so far.
+func (locked *lockedBuffer) String() string {
+	locked.mutex.Lock()
+	defer locked.mutex.Unlock()
+
+	return locked.buffer.String()
 }
