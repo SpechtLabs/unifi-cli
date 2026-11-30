@@ -9,7 +9,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	humane "github.com/sierrasoftworks/humane-errors-go"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // KindTheme is the kind of a theme file.

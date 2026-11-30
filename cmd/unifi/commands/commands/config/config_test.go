@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/config"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/testing/clitest"

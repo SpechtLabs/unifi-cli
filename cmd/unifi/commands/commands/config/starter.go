@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
 	appconfig "github.com/spechtlabs/unifi-cli/pkg/config"
