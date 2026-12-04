@@ -22,7 +22,7 @@ pre-commit = "4.7.0"
 
 # End-to-end suite runner. Keep in lockstep with github.com/onsi/ginkgo/v2 in
 # go.mod, or the CLI warns about a version mismatch.
-"go:github.com/onsi/ginkgo/v2/ginkgo" = "2.34.0"
+"go:github.com/onsi/ginkgo/v2/ginkgo" = "2.35.0"
 
 # Release tooling
 goreleaser = "2.20.3"
