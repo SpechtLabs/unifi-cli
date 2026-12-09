@@ -25,7 +25,7 @@ pre-commit = "4.7.0"
 "go:github.com/onsi/ginkgo/v2/ginkgo" = "2.35.0"
 
 # Release tooling
-goreleaser = "2.20.4"
+goreleaser = "2.20.5"
 
 # Documentation website (docs/): VuePress builds under bun.
 bun = "1.4.5"
