@@ -4,7 +4,7 @@
 
 [tools]
 # Keep in lockstep with the go directive in go.mod; Renovate bumps both.
-go = "1.27.4"
+go = "1.27.5"
 
 # Linters. golangci-lint must match the version in .custom-gcl.yml; Renovate
 # groups the two into one PR.
