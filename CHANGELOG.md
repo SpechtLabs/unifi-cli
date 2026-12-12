@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.0...v0.2.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.35.0 ([#27](https://github.com/SpechtLabs/unifi-cli/issues/27)) ([e345a52](https://github.com/SpechtLabs/unifi-cli/commit/e345a52372afb8ee26c3863a766c0e408f1f58de))
+* **deps:** update ginkgo to v2.36.0 ([#38](https://github.com/SpechtLabs/unifi-cli/issues/38)) ([ea09355](https://github.com/SpechtLabs/unifi-cli/commit/ea093557dddd00748fdecabba5604eb11aa50b6d))
+* **deps:** update module charm.land/bubbletea/v2 to v2.3.0 ([#40](https://github.com/SpechtLabs/unifi-cli/issues/40)) ([a363c32](https://github.com/SpechtLabs/unifi-cli/commit/a363c3212940e5db0b6f1bde9ff626d90f951f5b))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#33](https://github.com/SpechtLabs/unifi-cli/issues/33)) ([f08c524](https://github.com/SpechtLabs/unifi-cli/commit/f08c524be2864389889108ed8224fdfc002e0e30))
+
 ## [0.2.0](https://github.com/SpechtLabs/unifi-cli/compare/v0.1.1...v0.2.0) (2026-11-30)
 
 
