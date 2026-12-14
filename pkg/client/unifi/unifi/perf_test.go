@@ -90,36 +90,47 @@ func TestDashboardLoadCost(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			fixture := newFixture(t, mockcontroller.WithLatency(perfLatency))
-			client := fixture.newClient(mockcontroller.DefaultAPIKey, tc.options...)
-
-			fixture.mock.ResetRequests()
-
-			started := time.Now()
-			dashboardLoad(t, client, fixture.site)
-			elapsed := time.Since(started)
-
-			requests := fixture.mock.Requests()
-			if got := fixture.mock.RequestCount(); got != tc.wantRequests {
-				t.Errorf("%d requests, want %d:\n%s", got, tc.wantRequests, strings.Join(slices.Sorted(maps.Keys(requests)), "\n"))
-			}
-
-			if repeated := duplicates(requests); len(repeated) > 0 && tc.wantRequests <= 10 {
-				t.Errorf("requests sent more than once: %v", repeated)
-			}
-
 			// Shared CI machines under the race detector add tens of
-			// milliseconds; the request count above is the exact check.
+			// milliseconds; the request count below is the exact check.
 			maxWall := tc.maxWall
 			if os.Getenv("CI") != "" {
 				maxWall *= 3
 			}
 
-			if elapsed > maxWall {
-				t.Errorf("took %s, want at most %s", elapsed.Round(time.Millisecond), maxWall)
+			// A scheduling stall can slow a single run to many times the
+			// ideal wall time. Calls that wait on each other in turn are slow
+			// on every run, so the best of a few attempts still catches them.
+			const attempts = 3
+
+			var elapsed time.Duration
+
+			for attempt := range attempts {
+				fixture := newFixture(t, mockcontroller.WithLatency(perfLatency))
+				client := fixture.newClient(mockcontroller.DefaultAPIKey, tc.options...)
+
+				fixture.mock.ResetRequests()
+
+				started := time.Now()
+				dashboardLoad(t, client, fixture.site)
+				elapsed = time.Since(started)
+
+				requests := fixture.mock.Requests()
+				if got := fixture.mock.RequestCount(); got != tc.wantRequests {
+					t.Errorf("%d requests, want %d:\n%s", got, tc.wantRequests, strings.Join(slices.Sorted(maps.Keys(requests)), "\n"))
+				}
+
+				if repeated := duplicates(requests); len(repeated) > 0 && tc.wantRequests <= 10 {
+					t.Errorf("requests sent more than once: %v", repeated)
+				}
+
+				t.Logf("attempt %d: %d requests in %s", attempt+1, fixture.mock.RequestCount(), elapsed.Round(time.Millisecond))
+
+				if elapsed <= maxWall {
+					return
+				}
 			}
 
-			t.Logf("%d requests in %s", fixture.mock.RequestCount(), elapsed.Round(time.Millisecond))
+			t.Errorf("took %s on the last of %d attempts, want at most %s", elapsed.Round(time.Millisecond), attempts, maxWall)
 		})
 	}
 }
