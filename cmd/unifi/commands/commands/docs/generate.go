@@ -93,6 +93,7 @@ func runGenerate(cmd *cobra.Command, cfg *generateConfig) error {
 
 	rendered := pages(cmd.Root())
 
+	//nolint:gosec // G301: the pages are public documentation that the website build and other users must read
 	if mkdirErr := os.MkdirAll(cfg.dir, dirMode); mkdirErr != nil {
 		return humane.Wrap(mkdirErr, fmt.Sprintf("The directory %q could not be created.", cfg.dir),
 			"Check that the parent directory exists and is writable.",
@@ -104,6 +105,7 @@ func runGenerate(cmd *cobra.Command, cfg *generateConfig) error {
 	for _, rendering := range rendered {
 		path := filepath.Join(cfg.dir, rendering.file)
 
+		//nolint:gosec // G306: the pages are public documentation that the website build and other users must read
 		if writeErr := os.WriteFile(path, []byte(rendering.content), fileMode); writeErr != nil {
 			return humane.Wrap(writeErr, fmt.Sprintf("The page %q could not be written.", path),
 				"Check that the directory is writable and the disk is not full.")

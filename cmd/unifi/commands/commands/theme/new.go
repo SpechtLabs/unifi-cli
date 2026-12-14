@@ -139,6 +139,7 @@ func checkName(name string) humane.Error {
 func writeTheme(path string, content string) humane.Error {
 	directory := filepath.Dir(path)
 
+	//nolint:gosec // G301: themes hold no secrets, and a readable directory keeps dotfiles shareable
 	if mkdirErr := os.MkdirAll(directory, themesDirPermissions); mkdirErr != nil {
 		return humane.Wrap(mkdirErr, fmt.Sprintf("The themes directory %q could not be created.", directory),
 			"Check the permissions of the parent directory.")
