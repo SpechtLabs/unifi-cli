@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.1](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.0...v0.2.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.35.0 ([#27](https://github.com/SpechtLabs/unifi-cli/issues/27)) ([e345a52](https://github.com/SpechtLabs/unifi-cli/commit/e345a52372afb8ee26c3863a766c0e408f1f58de))
+* **deps:** update ginkgo to v2.36.0 ([#38](https://github.com/SpechtLabs/unifi-cli/issues/38)) ([ea09355](https://github.com/SpechtLabs/unifi-cli/commit/ea093557dddd00748fdecabba5604eb11aa50b6d))
+* **deps:** update ginkgo to v2.37.0 ([#45](https://github.com/SpechtLabs/unifi-cli/issues/45)) ([ab760d7](https://github.com/SpechtLabs/unifi-cli/commit/ab760d7ec2cde191979aec475d7259ad7f8c0c4e))
+* **deps:** update ginkgo to v2.38.0 ([#49](https://github.com/SpechtLabs/unifi-cli/issues/49)) ([9ffce84](https://github.com/SpechtLabs/unifi-cli/commit/9ffce84455781c8e8d11c7a653fc14f5a4b98524))
+* **deps:** update go modules to v1.48.0 ([#14](https://github.com/SpechtLabs/unifi-cli/issues/14)) ([defd1a9](https://github.com/SpechtLabs/unifi-cli/commit/defd1a9f733f0b50d1f5ce1e89ff04b2e8fb0a23))
+* **deps:** update module charm.land/bubbletea/v2 to v2.3.0 ([#40](https://github.com/SpechtLabs/unifi-cli/issues/40)) ([a363c32](https://github.com/SpechtLabs/unifi-cli/commit/a363c3212940e5db0b6f1bde9ff626d90f951f5b))
+* **deps:** update module charm.land/bubbletea/v2 to v2.4.1 ([#50](https://github.com/SpechtLabs/unifi-cli/issues/50)) ([b8a1f8a](https://github.com/SpechtLabs/unifi-cli/commit/b8a1f8a4bcd81d08880c78445ff9a1ed180ba51c))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.1 ([#47](https://github.com/SpechtLabs/unifi-cli/issues/47)) ([9e88f08](https://github.com/SpechtLabs/unifi-cli/commit/9e88f08f977f60f7833057b5938c774c92a79e61))
+* **deps:** update module github.com/onsi/gomega to v1.45.0 ([#39](https://github.com/SpechtLabs/unifi-cli/issues/39)) ([c6f36e9](https://github.com/SpechtLabs/unifi-cli/commit/c6f36e9d28c28f3bef61ba7cdec9294f667a78d7))
+* **deps:** update module github.com/onsi/gomega to v1.45.1 ([#48](https://github.com/SpechtLabs/unifi-cli/issues/48)) ([af15d8d](https://github.com/SpechtLabs/unifi-cli/commit/af15d8d42c75ed8cbacee88467e89b8e634e185a))
+* **deps:** update module github.com/zalando/go-keyring to v0.2.9 ([#46](https://github.com/SpechtLabs/unifi-cli/issues/46)) ([1dd85da](https://github.com/SpechtLabs/unifi-cli/commit/1dd85da503162eb59a78bc6325c0850296e326d8))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#33](https://github.com/SpechtLabs/unifi-cli/issues/33)) ([f08c524](https://github.com/SpechtLabs/unifi-cli/commit/f08c524be2864389889108ed8224fdfc002e0e30))
+* **deps:** update module golang.org/x/term to v0.49.0 ([#43](https://github.com/SpechtLabs/unifi-cli/issues/43)) ([2f204c3](https://github.com/SpechtLabs/unifi-cli/commit/2f204c3b74b815eac333f5fb7003c9ab4df7ea9b))
+
 ## [0.2.0](https://github.com/SpechtLabs/unifi-cli/compare/v0.1.1...v0.2.0) (2026-11-30)
 
 
