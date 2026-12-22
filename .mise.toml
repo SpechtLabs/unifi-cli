@@ -28,7 +28,7 @@ pre-commit = "4.7.0"
 goreleaser = "2.20.6"
 
 # Documentation website (docs/): VuePress builds under bun.
-bun = "1.4.5"
+bun = "1.5.0"
 
 [vars]
 ldflags = "-X main.Version=$(git describe --tags --always --dirty 2>/dev/null || echo dev) -X main.Commit=$(git rev-parse --verify --quiet HEAD 2>/dev/null || echo none) -X main.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
