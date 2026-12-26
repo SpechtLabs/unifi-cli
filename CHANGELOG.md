@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.1...v0.2.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.40.2 ([#64](https://github.com/SpechtLabs/unifi-cli/issues/64)) ([6c69cd2](https://github.com/SpechtLabs/unifi-cli/commit/6c69cd21a388e95b262f9782b6874adbe77413c4))
+
 ## [0.2.1](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.0...v0.2.1) (2026-12-26)
 
 
