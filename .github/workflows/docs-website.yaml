@@ -44,6 +44,11 @@ jobs:
           # Authenticates the build-time GitHub API calls of the home page.
           GITHUB_TOKEN: ${{ github.token }}
 
+      # Renovate merges updates of the docs by itself, and a build that
+      # succeeds can still show visitors a blank page.
+      - name: Open every page in Chrome
+        run: mise run docs:pages
+
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:

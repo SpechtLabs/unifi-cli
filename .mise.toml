@@ -247,6 +247,11 @@ if [ "$before" != "$after" ]; then
 fi
 """
 
+[tasks."docs:pages"]
+description = "Open every built documentation page in Chrome and fail on script errors (CHROME= sets the path)"
+dir = "docs"
+run = "bun check-pages.ts"
+
 [tasks."docs:routes"]
 description = "Regenerate docs/.routes.txt, the list of pages the documentation website serves"
 depends = ["docs:build"]
