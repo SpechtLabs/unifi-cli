@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.2](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.1...v0.2.2) (2026-12-31)
+
+
+### Features
+
+* **resources:** add Device, ContentFilter and QoSRule kinds ([#73](https://github.com/SpechtLabs/unifi-cli/issues/73)) ([c2c174e](https://github.com/SpechtLabs/unifi-cli/commit/c2c174e8e09fd28d2ef4727427a265469bce12c3))
+
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.40.2 ([#64](https://github.com/SpechtLabs/unifi-cli/issues/64)) ([6c69cd2](https://github.com/SpechtLabs/unifi-cli/commit/6c69cd21a388e95b262f9782b6874adbe77413c4))
+* **deps:** update ginkgo to v2.40.3 ([#67](https://github.com/SpechtLabs/unifi-cli/issues/67)) ([60765ac](https://github.com/SpechtLabs/unifi-cli/commit/60765acae6754cfabc1a66ad9ec56092ebddcf3b))
+* **deps:** update ginkgo to v2.40.4 ([#72](https://github.com/SpechtLabs/unifi-cli/issues/72)) ([d7e192b](https://github.com/SpechtLabs/unifi-cli/commit/d7e192b0c709c51bbfff152f5486be8003c7cc05))
+* **deps:** update module github.com/onsi/gomega to v1.47.5 ([#68](https://github.com/SpechtLabs/unifi-cli/issues/68)) ([912323d](https://github.com/SpechtLabs/unifi-cli/commit/912323d5a2564761498e74f3432b3be343a8a839))
+* **deps:** update module github.com/onsi/gomega to v1.47.6 ([#74](https://github.com/SpechtLabs/unifi-cli/issues/74)) ([a8675da](https://github.com/SpechtLabs/unifi-cli/commit/a8675dacee98a326bd53e80c029e6a0f82d81b8d))
+* **docs:** keep one copy of vue-router ([#69](https://github.com/SpechtLabs/unifi-cli/issues/69)) ([4f352ef](https://github.com/SpechtLabs/unifi-cli/commit/4f352efbd9b2fd66b011afb861d9d88a63e6096f))
+
 ## [0.2.1](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.0...v0.2.1) (2026-12-26)
 
 
