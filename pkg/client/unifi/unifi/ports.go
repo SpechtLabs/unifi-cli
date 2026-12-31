@@ -20,6 +20,8 @@ const (
 	forwardAll      = "all"
 	forwardDisabled = "disabled"
 	disabledProfile = "Disabled"
+
+	fieldPortOverrides = "port_overrides"
 )
 
 // isMissing reports whether a request failed because the endpoint or object
@@ -58,7 +60,7 @@ func (client *Client) SetPort(ctx context.Context, site api.Site, device api.Dev
 	}
 
 	path := legacyPath(site) + "/rest/device/" + url.PathEscape(wire.ID)
-	if _, putErr := client.legacy(ctx, http.MethodPut, path, document{"port_overrides": overrides}); putErr != nil {
+	if _, putErr := client.legacy(ctx, http.MethodPut, path, document{fieldPortOverrides: overrides}); putErr != nil {
 		return humane.Wrap(putErr, fmt.Sprintf("Port %d of device %q cannot be updated.", portIdx, device.Name),
 			"Check that the API key belongs to an administrator with write access.",
 			"Run `unifi ports get <device>` to check the device is online and the port exists.")

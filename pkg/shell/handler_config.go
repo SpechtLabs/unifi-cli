@@ -601,7 +601,7 @@ func (shell *Shell) enterObject(ctx context.Context, kindName, name string) outc
 		return outcome{blocks: []Block{guide("Changes in this mode are staged. `diff` shows them; only `commit` applies them.")}}
 	}
 
-	if descriptor.Singleton {
+	if descriptor.Fixed() {
 		return failed(humane.New(fmt.Sprintf("There is no %s %q, and %s cannot be created.", descriptor.Singular, name, descriptor.HumanPlural()),
 			fmt.Sprintf("List them with `do show running-config %s`.", descriptor.Kind)))
 	}
@@ -831,7 +831,7 @@ func (shell *Shell) deleteObject(ctx context.Context, kindName, name string) out
 		return failed(descriptorErr)
 	}
 
-	if descriptor.Singleton {
+	if descriptor.Fixed() {
 		return failed(humane.New(fmt.Sprintf("%s cannot be deleted, only changed.", capitalize(descriptor.HumanPlural())),
 			fmt.Sprintf("Edit it with `resource %s %s`.", descriptor.Kind, quoteWord(name))))
 	}

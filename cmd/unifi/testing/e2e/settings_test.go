@@ -155,6 +155,31 @@ var _ = Describe("Settings", func() {
 		Expect(cli.run("port-profiles", "get").stdout).NotTo(ContainSubstring(profile))
 	})
 
+	It("manages content filters, served by the internal v2 API", func() {
+		const filter = "E2E content filter"
+
+		cli.run("content-filters", "delete", filter, "--yes")
+		DeferCleanup(func() { cli.run("content-filters", "delete", filter, "--yes") })
+
+		Expect(cli.run("content-filters", "create", filter, "--set", "categories=[ADVERTISEMENT]")).To(succeed())
+		Expect(cli.run("content-filters", "disable", filter, "--yes")).To(succeed())
+		Expect(object(cli, "content-filters", "get", filter).Spec).To(HaveKeyWithValue("enabled", false))
+		Expect(cli.run("content-filters", "delete", filter, "--yes")).To(succeed())
+	})
+
+	It("changes one port of a device and keeps the others", func() {
+		const device = "Office Switch"
+
+		DeferCleanup(func() { cli.run("devices", "set", device, "--unset", "port_overrides.3", "--yes") })
+
+		before := cli.run("ports", "get", device, "--output", "json").stdout
+		Expect(cli.run("devices", "set", device, "--set", "port_overrides.3.name=E2E port", "--dry-run")).To(succeed())
+		Expect(cli.run("ports", "get", device, "--output", "json").stdout).To(Equal(before))
+
+		Expect(cli.run("devices", "set", device, "--set", "port_overrides.3.name=E2E port", "--yes")).To(succeed())
+		Expect(cli.run("ports", "get", device).stdout).To(ContainSubstring("E2E port"))
+	})
+
 	It("manages traffic rules, served by the internal v2 API", func() {
 		const rule = "E2E block gaming at night"
 

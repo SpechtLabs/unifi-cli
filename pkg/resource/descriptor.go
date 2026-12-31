@@ -192,6 +192,41 @@ type Descriptor struct {
 
 	// ReadOnly marks kinds the controller only lets the CLI read.
 	ReadOnly bool
+
+	// UpdateOnly marks kinds whose objects exist outside the configuration,
+	// such as devices: they can be updated, but never created or deleted.
+	// Unlike a Singleton, an object is addressed by its identifier alone.
+	UpdateOnly bool
+
+	// ListPath is the collection objects are read from, when it differs
+	// from the Path they are written to. Empty means Path.
+	ListPath string
+
+	// Configurable lists the only fields that are configuration, for kinds
+	// whose objects are mostly observed state. Everything else is left out
+	// of manifests, and an update sends only the fields that change.
+	Configurable []string
+
+	// KeyedLists maps the fields that hold a list of entries, each with an
+	// identifying field, to that field. Manifests show such a list as a map
+	// from identifier to entry, so that a manifest can state one entry
+	// without repeating, or dropping, the others.
+	KeyedLists map[string]string
+}
+
+// Fixed reports whether the kind's objects can only be updated, never
+// created or deleted.
+func (descriptor Descriptor) Fixed() bool {
+	return descriptor.Singleton || descriptor.UpdateOnly
+}
+
+// ReadPath returns the collection the kind's objects are read from.
+func (descriptor Descriptor) ReadPath() string {
+	if descriptor.ListPath != "" {
+		return descriptor.ListPath
+	}
+
+	return descriptor.Path
 }
 
 // Label returns the words for a value of one of the kind's enumerations, or

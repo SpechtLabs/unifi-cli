@@ -97,8 +97,13 @@ type device struct {
 	speed      int
 	ports      []*port
 	overrides  []object
-	radios     []*radio
-	locating   bool
+
+	// settings holds the configuration written through rest/device, by
+	// field, beyond the name and the ports.
+	settings object
+
+	radios   []*radio
+	locating bool
 
 	// severed reports that the device, although configured and running,
 	// has lost its way to the gateway; see links.go.

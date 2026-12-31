@@ -7,7 +7,7 @@ exit: 1
   Advice:
     • Use one of: networks, wifi, firewall-zones, firewall-policies, acls, dns, traffic-lists,
       vouchers, firewall-groups, port-profiles, port-forwards, routes, internet, vpn-servers,
-      vpn-clients, vpn-site-to-site, radius, ddns, traffic-rules, traffic-routes, known-clients,
-      settings.
+      vpn-clients, vpn-site-to-site, radius, ddns, traffic-rules, traffic-routes, content-filters,
+      traffic-qos, known-clients, devices, settings.
     • A kind is also accepted by its manifest kind, such as WifiBroadcast; `unifi resources get`
       lists both.

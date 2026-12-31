@@ -4,13 +4,13 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Objects:    126
+# Objects:    136
 --- stderr ---
 
 $ unifi apply -f - < (standard output of the export above)
 exit: 0
 --- stdout ---
-Nothing to change: 126 objects unchanged.
+Nothing to change: 136 objects unchanged.
 --- stderr ---
 
 $ unifi export   # first 4 lines of standard output
@@ -19,13 +19,13 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Objects:    126
+# Objects:    136
 --- stderr ---
 
 $ unifi diff -f - < (standard output of the export above)
 exit: 0
 --- stdout ---
-No differences: 126 objects in sync.
+No differences: 136 objects in sync.
 --- stderr ---
 
 $ unifi export   # first 4 lines of standard output
@@ -34,7 +34,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Objects:    126
+# Objects:    136
 --- stderr ---
 
 $ unifi apply -f - --prune --yes -o wide < (standard output of the export above)
@@ -105,6 +105,8 @@ Site Default
   ○ unchanged  TrafficRule "Limit guest bandwidth"
   ○ unchanged  TrafficRoute "Backups over fiber only"
   ○ unchanged  TrafficRoute "Streaming via Privacy VPN"
+  ○ unchanged  ContentFilter "Ad Blocking"
+  ○ unchanged  QoSRule "Prioritize video calls"
   ○ unchanged  KnownClient "02:1e:5d:cc:03:57"
   ○ unchanged  KnownClient "02:20:2c:20:0d:e5"
   ○ unchanged  KnownClient "02:21:08:01:40:66"
@@ -149,6 +151,14 @@ Site Default
   ○ unchanged  KnownClient "02:ee:cc:fe:c0:43"
   ○ unchanged  KnownClient "02:f1:33:6a:55:a6"
   ○ unchanged  KnownClient "02:f3:f5:25:df:2c"
+  ○ unchanged  Device "AP Garden"
+  ○ unchanged  Device "AP Hallway Mesh"
+  ○ unchanged  Device "AP Living Room"
+  ○ unchanged  Device "AP Office"
+  ○ unchanged  Device "Core Switch"
+  ○ unchanged  Device "Dream Machine Pro Max"
+  ○ unchanged  Device "Garage Switch"
+  ○ unchanged  Device "Office Switch"
   ○ unchanged  Setting "auto_speedtest"
   ○ unchanged  Setting "connectivity"
   ○ unchanged  Setting "country"
@@ -168,5 +178,5 @@ Site Default
   ○ unchanged  Setting "teleport"
   ○ unchanged  Setting "usg"
 
-Nothing to change: 126 objects unchanged.
+Nothing to change: 136 objects unchanged.
 --- stderr ---

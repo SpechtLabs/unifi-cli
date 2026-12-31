@@ -422,6 +422,24 @@ func seedDefaultPolicyEngine(site *site) {
 			"target_devices": []any{object{"type": "CLIENT", "client_mac": macFor("nas")}},
 		},
 	)
+
+	site.seed(resource.FamilyV2, "content-filtering", "name",
+		object{
+			"name": "Ad Blocking", "enabled": true, "categories": []any{"ADVERTISEMENT"},
+			"network_ids": []any{site.oid(pathNetworkConf, netDefault), site.oid(pathNetworkConf, netGuest)}, "client_macs": []any{},
+			"allow_list": []any{}, "block_list": []any{}, "safe_search": []any{}, "schedule": object{"mode": "ALWAYS"},
+		},
+	)
+
+	site.seed(resource.FamilyV2, "qos-rules", "name",
+		object{
+			"name": "Prioritize video calls", "enabled": true, "index": 10000, "objective": "PRIORITIZE",
+			"source":         object{"matching_target": "ANY", "port_matching_type": "ANY"},
+			"destination":    object{"matching_target": "APP_CATEGORY", "app_category_ids": []any{3}, "port_matching_type": "ANY"},
+			"schedule":       object{"mode": "ALWAYS"},
+			"download_burst": "OFF", "upload_burst": "OFF",
+		},
+	)
 }
 
 // seedSettings stores the site and controller settings, one object per key.

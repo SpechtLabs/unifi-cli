@@ -214,7 +214,7 @@ func (config *config) parseDraft(edited []byte, current api.Manifest) (map[strin
 			"Leave apiVersion and kind as they are; only metadata.name and the spec can be edited.")
 	}
 
-	if config.descriptor.Singleton && !strings.EqualFold(document.Metadata.Name, current.Metadata.Name) {
+	if config.descriptor.Fixed() && !strings.EqualFold(document.Metadata.Name, current.Metadata.Name) {
 		return nil, humane.New(fmt.Sprintf("%s cannot be renamed.", sentenceStart(resource.Indefinite(config.descriptor.Singular))),
 			fmt.Sprintf("Leave metadata.name as %q.", current.Metadata.Name))
 	}

@@ -2,6 +2,7 @@ package mockcontroller
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -282,8 +283,22 @@ func (application *application) legacyDevice(site *site, device *device) object 
 	application.addLegacyPorts(site, device, rendered)
 	addLegacyRadios(site, device, rendered)
 	application.addLegacyWANs(site, device, rendered)
+	addLegacySettings(device, rendered)
 
 	return rendered
+}
+
+// addLegacySettings adds the device's configuration: the defaults of an
+// adopted device, overridden by what was written to it.
+func addLegacySettings(device *device, rendered object) {
+	if device.state == statePending {
+		return
+	}
+
+	rendered["config_network"] = object{"type": "dhcp", "bonding_enabled": false}
+	rendered["led_override"] = "default"
+
+	maps.Copy(rendered, cloneObject(device.settings))
 }
 
 func (application *application) addLegacyUplink(site *site, device *device, rendered object) {

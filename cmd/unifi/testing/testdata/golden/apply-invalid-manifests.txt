@@ -31,7 +31,7 @@ exit: 1
     • Use one of: Network, WifiBroadcast, FirewallZone, FirewallPolicy, ACLRule, DNSPolicy,
       TrafficMatchingList, Voucher, FirewallGroup, PortProfile, PortForward, StaticRoute, Internet,
       VPNServer, VPNClient, SiteToSiteVPN, RadiusProfile, DynamicDNS, TrafficRule, TrafficRoute,
-      KnownClient, Setting.
+      ContentFilter, QoSRule, KnownClient, Device, Setting.
 
 $ unifi apply -f - << 'EOF'
 apiVersion: network.unifi.specht-labs.de/v1alpha1

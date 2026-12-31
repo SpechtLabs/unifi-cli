@@ -20,6 +20,8 @@ They all share one set of verbs, so this guide explains the verbs once and then 
 | `traffic lists` | Port and IP address matching lists | `TrafficMatchingList` | official |
 | `traffic rules` | Traffic rules of the policy engine | `TrafficRule` | internal |
 | `traffic routes` | Policy-based routes | `TrafficRoute` | internal |
+| `traffic qos` | QoS rules of the policy engine | `QoSRule` | internal |
+| `content-filters` | Blocked categories, sites and ads per network or client | `ContentFilter` | internal |
 | `vouchers` | Hotspot vouchers | `Voucher` | official |
 | `port-profiles` | Switch port profiles | `PortProfile` | internal |
 | `port-forwards` | Port forwarding rules | `PortForward` | internal |
@@ -31,6 +33,7 @@ They all share one set of verbs, so this guide explains the verbs once and then 
 | `radius` | RADIUS profiles | `RadiusProfile` | internal |
 | `ddns` | Dynamic DNS entries | `DynamicDNS` | internal |
 | `known-clients` | Client aliases, fixed IPs and notes | `KnownClient` | internal |
+| `devices set`, `devices edit` | Device IP settings, ports, radios and LEDs | `Device` | internal |
 | `settings` | Controller and site settings | `Setting` | internal |
 
 `unifi resources get` prints this table from the binary, and `--output wide` adds the API path of each kind.

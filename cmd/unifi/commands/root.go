@@ -12,6 +12,7 @@ import (
 	completioncmd "github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/completion"
 	configcmd "github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/config"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/consoles"
+	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/contentfilters"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/ctx"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/dashboard"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/ddns"
@@ -76,6 +77,7 @@ func NewRoot(options ...Option) *cobra.Command {
 
 	root.AddCommand(
 		clients.NewCommand(clients.WithApp(application)),
+		contentfilters.NewCommand(contentfilters.WithApp(application)),
 		devices.NewCommand(devices.WithApp(application)),
 		ports.NewCommand(ports.WithApp(application)),
 		events.NewCommand(events.WithApp(application)),

@@ -29,6 +29,7 @@ Every command works on both.
 | `sites get`, `ctx describe` | yes | | controller info and the site list |
 | `devices get`, `devices describe` | yes | yes | the official API lists devices; load, uplink, radios and port details are merged in from the internal one |
 | `devices restart` | yes | fallback | falls back to the internal command when the official action is missing |
+| `devices set`, `devices edit` | | yes | the `Device` kind: IP settings, ports, radios, LEDs, cellular backup |
 | `devices adopt`, `forget`, `upgrade`, `locate` | | yes | |
 | `clients get`, `clients describe` | yes | yes | the official API lists clients; signal, experience, rates and usage come from the internal one |
 | `clients block`, `unblock`, `reconnect`, `forget` | | yes | |
@@ -44,7 +45,7 @@ Every command works on both.
 | `firewall groups`, `port-profiles`, `port-forwards`, `routes` | | yes | |
 | `internet`, `vpn servers`, `vpn clients`, `vpn site-to-site` | | yes | all four live in the controller's network configuration collection |
 | `radius`, `ddns`, `known-clients` | | yes | |
-| `traffic rules`, `traffic routes` | | yes | the v2 internal API |
+| `traffic rules`, `traffic routes`, `traffic qos`, `content-filters` | | yes | the v2 internal API |
 | `settings` and its shortcuts | | yes | |
 | `export`, `diff`, `apply` | per kind | per kind | follow the kinds they touch |
 | `consoles get` | | | Site Manager API; cloud contexts only |

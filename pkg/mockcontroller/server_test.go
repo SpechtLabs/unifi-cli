@@ -303,7 +303,7 @@ func TestResourceCRUD(t *testing.T) {
 	t.Parallel()
 
 	for _, descriptor := range resource.Builtin().All() {
-		if descriptor.Singleton {
+		if descriptor.Fixed() {
 			continue
 		}
 

@@ -6,6 +6,7 @@
 //	get.go       `unifi devices get [device]`
 //	describe.go  `unifi devices describe <device>`
 //	actions.go   `unifi devices restart|adopt|forget|locate <device>`
+//	configure.go `unifi devices set|edit <device>`
 //	upgrade.go   `unifi devices upgrade [device] [--all]`
 package devices
 

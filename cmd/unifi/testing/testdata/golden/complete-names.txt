@@ -235,7 +235,10 @@ radius	RADIUS profiles
 ddns	Dynamic DNS
 traffic-rules	Policy engine traffic rules
 traffic-routes	Policy engine traffic routes
+content-filters	Content filters: blocked categories, sites and ads per network or client
+traffic-qos	Policy engine QoS rules
 known-clients	Client records: aliases, fixed IPs and notes
+devices	Device configuration: IP settings, ports, radios, LEDs and cellular backup
 settings	Controller and site settings (management, updates, CyberSecure, high availability, ...)
 :4
 --- stderr ---
