@@ -240,7 +240,7 @@ func checkKinds(desired []api.Manifest, registry resource.Registry) humane.Error
 
 // prunable reports whether pruning may delete objects of a kind.
 func prunable(descriptor resource.Descriptor) bool {
-	return !descriptor.Singleton && !descriptor.ReadOnly && !descriptor.Ephemeral
+	return !descriptor.Fixed() && !descriptor.ReadOnly && !descriptor.Ephemeral
 }
 
 // planKind plans the steps for the manifests of one kind. It returns which
@@ -358,7 +358,7 @@ func touchesRequired(descriptor resource.Descriptor, changes []Change) bool {
 
 // planCreate plans the creation of an object that does not exist yet.
 func planCreate(descriptor resource.Descriptor, manifest api.Manifest, step Step, label string, existing []api.Manifest) (Step, humane.Error) {
-	if descriptor.Singleton {
+	if descriptor.Fixed() {
 		return Step{}, humane.New(
 			fmt.Sprintf("The %s does not exist on the controller and cannot be created.", label),
 			fmt.Sprintf("List the existing ones with `unifi %s get`.", commandOf(descriptor)),

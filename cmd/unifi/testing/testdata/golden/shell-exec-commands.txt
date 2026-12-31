@@ -91,7 +91,7 @@ Management    99  Gateway     192.168.99.1/24  yes
 $ unifi shell -c 'show running-config'   # first 60 lines of standard output
 exit: 0
 --- stdout ---
-# running-config of site "Default": 126 objects
+# running-config of site "Default": 136 objects
 apiVersion: network.unifi.specht-labs.de/v1alpha1
 kind: Network
 metadata:

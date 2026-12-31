@@ -197,7 +197,7 @@ Before restarting a device, run `unifi topology -o json` and tell the user what 
 
 ### Configuration objects
 
-Subjects: `networks`, `wifi`, `firewall zones|policies|groups`, `acls`, `dns`, `ddns`, `traffic rules|routes|lists`, `port-profiles`, `port-forwards`, `routes`, `internet`, `vpn servers|clients|site-to-site`, `radius`, `known-clients`, `vouchers`, `settings`.
+Subjects: `networks`, `wifi`, `firewall zones|policies|groups`, `acls`, `dns`, `ddns`, `traffic rules|routes|qos|lists`, `content-filters`, `port-profiles`, `port-forwards`, `routes`, `internet`, `vpn servers|clients|site-to-site`, `radius`, `known-clients`, `vouchers`, `settings`.
 
 ```bash
 unifi networks get IoT -o yaml                      # the complete object; its field paths are what --set takes
@@ -211,6 +211,7 @@ unifi firewall policies create "Block Guests to Servers" --action BLOCK --source
 
 - `--set path=value` sets any field; the value is parsed as YAML (`20` number, `true` boolean, `[a,b]` list). `--unset path` removes or clears a field.
 - **Unknown fields are rejected.** A field that no object of the kind on the site has fails with a "Did you mean" suggestion, for `--set` and for manifests. Fix the name. Do not reach for `--force`, and never invent field names: read an existing object with `-o yaml` first.
+- **Devices** are configured with `unifi devices set|edit` (IP settings, ports, radios, LEDs); read the field paths with `unifi export devices`, not `devices get -o yaml`. Ports are keyed by number: `--set port_overrides.12.name=NAS`. Wrong IP settings can cut a device off, so always `--dry-run` first.
 - Flag values are validated (VLAN 1 to 4094, enum values); the error lists what is valid.
 - **Same-named objects**: the command fails and lists candidates. Pass `--id <id>`; on `get` and `describe` the key-field flags also pick (`--source`/`--destination` for firewall policies, `--type` for DNS records).
 - **Secrets never go on the command line.** `unifi wifi create` needs `--passphrase-stdin` with the passphrase piped in (8 to 63 characters) for the personal security modes. `--set` refuses any path that names a secret (also nested, such as `securityConfiguration.passphrase`); `set` and `create` take those with `--set-stdin <path>` and the value piped in. A secret inside a list item (one RADIUS server's `x_secret`) is refused by both flags: it needs `edit` by the user or a manifest with `unifi apply`. Do not ask the user to paste a passphrase into the chat; have them pipe it from a file or a password manager.

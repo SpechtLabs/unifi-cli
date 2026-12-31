@@ -321,7 +321,7 @@ func (config *config) missing(session app.Session, manifests []api.Manifest, sel
 	}
 
 	advice = append(advice, fmt.Sprintf("List the %s with `%s get`.", config.descriptor.HumanPlural(), config.path()))
-	if !config.descriptor.Singleton && !config.descriptor.ReadOnly && !selected.doomed {
+	if !config.descriptor.Fixed() && !config.descriptor.ReadOnly && !selected.doomed {
 		advice = append(advice, fmt.Sprintf("Create it with `%s create %s`.", config.path(), shellQuote(reference)))
 	}
 

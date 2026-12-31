@@ -29,7 +29,10 @@ const (
 	KindRadiusProfile       api.Kind = "RadiusProfile"
 	KindDynamicDNS          api.Kind = "DynamicDNS"
 	KindVoucher             api.Kind = "Voucher"
+	KindContentFilter       api.Kind = "ContentFilter"
+	KindQoSRule             api.Kind = "QoSRule"
 	KindKnownClient         api.Kind = "KnownClient"
+	KindDevice              api.Kind = "Device"
 	KindSetting             api.Kind = "Setting"
 )
 
@@ -457,6 +460,39 @@ func Builtin() Registry {
 			},
 		},
 		Descriptor{
+			Kind: KindContentFilter, Plural: "content-filters", Singular: "content filter",
+			Aliases:     []string{"content-filter", "content-filtering"},
+			Fields:      []string{"enabled", "categories", "network_ids", "client_macs", "allow_list", "block_list", "safe_search", "schedule"},
+			Labels:      map[string]string{"ALWAYS": "Always", "EVERY_DAY": "Every day", "EVERY_WEEK": "Every week"},
+			Command:     "content-filters",
+			Description: "Content filters: blocked categories, sites and ads per network or client",
+			Family:      FamilyV2, Path: "content-filtering", IDField: "_id", NameField: "name",
+			ReadOnlyFields: legacyReadOnly,
+			Columns: []Column{
+				{Header: "Categories", Path: "categories"},
+				{Header: "Networks", Path: "network_ids", Reference: KindNetworkConf},
+				{Header: "Schedule", Path: "schedule.mode", Wide: true},
+				{Header: "Enabled", Path: "enabled"},
+			},
+		},
+		Descriptor{
+			Kind: KindQoSRule, Plural: "qos-rules", Singular: "QoS rule",
+			Aliases:     []string{"traffic qos-rule"},
+			Fields:      []string{"enabled", "index", "objective", "source", "destination", "schedule", "download_burst", "upload_burst", "download_limit_kbps", "upload_limit_kbps", "wan_or_vpn_network"},
+			Labels:      map[string]string{"PRIORITIZE": "Prioritize", "LIMIT": "Limit", "PRIORITIZE_AND_LIMIT": "Prioritize and limit", "APP_CATEGORY": "App category", "APP": "App", "ANY": "Any", "ALWAYS": "Always", "EVERY_DAY": "Every day", "EVERY_WEEK": "Every week"},
+			Command:     "traffic qos",
+			Description: "Policy engine QoS rules",
+			Family:      FamilyV2, Path: "qos-rules", IDField: "_id", NameField: "name",
+			ReadOnlyFields: legacyReadOnly,
+			Columns: []Column{
+				{Header: "Objective", Path: "objective"},
+				{Header: "Source", Path: "source.matching_target", Wide: true},
+				{Header: "Destination", Path: "destination.matching_target"},
+				{Header: "Schedule", Path: "schedule.mode"},
+				{Header: "Enabled", Path: "enabled"},
+			},
+		},
+		Descriptor{
 			Kind: KindKnownClient, Plural: "known-clients", Singular: "known client",
 			Aliases:     []string{"known-client"},
 			Fields:      []string{"name", "fixed_ip", "use_fixedip", "note", "noted", "blocked"},
@@ -475,6 +511,31 @@ func Builtin() Registry {
 				{Header: "Fixed IP", Path: "fixed_ip"},
 				{Header: "Blocked", Path: "blocked", Inverted: true},
 				{Header: "Note", Path: "note", Wide: true},
+			},
+		},
+		Descriptor{
+			Kind: KindDevice, Plural: "devices", Singular: "device",
+			Aliases:     []string{"device"},
+			Command:     "devices",
+			Description: "Device configuration: IP settings, ports, radios, LEDs and cellular backup",
+			Family:      FamilyLegacy, Path: "rest/device", ListPath: "stat/device", IDField: "_id", NameField: "name",
+			Filter:         map[string]string{"adopted": "true"},
+			ReadOnlyFields: legacyReadOnly,
+			UpdateOnly:     true,
+			Configurable: []string{
+				"name", "config_network", "mgmt_network_id", "port_overrides", "radio_table", "mbb_overrides", "outlet_overrides",
+				"led_override", "led_override_color", "led_override_color_brightness", "snmp_contact", "snmp_location",
+				"jumboframe_enabled", "flowctrl_enabled", "stp_version", "stp_priority",
+			},
+			Fields: []string{
+				"config_network", "mgmt_network_id", "port_overrides", "radio_table", "mbb_overrides", "outlet_overrides",
+				"led_override", "led_override_color", "led_override_color_brightness", "snmp_contact", "snmp_location",
+				"jumboframe_enabled", "flowctrl_enabled", "stp_version", "stp_priority",
+			},
+			KeyedLists: map[string]string{"port_overrides": "port_idx", "radio_table": "radio", "outlet_overrides": "index"},
+			Columns: []Column{
+				{Header: "IP Settings", Path: "config_network.type"},
+				{Header: "IP Address", Path: "config_network.ip"},
 			},
 		},
 		Descriptor{

@@ -34,7 +34,7 @@ func Verbs(application *app.App, descriptor resource.Descriptor, options ...Opti
 		return verbs
 	}
 
-	if !descriptor.Singleton {
+	if !descriptor.Fixed() {
 		verbs = append(verbs, newCreateCommand(config))
 	}
 
@@ -44,7 +44,7 @@ func Verbs(application *app.App, descriptor resource.Descriptor, options ...Opti
 		verbs = append(verbs, newSwitchCommand(config, true), newSwitchCommand(config, false))
 	}
 
-	if !descriptor.Singleton {
+	if !descriptor.Fixed() {
 		verbs = append(verbs, newDeleteCommand(config))
 	}
 
@@ -57,7 +57,7 @@ func StandardVerbs(descriptor resource.Descriptor) []string {
 	switch {
 	case descriptor.ReadOnly:
 		return []string{verbGet, verbDescribe}
-	case descriptor.Singleton:
+	case descriptor.Fixed():
 		return []string{verbGet, verbDescribe, verbSet, verbEdit}
 	}
 

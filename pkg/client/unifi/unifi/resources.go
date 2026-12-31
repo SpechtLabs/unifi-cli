@@ -21,13 +21,23 @@ import (
 
 // collectionPath is where a kind's objects live for a site.
 func collectionPath(site api.Site, descriptor resource.Descriptor) string {
-	switch descriptor.Family {
+	return familyPath(site, descriptor.Family) + "/" + descriptor.Path
+}
+
+// readPath is where a kind's objects are listed for a site.
+func readPath(site api.Site, descriptor resource.Descriptor) string {
+	return familyPath(site, descriptor.Family) + "/" + descriptor.ReadPath()
+}
+
+// familyPath is the prefix of a site's collections in an API.
+func familyPath(site api.Site, family resource.Family) string {
+	switch family {
 	case resource.FamilyLegacy:
-		return legacyPath(site) + "/" + descriptor.Path
+		return legacyPath(site)
 	case resource.FamilyV2:
-		return v2Path(site) + "/" + descriptor.Path
+		return v2Path(site)
 	default:
-		return sitePath(site) + "/" + descriptor.Path
+		return sitePath(site)
 	}
 }
 
@@ -120,7 +130,7 @@ func (client *Client) listManifests(ctx context.Context, site api.Site, descript
 
 // listObjects fetches a kind's raw objects from the API that serves it.
 func (client *Client) listObjects(ctx context.Context, site api.Site, descriptor resource.Descriptor, full bool) ([]json.RawMessage, humane.Error) {
-	path := collectionPath(site, descriptor)
+	path := readPath(site, descriptor)
 
 	switch descriptor.Family {
 	case resource.FamilyLegacy:
@@ -270,7 +280,7 @@ func (client *Client) detail(ctx context.Context, request detailRequest, id stri
 
 // CreateResource implements unifi.Client.
 func (client *Client) CreateResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, manifest api.Manifest) (api.Manifest, humane.Error) {
-	if guardErr := guardWrite(descriptor, "created", !descriptor.Singleton); guardErr != nil {
+	if guardErr := guardWrite(descriptor, "created", !descriptor.Fixed()); guardErr != nil {
 		return api.Manifest{}, guardErr
 	}
 
@@ -296,6 +306,10 @@ func (client *Client) UpdateResource(ctx context.Context, site api.Site, descrip
 	if id == "" {
 		return api.Manifest{}, humane.New(fmt.Sprintf("The %s %q has no ID, so it cannot be updated.", descriptor.Singular, manifest.Metadata.Name),
 			"Look the object up by name first; `unifi apply` does this for you.")
+	}
+
+	if len(descriptor.Configurable) > 0 {
+		return client.updateConfigurable(ctx, site, descriptor, manifest)
 	}
 
 	body := requestBody(descriptor, manifest)
@@ -325,7 +339,7 @@ func (client *Client) UpdateResource(ctx context.Context, site api.Site, descrip
 
 // DeleteResource implements unifi.Client.
 func (client *Client) DeleteResource(ctx context.Context, site api.Site, descriptor resource.Descriptor, id string) humane.Error {
-	if guardErr := guardWrite(descriptor, "deleted", !descriptor.Singleton); guardErr != nil {
+	if guardErr := guardWrite(descriptor, "deleted", !descriptor.Fixed()); guardErr != nil {
 		return guardErr
 	}
 
@@ -433,7 +447,7 @@ func matchesFilter(object document, filter map[string]string) bool {
 // toManifest wraps a controller object in the manifest envelope, without
 // the fields the controller manages itself.
 func toManifest(site api.Site, descriptor resource.Descriptor, object document) api.Manifest {
-	spec := maps.Clone(object)
+	spec := configuration(descriptor, object)
 	delete(spec, descriptor.IDField)
 
 	// Server-managed fields move from the spec to the status, so that they

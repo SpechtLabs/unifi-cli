@@ -96,7 +96,10 @@ Manifests are therefore not portable across sites or controllers yet, except for
 | [`DynamicDNS`](#dynamicdns) | `dynamic-dns` | `unifi ddns` | internal | `/api/s/{site}/rest/dynamicdns` |
 | [`TrafficRule`](#trafficrule) | `traffic-rules` | `unifi traffic rules` | internal | `/v2/api/site/{site}/trafficrules` |
 | [`TrafficRoute`](#trafficroute) | `traffic-routes` | `unifi traffic routes` | internal | `/v2/api/site/{site}/trafficroutes` |
+| [`ContentFilter`](#contentfilter) | `content-filters` | `unifi content-filters` | internal | `/v2/api/site/{site}/content-filtering` |
+| [`QoSRule`](#qosrule) | `qos-rules` | `unifi traffic qos` | internal | `/v2/api/site/{site}/qos-rules` |
 | [`KnownClient`](#knownclient) | `known-clients` | `unifi known-clients` | internal | `/api/s/{site}/rest/user` |
+| [`Device`](#device) | `devices` | `unifi devices` | internal | `/api/s/{site}/rest/device` |
 | [`Setting`](#setting) | `settings` | `unifi settings` | internal | `/api/s/{site}/rest/setting` |
 
 `{siteId}` is the site's UUID and `{site}` its internal reference, both below the Network application's root (`/proxy/network` on a UniFi OS console).
@@ -591,6 +594,59 @@ spec:
 
 `target_devices` and the interface are referenced by controller IDs.
 
+### ContentFilter
+
+Content filters: blocked categories, sites and ads per network or client.
+Managed by `unifi content-filters`, exported as `content-filters`, served by the internal API at `/v2/api/site/{site}/content-filtering`.
+`metadata.name` is the name.
+
+```yaml
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: ContentFilter
+metadata:
+  name: Ad Blocking
+spec:
+  allow_list: []
+  block_list:
+  - ads.example.com
+  categories:
+  - ADVERTISEMENT
+  enabled: true
+  network_ids:
+  - 3614f5b47ffd79096b0cde5c
+  schedule:
+    mode: ALWAYS
+```
+
+Networks are referenced by controller IDs, clients (`client_macs`) by MAC address.
+
+### QoSRule
+
+Policy engine QoS rules.
+Managed by `unifi traffic qos`, exported as `traffic qos` or `qos-rules`, served by the internal API at `/v2/api/site/{site}/qos-rules`.
+`metadata.name` is the name.
+
+```yaml
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: QoSRule
+metadata:
+  name: Prioritize video calls
+spec:
+  destination:
+    app_category_ids:
+    - 3
+    matching_target: APP_CATEGORY
+    port_matching_type: ANY
+  enabled: true
+  index: 10000
+  objective: PRIORITIZE
+  schedule:
+    mode: ALWAYS
+  source:
+    matching_target: ANY
+    port_matching_type: ANY
+```
+
 ### KnownClient
 
 Client records: aliases, fixed IPs and notes.
@@ -610,6 +666,39 @@ spec:
 ```
 
 One object per client the controller remembers. On a large site this is the bulk of an export; name the kinds you want to leave it out.
+
+### Device
+
+Device configuration: IP settings, ports, radios, LEDs and cellular backup.
+Changed with `unifi devices set` and `unifi devices edit`, exported as `devices`, read from the internal API at `/api/s/{site}/stat/device` and written to `/api/s/{site}/rest/device`.
+`metadata.name` is the device's name.
+
+```yaml
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: Core Switch
+spec:
+  config_network:
+    type: static
+    ip: 192.168.1.2
+    netmask: 255.255.255.0
+    gateway: 192.168.1.1
+    dns1: 192.168.1.1
+  port_overrides:
+    "12":
+      name: NAS
+```
+
+Only adopted devices are listed, and they can only be updated: `apply` never adopts, forgets, restarts or upgrades one, and `--prune` leaves them alone.
+A manifest holds the fields that are configuration, not the state a device reports.
+
+`port_overrides` is a map by port number, `outlet_overrides` by outlet number and `radio_table` by radio (`ng`, `na`, `6e`).
+A manifest that names port 12 changes port 12 and keeps every other port; removing a port's entry with `unifi devices edit` returns the port to its defaults.
+An access point reports what its radios can do in `radio_table` as well, so state only the fields you want to manage, such as `channel` and `ht`.
+
+Wrong IP settings can cut a device off from the controller.
+A port that names a `portconf_id` takes its settings from that [`PortProfile`](#portprofile).
 
 ### Setting
 

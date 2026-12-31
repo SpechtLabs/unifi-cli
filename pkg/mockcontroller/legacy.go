@@ -418,9 +418,65 @@ func (application *application) handleRestDevice(current *call, site *site, segm
 	writeLegacy(current.writer, []any{application.legacyDevice(site, device)})
 }
 
-// updateDevice applies a rest/device update: a new name and a complete
-// replacement of the port overrides.
+// deviceSettings lists the fields of a rest/device update that are stored and
+// shown again as they are.
+func deviceSettings() []string {
+	return []string{
+		"config_network", "mgmt_network_id", "radio_table", "mbb_overrides", "led_override", "led_override_color",
+		"led_override_color_brightness", "snmp_contact", "snmp_location", "jumboframe_enabled", "flowctrl_enabled",
+		"stp_version", "stp_priority",
+	}
+}
+
+// validNetworkConfig reports whether a device could come up with the IP
+// settings: a static address needs a netmask and a gateway.
+func validNetworkConfig(value any) bool {
+	config, isObject := value.(map[string]any)
+	if !isObject {
+		return false
+	}
+
+	switch text(config["type"]) {
+	case "dhcp":
+		return true
+	case "static":
+		return text(config["ip"]) != "" && text(config["netmask"]) != "" && text(config["gateway"]) != ""
+	default:
+		return false
+	}
+}
+
+// configure stores the settings of a rest/device update.
+func (device *device) configure(body object) {
+	for _, field := range deviceSettings() {
+		value, present := body[field]
+		if !present {
+			continue
+		}
+
+		if device.settings == nil {
+			device.settings = object{}
+		}
+
+		device.settings[field] = value
+	}
+
+	if network, isObject := body["config_network"].(map[string]any); isObject && text(network["type"]) == "static" {
+		device.ip = text(network["ip"])
+	}
+}
+
+// updateDevice applies a rest/device update: a new name, settings, and a
+// complete replacement of the port overrides.
 func (application *application) updateDevice(current *call, site *site, device *device, body object) bool {
+	if network, present := body["config_network"]; present && !validNetworkConfig(network) {
+		application.fail(current, http.StatusBadRequest, errInvalidPayload)
+
+		return false
+	}
+
+	device.configure(body)
+
 	if name := text(body["name"]); name != "" {
 		device.name = name
 	}

@@ -236,7 +236,7 @@ func TestExportSkipsUnavailableKinds(t *testing.T) {
 		t.Fatalf("exit code %d\nstderr: %s", skipped.Code, skipped.Stderr)
 	}
 
-	if !strings.Contains(skipped.Stderr, "Skipped 2 kinds the controller could not list: TrafficRule, TrafficRoute.") {
+	if !strings.Contains(skipped.Stderr, "Skipped 4 kinds the controller could not list: TrafficRule, TrafficRoute, ContentFilter, QoSRule.") {
 		t.Errorf("stderr does not name the skipped kinds:\n%s", skipped.Stderr)
 	}
 

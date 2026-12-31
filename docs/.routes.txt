@@ -28,6 +28,7 @@
 /reference/cli/completion.html
 /reference/cli/config.html
 /reference/cli/consoles.html
+/reference/cli/content-filters.html
 /reference/cli/ctx.html
 /reference/cli/dashboard.html
 /reference/cli/ddns.html

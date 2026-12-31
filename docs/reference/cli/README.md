@@ -15,7 +15,7 @@ kubectl contexts select a cluster.
 
 - [`unifi clients`](clients.md): List, inspect and manage connected clients
 - [`unifi consoles`](consoles.md): List and inspect the consoles of your UI account
-- [`unifi devices`](devices.md): List, inspect and operate gateways, switches and access points
+- [`unifi devices`](devices.md): List, inspect, configure and operate gateways, switches and access points
 - [`unifi ports`](ports.md): See and change switch ports by name: PoE, profiles, names
 - [`unifi sites`](sites.md): List the controller's sites and choose the default one
 
@@ -28,6 +28,7 @@ kubectl contexts select a cluster.
 ## Settings
 
 - [`unifi acls`](acls.md): Manage switch ACL rules
+- [`unifi content-filters`](content-filters.md): Manage content filters
 - [`unifi ddns`](ddns.md): Manage dynamic DNS entries
 - [`unifi dns`](dns.md): Manage local DNS records and DNS policies
 - [`unifi firewall`](firewall.md): Manage the zone-based firewall
@@ -39,7 +40,7 @@ kubectl contexts select a cluster.
 - [`unifi radius`](radius.md): Manage RADIUS profiles
 - [`unifi routes`](routes.md): Manage static routes
 - [`unifi settings`](settings.md): Manage controller and site settings
-- [`unifi traffic`](traffic.md): Manage traffic rules, traffic routes and matching lists
+- [`unifi traffic`](traffic.md): Manage traffic rules, traffic routes, QoS rules and matching lists
 - [`unifi users`](users.md): List and inspect the controller's administrators
 - [`unifi vouchers`](vouchers.md): Manage hotspot vouchers
 - [`unifi vpn`](vpn.md): Manage VPN servers, clients and site-to-site tunnels

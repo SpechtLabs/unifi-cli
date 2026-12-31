@@ -13,7 +13,7 @@ func NewCommand(optionFunctions ...Option) *cobra.Command {
 	cmd := support.Structural(&cobra.Command{
 		Use:     "devices",
 		Aliases: []string{"device"},
-		Short:   "List, inspect and operate gateways, switches and access points",
+		Short:   "List, inspect, configure and operate gateways, switches and access points",
 		GroupID: support.GroupNetwork,
 	})
 
@@ -26,6 +26,8 @@ func NewCommand(optionFunctions ...Option) *cobra.Command {
 		newUpgradeCommand(opts),
 		newLocateCommand(opts),
 	)
+
+	cmd.AddCommand(newConfigureCommands(opts)...)
 
 	return cmd
 }

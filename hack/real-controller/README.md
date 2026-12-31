@@ -60,7 +60,7 @@ Useful endpoints to compare, all read-only:
 | --- | --- |
 | Official | `/integration/v1/info`, `/integration/v1/sites`, `/integration/v1/sites/{siteId}/networks` |
 | Internal | `/api/s/default/rest/setting`, `/api/s/default/rest/networkconf`, `/api/s/default/stat/health` |
-| Internal v2 | `/v2/api/site/default/trafficrules` |
+| Internal v2 | `/v2/api/site/default/trafficrules`, `/v2/api/site/default/content-filtering`, `/v2/api/site/default/qos-rules` |
 
 ## Limits
 

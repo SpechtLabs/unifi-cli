@@ -2,7 +2,7 @@
 title: unifi devices
 ---
 
-List, inspect and operate gateways, switches and access points.
+List, inspect, configure and operate gateways, switches and access points.
 
 **Aliases:** `device`
 
@@ -10,10 +10,12 @@ List, inspect and operate gateways, switches and access points.
 
 - [`unifi devices adopt`](#unifi-devices-adopt): Adopt a device that is waiting for adoption
 - [`unifi devices describe`](#unifi-devices-describe): Show everything known about one device
+- [`unifi devices edit`](#unifi-devices-edit): Edit a device in your editor
 - [`unifi devices forget`](#unifi-devices-forget): Remove a device from the site
 - [`unifi devices get`](#unifi-devices-get): List devices, or show one
 - [`unifi devices locate`](#unifi-devices-locate): Blink the LED of devices to find them
 - [`unifi devices restart`](#unifi-devices-restart): Restart one or more devices
+- [`unifi devices set`](#unifi-devices-set): Change fields of a device
 - [`unifi devices upgrade`](#unifi-devices-upgrade): Update the firmware of devices, or of every device with --all
 
 ## unifi devices adopt
@@ -65,6 +67,48 @@ unifi devices describe "Core Switch"
 unifi devices describe "AP Living Room"
 unifi devices describe 192.168.1.1 --output json
 ```
+
+## unifi devices edit
+
+Edit a device in your editor.
+
+**Usage**
+
+```text
+unifi devices edit <name> [flags]
+```
+
+Open a device as a YAML manifest in your editor and apply it on save.
+
+The editor is taken from $VISUAL, then $EDITOR, then `vi`. What you save
+becomes the object's new state: removing a field removes it. Closing
+without changes, or emptying the file, cancels the edit.
+
+Secrets such as passphrases and keys are shown as `<redacted>`. Leave that
+as it is to keep a secret, or type a new value over it to change it.
+
+When the result is not a valid manifest or the controller rejects it,
+your edits are kept in a file whose path is printed, so nothing is lost.
+
+These are the fields `unifi export devices` writes: the name, IP settings,
+ports, radios, LEDs and cellular backup. Ports are addressed by number, as
+in `port_overrides.12.name`. Wrong IP settings can cut a device off from
+the controller.
+
+**Examples**
+
+```sh
+unifi devices edit "Core Switch"
+unifi devices edit "Core Switch"   # with EDITOR="code --wait"
+```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
+| `--id <id>` | pick the object by its id, for objects that share a name |
+| `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi devices forget
 
@@ -205,6 +249,50 @@ unifi devices restart "AP Living Room" "AP Office" --yes
 
 | Flag | Description |
 | --- | --- |
+| `-y`, `--yes` | do not ask for confirmation |
+
+## unifi devices set
+
+Change fields of a device.
+
+**Usage**
+
+```text
+unifi devices set <name> [flags]
+```
+
+Change fields of a device and show what changed.
+
+`--set path=value` sets any field; address nested fields with dots. Values
+are read as YAML, so `20` is a number, `true` a boolean and `[a,b]` a list
+(a list replaces the whole field). `--unset path` removes a field.
+`--dry-run` shows the change without making it.
+
+Find the field paths with `unifi devices get <name> --output yaml`.
+
+These are the fields `unifi export devices` writes: the name, IP settings,
+ports, radios, LEDs and cellular backup. Ports are addressed by number, as
+in `port_overrides.12.name`. Wrong IP settings can cut a device off from
+the controller.
+
+**Examples**
+
+```sh
+unifi devices set "Core Switch" --set led_override=off
+unifi devices set "Core Switch" --set <path>=<value> --dry-run
+unifi devices set "Core Switch" --unset <path>
+```
+
+**Flags**
+
+| Flag | Description |
+| --- | --- |
+| `--dry-run` | show what would change without changing it |
+| `--force` | send fields that no object of the kind on this site has, instead of refusing them as typos |
+| `--id <id>` | pick the object by its id, for objects that share a name |
+| `--set <path=value>` | set a field: path=value, repeatable; the value is read as YAML, so numbers, booleans and lists like \[a,b\] work |
+| `--set-stdin <path>` | set the field at this path to what arrives on standard input, for secrets; on a terminal it is asked for, masked |
+| `--unset <path>` | clear a field by its path, repeatable: the controller's internal API keeps the key and stores an empty value |
 | `-y`, `--yes` | do not ask for confirmation |
 
 ## unifi devices upgrade

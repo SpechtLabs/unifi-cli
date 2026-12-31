@@ -20,6 +20,8 @@ var referenceKeys = map[string]api.Kind{
 	"native_networkconf_id": resource.KindNetworkConf,
 	"networkconf_id":        resource.KindNetworkConf,
 	"network_id":            resource.KindNetworkConf,
+	"network_ids":           resource.KindNetworkConf,
+	"mgmt_network_id":       resource.KindNetworkConf,
 }
 
 // reference is one identifier a spec holds for another object.

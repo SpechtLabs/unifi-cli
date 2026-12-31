@@ -4,7 +4,7 @@ exit: 0
 # unifi-cli export
 # Site:       Default
 # Controller: udm (UniFi Network 10.0.160)
-# Objects:    126
+# Objects:    136
 #
 # Apply with `unifi apply -f <file>`; compare with `unifi diff -f <file>`.
 # Secrets read <redacted>: apply keeps the values the controller has.
@@ -1023,6 +1023,45 @@ spec:
       type: CLIENT
 ---
 apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: ContentFilter
+metadata:
+  name: Ad Blocking
+spec:
+  allow_list: []
+  block_list: []
+  categories:
+    - ADVERTISEMENT
+  client_macs: []
+  enabled: true
+  network_ids:
+    - 47f09706e3175ba54b0c7a2b
+    - 9a36e596ad646581136e9386
+  safe_search: []
+  schedule:
+    mode: ALWAYS
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: QoSRule
+metadata:
+  name: Prioritize video calls
+spec:
+  destination:
+    app_category_ids:
+      - 3
+    matching_target: APP_CATEGORY
+    port_matching_type: ANY
+  download_burst: "OFF"
+  enabled: true
+  index: 10000
+  objective: PRIORITIZE
+  schedule:
+    mode: ALWAYS
+  source:
+    matching_target: ANY
+    port_matching_type: ANY
+  upload_burst: "OFF"
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
 kind: KnownClient
 metadata:
   name: 02:1e:5d:cc:03:57
@@ -1387,6 +1426,253 @@ spec:
   name: Unknown ESP Device
   note: Showed up unannounced; blocked until identified.
   noted: true
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: AP Garden
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  radio_table:
+    na:
+      channel: 100
+      ht: 80
+      name: wifina
+    ng:
+      channel: 1
+      ht: 20
+      name: wifing
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: AP Hallway Mesh
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  radio_table:
+    na:
+      channel: 44
+      ht: 80
+      name: wifina
+    ng:
+      channel: 11
+      ht: 20
+      name: wifing
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: AP Living Room
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  radio_table:
+    6e:
+      channel: 37
+      ht: 160
+      name: wifi6e
+    na:
+      channel: 44
+      ht: 80
+      name: wifina
+    ng:
+      channel: 6
+      ht: 20
+      name: wifing
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: AP Office
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  radio_table:
+    6e:
+      channel: 101
+      ht: 160
+      name: wifi6e
+    na:
+      channel: 149
+      ht: 80
+      name: wifina
+    ng:
+      channel: 1
+      ht: 20
+      name: wifing
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: Core Switch
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  port_overrides:
+    "1":
+      name: Home Assistant
+      native_networkconf_id: ef538c15eaaf108d8ffcf69a
+    "2":
+      name: Proxmox Node 1
+      native_networkconf_id: ef538c15eaaf108d8ffcf69a
+    "3":
+      name: Proxmox Node 2
+      native_networkconf_id: ef538c15eaaf108d8ffcf69a
+    "4":
+      name: Printer
+      native_networkconf_id: 3926ddf99f715360d4deb546
+      portconf_id: c8980c6a1fcebaa3ec004106
+    "5":
+      name: Hue Bridge
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "6":
+      name: TV Living Room
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "7":
+      name: Apple TV
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "9":
+      name: Camera Front Door
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "10":
+      name: Camera Driveway
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "11":
+      name: Camera Backyard
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "12":
+      name: Intercom
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "13":
+      name: Garage Switch
+      portconf_id: 66a67b478bad91b15a128b6e
+    "17":
+      name: AP Living Room
+      portconf_id: 66a67b478bad91b15a128b6e
+    "18":
+      name: Office Switch
+      portconf_id: 66a67b478bad91b15a128b6e
+    "19":
+      name: Gaming PC
+      native_networkconf_id: 3926ddf99f715360d4deb546
+      portconf_id: c8980c6a1fcebaa3ec004106
+    "21":
+      name: Solar Inverter
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "23":
+      name: Spare
+      portconf_id: 1303cd72bf0c4dc7a1395f4d
+    "25":
+      name: Uplink UDM
+      portconf_id: 66a67b478bad91b15a128b6e
+    "26":
+      name: NAS
+      native_networkconf_id: ef538c15eaaf108d8ffcf69a
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: Dream Machine Pro Max
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  port_overrides:
+    "9":
+      name: WAN2 LTE Modem
+    "10":
+      name: WAN Fiber
+    "11":
+      name: Core Switch
+      portconf_id: 66a67b478bad91b15a128b6e
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: Garage Switch
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  port_overrides:
+    "1":
+      name: AP Garden
+      portconf_id: 66a67b478bad91b15a128b6e
+    "2":
+      name: Camera Garage
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "5":
+      name: Wallbox
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "6":
+      name: Garage Door
+      native_networkconf_id: c95ad3589154acb95728d54d
+      portconf_id: 1c192b47272ec0b249e41b36
+    "7":
+      forward: disabled
+      name: Old Printer
+    "8":
+      name: Uplink Core
+      portconf_id: 66a67b478bad91b15a128b6e
+---
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: Device
+metadata:
+  name: Office Switch
+spec:
+  config_network:
+    bonding_enabled: false
+    type: dhcp
+  led_override: default
+  port_overrides:
+    "1":
+      name: Workstation
+      native_networkconf_id: 3926ddf99f715360d4deb546
+      portconf_id: c8980c6a1fcebaa3ec004106
+    "2":
+      name: AP Office
+      portconf_id: 66a67b478bad91b15a128b6e
+    "3":
+      name: MacBook Dock
+      native_networkconf_id: 3926ddf99f715360d4deb546
+      portconf_id: c8980c6a1fcebaa3ec004106
+    "4":
+      name: Work Laptop Dock
+      native_networkconf_id: 3926ddf99f715360d4deb546
+      portconf_id: c8980c6a1fcebaa3ec004106
+    "5":
+      name: Desk Phone
+      native_networkconf_id: 3926ddf99f715360d4deb546
+    "6":
+      name: Raspberry Pi Lab
+      native_networkconf_id: ef538c15eaaf108d8ffcf69a
+    "9":
+      name: Uplink Core
+      portconf_id: 66a67b478bad91b15a128b6e
 ---
 apiVersion: network.unifi.specht-labs.de/v1alpha1
 kind: Setting

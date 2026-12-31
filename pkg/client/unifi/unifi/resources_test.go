@@ -393,7 +393,7 @@ func TestListResources(t *testing.T) {
 		resource.KindFirewallGroup: 3, resource.KindPortProfile: 5, resource.KindPortForward: 3, resource.KindStaticRoute: 1,
 		resource.KindInternet: 2, resource.KindVPNServer: 2, resource.KindVPNClient: 1, resource.KindSiteToSiteVPN: 1,
 		resource.KindRadiusProfile: 1, resource.KindDynamicDNS: 1, resource.KindTrafficRule: 3, resource.KindTrafficRoute: 2,
-		resource.KindKnownClient: 44, resource.KindSetting: 18,
+		resource.KindContentFilter: 1, resource.KindQoSRule: 1, resource.KindKnownClient: 44, resource.KindSetting: 18,
 	}
 
 	for _, descriptor := range resource.Builtin().All() {
@@ -430,6 +430,12 @@ func TestListResources(t *testing.T) {
 				}
 
 				for field, want := range descriptor.Filter {
+					// Kinds that name their configuration keep the filter
+					// field, which is observed state, out of the spec.
+					if len(descriptor.Configurable) > 0 {
+						break
+					}
+
 					if manifest.Spec[field] != want {
 						t.Fatalf("%q does not match the kind's filter: %s = %v", manifest.Metadata.Name, field, manifest.Spec[field])
 					}
@@ -678,7 +684,7 @@ func TestResourceLifecycle(t *testing.T) {
 	t.Parallel()
 
 	for _, descriptor := range resource.Builtin().All() {
-		if descriptor.Singleton {
+		if descriptor.Fixed() {
 			continue
 		}
 
