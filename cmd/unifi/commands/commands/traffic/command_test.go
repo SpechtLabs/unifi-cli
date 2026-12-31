@@ -46,6 +46,16 @@ func TestTraffic(t *testing.T) {
 			},
 		},
 		{
+			name: "QoS rules round trip",
+			steps: []resourcetest.Step{
+				{Args: []string{"traffic", "qos", "get"}, WantStdout: []string{"OBJECTIVE", "Prioritize video calls", "App category"}},
+				{Args: []string{"traffic", "qos", "create", "Limit backups", "--objective", "LIMIT", "--set", "download_limit_kbps=50000", "--force"}, WantStdout: []string{`Created the QoS rule "Limit backups".`}},
+				{Args: []string{"traffic", "qos", "disable", "Limit backups", "--yes"}, WantStdout: []string{`Disabled the QoS rule "Limit backups".`}},
+				{Args: []string{"traffic", "qos", "get", "Limit backups", "--output", "json"}, WantStdout: []string{`"kind": "QoSRule"`, `"objective": "LIMIT"`, `"enabled": false`}},
+				{Args: []string{"traffic", "qos", "delete", "Limit backups", "--yes"}, WantStdout: []string{`Deleted the QoS rule "Limit backups".`}},
+			},
+		},
+		{
 			name: "the parent only groups",
 			steps: []resourcetest.Step{
 				{Args: []string{"traffic", "get"}, WantCode: support.ExitError, WantStderr: []string{`"get" is not a command of`}},

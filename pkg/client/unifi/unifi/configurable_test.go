@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	api "github.com/spechtlabs/unifi-cli/api/v1alpha1"
+	"github.com/spechtlabs/unifi-cli/pkg/mockcontroller"
 	"github.com/spechtlabs/unifi-cli/pkg/resource"
 )
 
@@ -245,5 +246,56 @@ func TestDevicesAreNeverCreatedOrDeleted(t *testing.T) {
 
 	if err := fixture.client.DeleteResource(t.Context(), fixture.site, descriptor, manifest.Metadata.ID); err == nil {
 		t.Error("DeleteResource() succeeded, want an error")
+	}
+}
+
+func TestUpdateDeviceWithoutChangesWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	fixture := newFixture(t)
+	manifest, descriptor := fixture.switchManifest()
+
+	// A read-only key fails every write, so success means none was made.
+	reader := fixture.newClient(mockcontroller.DefaultReadOnlyAPIKey)
+
+	if _, err := reader.UpdateResource(t.Context(), fixture.site, descriptor, manifest); err != nil {
+		t.Errorf("UpdateResource() without changes: error = %v", err)
+	}
+
+	manifest.Spec["led_override"] = "off"
+
+	if _, err := reader.UpdateResource(t.Context(), fixture.site, descriptor, manifest); err == nil {
+		t.Error("UpdateResource() with a read-only key succeeded, want an error")
+	}
+}
+
+func TestUpdateDeviceThatIsGone(t *testing.T) {
+	t.Parallel()
+
+	fixture := newFixture(t)
+	manifest, descriptor := fixture.switchManifest()
+	manifest.Metadata.ID = "000000000000000000000000"
+
+	if _, err := fixture.client.UpdateResource(t.Context(), fixture.site, descriptor, manifest); err == nil {
+		t.Error("UpdateResource() of a missing device succeeded, want an error")
+	}
+}
+
+func TestUpdateDeviceReplacesThePortOverrides(t *testing.T) {
+	t.Parallel()
+
+	fixture := newFixture(t)
+	manifest, descriptor := fixture.switchManifest()
+	manifest.Spec["port_overrides"] = map[string]any{
+		"10": map[string]any{"name": "Ten"}, "9": map[string]any{"name": "Nine"}, "2": map[string]any{"name": "Two"},
+	}
+
+	if _, err := fixture.client.UpdateResource(t.Context(), fixture.site, descriptor, manifest); err != nil {
+		t.Fatalf("UpdateResource() error = %v", err)
+	}
+
+	stored, _ := fixture.switchManifest()
+	if got := slices.Sorted(maps.Keys(entries(t, stored, "port_overrides"))); !slices.Equal(got, []string{"10", "2", "9"}) {
+		t.Errorf("ports with overrides = %v, want 2, 9 and 10", got)
 	}
 }

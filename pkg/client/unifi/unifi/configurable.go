@@ -222,7 +222,7 @@ func entryList(field keyedField, desired any, current document) ([]any, humane.E
 func addedEntries(field keyedField, added map[string]any, available []any) ([]any, humane.Error) {
 	list := make([]any, 0, len(added))
 
-	for _, name := range slices.SortedFunc(maps.Keys(added), compareKeys) {
+	for _, name := range slices.Sorted(maps.Keys(added)) {
 		identifier := identifierIn(available, field.key, name)
 		if identifier == nil {
 			return nil, humane.New(fmt.Sprintf("The device has no %s %q for %q.", field.key, name, field.name),
@@ -270,27 +270,6 @@ func identifierIn(items []any, key, name string) any {
 	}
 
 	return nil
-}
-
-// compareKeys orders entry keys: numbers by value, everything else as text.
-func compareKeys(left, right string) int {
-	if len(left) != len(right) && isNumber(left) && isNumber(right) {
-		return len(left) - len(right)
-	}
-
-	switch {
-	case left < right:
-		return -1
-	case left > right:
-		return 1
-	}
-
-	return 0
-}
-
-// isNumber reports whether text consists of digits.
-func isNumber(text string) bool {
-	return text != "" && !slices.ContainsFunc([]rune(text), func(char rune) bool { return char < '0' || char > '9' })
 }
 
 // sameValue compares two values as JSON, so that a number read from a
