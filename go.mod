@@ -7,7 +7,7 @@ require (
 	charm.land/bubbletea/v2 v2.4.2
 	charm.land/lipgloss/v2 v2.1.2
 	github.com/charmbracelet/colorprofile v0.4.3
-	github.com/charmbracelet/x/ansi v0.12.3
+	github.com/charmbracelet/x/ansi v0.12.4
 	github.com/creack/pty v1.1.24
 	github.com/invopop/jsonschema v0.14.0
 	github.com/onsi/ginkgo/v2 v2.41.0
