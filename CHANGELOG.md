@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.3](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.2...v0.2.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.41.0 ([#75](https://github.com/SpechtLabs/unifi-cli/issues/75)) ([d3338db](https://github.com/SpechtLabs/unifi-cli/commit/d3338db2c2cbd22c5d5e25cc45fb33ac1752d72c))
+* **deps:** update ginkgo to v2.41.1 ([#81](https://github.com/SpechtLabs/unifi-cli/issues/81)) ([081dcfe](https://github.com/SpechtLabs/unifi-cli/commit/081dcfed73ef3d52037f7b793e2c1d3fda6c0c09))
+* **deps:** update go modules ([#79](https://github.com/SpechtLabs/unifi-cli/issues/79)) ([2c08973](https://github.com/SpechtLabs/unifi-cli/commit/2c0897358ba2e6604623cd857314d445cacb6c70))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.3 ([#77](https://github.com/SpechtLabs/unifi-cli/issues/77)) ([9676f45](https://github.com/SpechtLabs/unifi-cli/commit/9676f45ae9cd1ce3d8e4ba44a84fc081dff7112a))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.4 ([#80](https://github.com/SpechtLabs/unifi-cli/issues/80)) ([56824f7](https://github.com/SpechtLabs/unifi-cli/commit/56824f7e08abae529f02db5338280ecd95af428c))
+* **deps:** update module github.com/onsi/gomega to v1.47.7 ([#82](https://github.com/SpechtLabs/unifi-cli/issues/82)) ([12f524b](https://github.com/SpechtLabs/unifi-cli/commit/12f524b71dde378fc37b896936708c48c9b5c705))
+
 ## [0.2.2](https://github.com/SpechtLabs/unifi-cli/compare/v0.2.1...v0.2.2) (2026-12-31)
 
 
