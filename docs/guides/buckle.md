@@ -104,7 +104,7 @@ spec:
 - **Health** reads whether each object is on the site, and enabled where the unit says `enabled: true`.
 - **Drift** is a change on the controller to a field a manifest states. It shows as drift in Buckle, and an approved repair puts the unit's values back.
 - **Removal** of a unit deletes its objects, the last one first. Objects the controller defines itself, such as the default network, stay.
-- **Dropped objects**: an object that leaves a unit, or whose name changes, is deleted after the unit's other steps, the last one first. A unit can't see the others, so moving an object to another unit deletes it too; a drift repair of the other unit makes it again.
+- **Dropped objects**: an object that leaves a unit, or whose name changes, is deleted after the unit's other steps, the last one first. A unit can't see the others, so moving an object to another unit deletes it too; a drift repair of the other unit makes it again. The plugin knows a unit as its last successful apply had it: an object that a failed apply created, and that the next commit drops, stays on the controller.
 
 ## Try it without a controller
 
