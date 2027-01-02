@@ -6,7 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
-	github.com/SierraSoftworks/buckle/sdk/go v0.0.0-20270102023957-2b74c93551a8
+	github.com/SierraSoftworks/buckle/sdk/go v0.0.0-20270102101236-be90589febca
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/x/ansi v0.12.2
 	github.com/creack/pty v1.1.24
