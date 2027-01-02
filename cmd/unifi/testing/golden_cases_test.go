@@ -65,6 +65,7 @@ func helpCases() []goldenCase {
 		{name: "help-clients", args: []string{"clients", "--help"}},
 		{name: "help-clients-get", args: []string{"clients", "get", "--help"}},
 		{name: "help-ports-set", args: []string{"ports", "set", "--help"}},
+		{name: "help-buckle-serve", args: []string{"buckle", "serve", "--help"}},
 		{name: "help-networks-create", args: []string{"networks", "create", "--help"}},
 		{name: "help-apply", args: []string{"apply", "--help"}},
 		{name: "help-login", args: []string{"login", "--help"}},

@@ -1,0 +1,15 @@
+description: The lab's WiFi network, on the lab's VLAN.
+needs: [unifi/lab]
+spec:
+  resources:
+    - apiVersion: network.unifi.specht-labs.de/v1alpha1
+      kind: WifiBroadcast
+      metadata: { name: Lab WiFi }
+      spec:
+        type: STANDARD
+        enabled: false
+        network: { type: SPECIFIC, networkId: Lab }
+        securityConfiguration:
+          type: WPA2_PERSONAL
+          passphrase: "{{ secrets.LAB_WIFI_PASSPHRASE }}"
+        broadcastingFrequenciesGHz: [2.4, 5]

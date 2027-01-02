@@ -1,0 +1,15 @@
+# A Buckle repository for `buckle plugin test`: one target, the demo site of
+# unifi-mock on 127.0.0.1:18443, and three units. See the driver's tests.
+version: 3
+fleet:
+  targets:
+    home:
+      driver: unifi
+      served_by: 'plugin.host == "unifi"'
+      spec:
+        url: https://127.0.0.1:18443
+        api_key: "{{ secrets.UNIFI_API_KEY }}"
+        insecure_skip_tls_verify: true
+secrets:
+  UNIFI_API_KEY: { env: UNIFI_API_KEY }
+  LAB_WIFI_PASSPHRASE: { env: LAB_WIFI_PASSPHRASE }

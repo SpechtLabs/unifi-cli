@@ -4,6 +4,7 @@
 /getting-started/quick.html
 /guides/agents.html
 /guides/apply.html
+/guides/buckle.html
 /guides/clients.html
 /guides/completion.html
 /guides/configuration.html
@@ -24,6 +25,7 @@
 /index.html
 /reference/cli/acls.html
 /reference/cli/apply.html
+/reference/cli/buckle.html
 /reference/cli/clients.html
 /reference/cli/completion.html
 /reference/cli/config.html

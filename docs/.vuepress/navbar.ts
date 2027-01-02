@@ -53,6 +53,11 @@ export const navbar = defineNavbarConfig([
             link: "/guides/apply",
             icon: "mdi:file-check",
           },
+          {
+            text: "Roll out with Buckle",
+            link: "/guides/buckle",
+            icon: "mdi:source-branch-sync",
+          },
         ],
       },
       {

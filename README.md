@@ -104,6 +104,7 @@ The key goes into your OS keychain, or into a credentials file only you can read
 | Edit networks, WiFi, firewall, VPN, DNS and 17 more kinds | `unifi networks set IoT --vlan 21 --dry-run`, `unifi wifi edit Guest` |
 | Change site settings | `unifi settings updates set --hour 4`, `unifi settings cybersecure get` |
 | Keep configuration in git | `unifi export --dir site/`, `unifi diff -f site/ -R`, `unifi apply -f site/ -R` |
+| Roll out networks, WiFi and port profiles with [Buckle](docs/guides/buckle.md) | `unifi buckle serve` |
 | Watch the site | `unifi dashboard`, `unifi topology --clients` |
 | Read the system and audit log | `unifi events get --since 2h --severity warning`, `unifi events get --audit` |
 | Switch controllers and sites | `unifi ctx use office`, `unifi --context office --site Warehouse clients get` |
