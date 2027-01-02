@@ -34,6 +34,12 @@ func (driver *Driver) plan(ctx context.Context, unit *sdk.Unit) ([]sdk.Step, hum
 		return driver.removal(ctx, look, objects)
 	}
 
+	dropped, droppedErr := driver.dropped(ctx, unit, site.site, objects)
+	if droppedErr != nil {
+		return nil, humane.Wrap(droppedErr, fmt.Sprintf("The unit %s can't be planned.", unit.Path),
+			"Planning changes nothing; it is tried again.")
+	}
+
 	steps := []sdk.Step{}
 
 	for _, wanted := range objects {
@@ -48,7 +54,50 @@ func (driver *Driver) plan(ctx context.Context, unit *sdk.Unit) ([]sdk.Step, hum
 		}
 	}
 
-	return steps, nil
+	deletions, removalErr := driver.removal(ctx, look, dropped)
+	if removalErr != nil {
+		return nil, humane.Wrap(removalErr, fmt.Sprintf("The unit %s can't be planned.", unit.Path),
+			"Correct the unit, or the controller's objects.")
+	}
+
+	return append(steps, deletions...), nil
+}
+
+// dropped returns the objects that the unit had when it was applied last and
+// has no more, in the order it had them. A renamed object is one of them.
+// They are deleted after the unit's other steps, so that an object that now
+// refers to another one has moved off it first.
+func (driver *Driver) dropped(ctx context.Context, unit *sdk.Unit, site api.Site, objects []object) ([]object, humane.Error) {
+	applied, appliedErr := unit.Applied(ctx)
+	if appliedErr != nil {
+		return nil, humane.Wrap(appliedErr, "Buckle did not say what the unit held when it was applied last.",
+			"Check that the Buckle server answers.")
+	}
+
+	if applied == nil {
+		return nil, nil
+	}
+
+	before, beforeErr := driver.objects(applied, site)
+	if beforeErr != nil {
+		return nil, humane.Wrap(beforeErr, "The unit as it was applied last can't be read, so what it dropped is not known.",
+			"Delete what it dropped with unifi-cli.")
+	}
+
+	kept := map[string]bool{}
+	for _, wanted := range objects {
+		kept[wanted.stepID()] = true
+	}
+
+	gone := []object{}
+
+	for _, had := range before {
+		if !kept[had.stepID()] {
+			gone = append(gone, had)
+		}
+	}
+
+	return gone, nil
 }
 
 // planObject plans the step that creates or updates one object, if it

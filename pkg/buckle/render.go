@@ -22,10 +22,11 @@ func (lookup *lookup) diff(ctx context.Context, before, after map[string]any) st
 	return sdk.Diff(lookup.text(ctx, shownBefore), lookup.text(ctx, shownAfter))
 }
 
-// text is a spec as YAML with its keys in order, or nothing for none.
+// text is a spec as YAML with its keys in order, or nothing for none or an
+// empty one, so that a create's diff has no line for what was before.
 func (lookup *lookup) text(ctx context.Context, spec any) string {
 	tree, isMap := spec.(map[string]any)
-	if !isMap || tree == nil {
+	if !isMap || len(tree) == 0 {
 		return ""
 	}
 

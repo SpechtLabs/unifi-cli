@@ -1,5 +1,5 @@
-# The repository of initial/, changed: another VLAN, a disabled WiFi network
-# and unpowered ports.
+# The repository of initial/, changed: another VLAN, a disabled WiFi network,
+# unpowered ports, and the Cameras port profile dropped.
 version: 3
 fleet:
   targets:

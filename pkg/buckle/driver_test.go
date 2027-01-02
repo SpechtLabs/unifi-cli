@@ -180,6 +180,14 @@ func TestCreateThenNothingToDo(t *testing.T) {
 		t.Fatalf("the steps are %v, and the network has to be created before the WiFi network that uses it", got)
 	}
 
+	for _, step := range steps {
+		for line := range strings.SplitSeq(step.Diff, "\n") {
+			if strings.HasPrefix(line, "-") {
+				t.Errorf("the create %s has a line for what was before: %q", step.ID, line)
+			}
+		}
+	}
+
 	network, hasNetwork := fixture.find(resource.KindNetwork, "Lab")
 	wifi, hasWifi := fixture.find(resource.KindWifiBroadcast, "Lab WiFi")
 
@@ -312,6 +320,74 @@ func TestRemoval(t *testing.T) {
 
 	if again := fixture.plan(unit); len(again) != 0 {
 		t.Errorf("a removal of what is gone has the steps %v", ids(again))
+	}
+}
+
+func TestDroppedObjects(t *testing.T) {
+	renamed := strings.Replace(labWifi, "name: Lab WiFi", "name: Lab Guests", 1)
+	other := strings.NewReplacer("name: Lab", "name: Other", "50", "60").Replace(labNetwork)
+
+	cases := []struct {
+		name      string
+		resources []any
+		files     map[string]string
+		steps     string
+		gone      []string
+	}{
+		{
+			name:      "an object leaves the unit",
+			resources: []any{"network.yaml"},
+			files:     map[string]string{"network.yaml": labNetwork},
+			steps:     "wifi[Lab WiFi]",
+			gone:      []string{"Lab WiFi"},
+		},
+		{
+			name:      "an object is renamed",
+			resources: []any{"network.yaml", "wifi.yaml"},
+			files:     map[string]string{"network.yaml": labNetwork, "wifi.yaml": renamed},
+			steps:     "wifi[Lab Guests],wifi[Lab WiFi]",
+			gone:      []string{"Lab WiFi"},
+		},
+		{
+			name:      "the unit's objects are replaced",
+			resources: []any{"other.yaml"},
+			files:     map[string]string{"other.yaml": other},
+			steps:     "network[Other],wifi[Lab WiFi],network[Lab]",
+			gone:      []string{"Lab WiFi", "Lab"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture := newFixture(t)
+			applied := labUnit(fixture)
+			fixture.apply(applied)
+
+			changed := fixture.unit("lab", map[string]any{"resources": tc.resources}, tc.files)
+			changed.SetApplied(applied)
+
+			steps := fixture.apply(changed)
+			if got := strings.Join(ids(steps), ","); got != tc.steps {
+				t.Fatalf("the plan is %s, not %s", got, tc.steps)
+			}
+
+			if last := steps[len(steps)-1]; last.Kind != sdk.Delete {
+				t.Errorf("the dropped object's step %s is not a delete", last.ID)
+			}
+
+			for _, name := range tc.gone {
+				_, isNetwork := fixture.find(resource.KindNetwork, name)
+				_, isWifi := fixture.find(resource.KindWifiBroadcast, name)
+
+				if isNetwork || isWifi {
+					t.Errorf("%q is still on the site", name)
+				}
+			}
+
+			if again := fixture.plan(changed); len(again) != 0 {
+				t.Errorf("a plan after the apply has the steps %v", ids(again))
+			}
+		})
 	}
 }
 
