@@ -1,0 +1,15 @@
+# The repository of initial/, changed: another VLAN, a disabled WiFi network,
+# unpowered ports, and the Cameras port profile dropped.
+version: 3
+fleet:
+  targets:
+    home:
+      driver: unifi
+      served_by: 'plugin.host == "unifi"'
+      spec:
+        url: https://127.0.0.1:18443
+        api_key: "{{ secrets.UNIFI_API_KEY }}"
+        insecure_skip_tls_verify: true
+secrets:
+  UNIFI_API_KEY: { env: UNIFI_API_KEY }
+  LAB_WIFI_PASSPHRASE: { env: LAB_WIFI_PASSPHRASE }

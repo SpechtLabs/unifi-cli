@@ -8,6 +8,7 @@ import (
 
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/acls"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/apply"
+	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/buckle"
 	"github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/clients"
 	completioncmd "github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/completion"
 	configcmd "github.com/spechtlabs/unifi-cli/cmd/unifi/commands/commands/config"
@@ -86,6 +87,7 @@ func NewRoot(options ...Option) *cobra.Command {
 		topology.NewCommand(topology.WithApp(application)),
 		acls.NewCommand(acls.WithApp(application)),
 		apply.NewCommand(apply.WithApp(application)),
+		buckle.NewCommand(buckle.WithApp(application)),
 		ddns.NewCommand(ddns.WithApp(application)),
 		diff.NewCommand(diff.WithApp(application)),
 		dns.NewCommand(dns.WithApp(application)),

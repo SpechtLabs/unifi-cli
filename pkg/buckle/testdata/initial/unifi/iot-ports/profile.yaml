@@ -1,0 +1,9 @@
+apiVersion: network.unifi.specht-labs.de/v1alpha1
+kind: PortProfile
+metadata:
+  name: IoT devices
+spec:
+  forward: native
+  native_networkconf_id: IoT
+  poe_mode: auto
+  isolation: true

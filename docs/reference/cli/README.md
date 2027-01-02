@@ -49,6 +49,7 @@ kubectl contexts select a cluster.
 ## Configuration as code
 
 - [`unifi apply`](apply.md): Make the site match a set of manifests
+- [`unifi buckle`](buckle.md): Serve UniFi sites to a Buckle server as a plugin
 - [`unifi diff`](diff.md): Show what apply would change
 - [`unifi export`](export.md): Dump the site's configuration as manifests
 - [`unifi resources`](resources.md): List the configuration kinds unifi can manage

@@ -45,6 +45,7 @@ Settings:
 
 Configuration as code:
   apply           Make the site match a set of manifests
+  buckle          Serve UniFi sites to a Buckle server as a plugin
   diff            Show what apply would change
   export          Dump the site's configuration as manifests
   resources       List the configuration kinds unifi can manage
